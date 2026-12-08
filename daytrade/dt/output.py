@@ -1,0 +1,93 @@
+"""輸出：候選網頁、picks.json、Telegram 通知。"""
+import html
+import json
+import os
+import urllib.parse
+import urllib.request
+
+from .debug import TZ, redact  # noqa: F401
+
+DISCLAIMER = "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"
+
+
+def pages_url():
+    if os.environ.get("PAGES_URL"):
+        return os.environ["PAGES_URL"]
+    repo = os.environ.get("GITHUB_REPOSITORY", "")
+    if "/" in repo:
+        o, n = repo.split("/", 1)
+        return f"https://{o}.github.io/{n}/"
+    return ""
+
+
+def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
+    os.makedirs(out_dir, exist_ok=True)
+    picks = result["picks"] if result and not reason else []
+    with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
+        json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks},
+                  f, ensure_ascii=False, indent=1)
+    e = html.escape
+    if picks:
+        rows = "".join(
+            f"<tr><td>{p['rank']}</td><td>{e(p['symbol'])}</td><td>{e(p['name'])}</td><td>{e(p['market'])}</td>"
+            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
+            f"<td>{p['targetPrice']}</td><td>{p['riskReward']}</td><td>{e(p['reason'])}</td></tr>" for p in picks)
+        body = ("<div class='wrap'><table><tr><th>#</th><th>代號</th><th>名稱</th><th>市場</th><th>族群</th><th>量能倍數</th>"
+                f"<th>進場</th><th>停損</th><th>目標</th><th>風報比</th><th>理由</th></tr>{rows}</table></div>")
+    else:
+        body = f"<p class='big'>今天資料不足、暫不出候選。</p><p>{e(reason or '沒有任何一檔通過全部條件')}</p>"
+    warn = "".join(f"<li>{e(w)}</li>" for w in warnings)
+    page = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>當沖候選 {e(trade_date)}</title>
+<style>:root{{--bg:#f6f7f9;--c:#fff;--t:#1c1e21;--m:#7a808a}}
+@media(prefers-color-scheme:dark){{:root{{--bg:#111318;--c:#1a1d24;--t:#e8eaee;--m:#8b919c}}}}
+body{{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}}
+main{{max-width:1000px;margin:0 auto;padding:20px 14px 40px}}.wrap{{overflow-x:auto}}table{{border-collapse:collapse;background:var(--c);width:100%}}
+th,td{{padding:6px 10px;border-bottom:1px solid #8883;white-space:nowrap;text-align:left}}td:last-child{{white-space:normal;min-width:240px}}
+.big{{font-size:1.2rem}}.m{{color:var(--m);font-size:13px}}.w{{background:#faad1422;padding:8px 14px;border-radius:8px}}</style></head>
+<body><main><h1>當沖候選　{e(trade_date)}</h1>
+<p class="m">資料日：{e(result['latest_date']) if result else '—'}　<a href="debug.html">除錯報告</a></p>
+{('<ul class="w">' + warn + '</ul>') if warn else ''}{body}<p class="m">{e(DISCLAIMER)}</p></main></body></html>"""
+    with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+
+
+def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
+    e = html.escape
+    L = [f"<b>當沖候選 {e(trade_date)}</b>" + (f"（資料日 {e(result['latest_date'])}）" if result else "")]
+    if reason or not (result and result["picks"]):
+        L.append("今天資料不足、暫不出候選。" if reason else "今天沒有任何一檔通過全部條件。")
+        if reason:
+            L.append(e(reason))
+    else:
+        for p in result["picks"]:
+            L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
+                     f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
+                     f"\n{e(p['reason'])}")
+    if warnings:
+        L.append("\n⚠️ " + "\n⚠️ ".join(e(w) for w in warnings))
+    probs = run.problems()
+    if probs:
+        L.append(f"\n🔧 除錯：{e(run.summary())}（" + "、".join(e(s.name) for s in probs[:6]) + "）")
+    url = pages_url()
+    if url:
+        L.append(f'\n<a href="{e(url)}">完整候選</a>' + (f'　<a href="{e(url)}debug-{run.name}.html">除錯報告</a>' if debug_link else ""))
+    L.append("\n" + e(DISCLAIMER))
+    return "\n".join(L)[:3900]
+
+
+def send_telegram(run, text):
+    with run.step("telegram") as st:
+        token, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
+        if not (token and chat):
+            st.warn("沒有設定 TG_BOT_TOKEN / TG_CHAT_ID，略過通知", "到 repo Settings → Secrets 新增")
+            return
+        data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
+                                       "disable_web_page_preview": "true"}).encode()
+        try:
+            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
+            st.info("結果", "已送出")
+        except Exception as ex:  # noqa: BLE001
+            body = getattr(ex, "read", lambda: b"")()[:300]
+            st.fail(f"Telegram 失敗: {redact(repr(ex))} {redact(body)}",
+                    "401=token 錯；400 chat not found=chat id 錯或還沒對 bot 說過話；400 can't parse=訊息含非法 HTML")

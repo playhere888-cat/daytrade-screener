@@ -1,0 +1,258 @@
+#!/usr/bin/env python3
+"""當沖候選：snapshot（收盤後存快照）/ screen（早上篩選）/ diagnose / discover / backfill / explain。"""
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timedelta
+
+from dt import output, screen, sources as S, store
+from dt.debug import Run, StepError, TZ, die
+
+
+def load_cfg():
+    with open("config.json", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def finish(run, notify_text=None):
+    """寫除錯報告；必要時推播；有關鍵步驟失敗就以非 0 結束（讓 Actions 變紅、寄信）。"""
+    if notify_text:
+        output.send_telegram(run, notify_text)
+    run.write()
+    print(f"\n=== {run.name}: {run.summary()} ===")
+    for s in run.problems():
+        print(f" {s.status.upper():5} {s.name}: {(s.error or (s.warnings[0] if s.warnings else '')).splitlines()[0][:160]}")
+    return 1 if run.failed_critical() else 0
+
+
+# ---------- snapshot ----------
+def cmd_snapshot(cfg, args):
+    run = Run("snapshot")
+    td = args.date or S.get_trading_date(run, cfg)
+    if not td:
+        return finish(run, "⚠️ 快照失敗：取不到最近交易日，請看除錯報告")
+    existing = store.load(td)
+    if existing and existing.get("inst") and not args.force:
+        run.note(f"{td} 快照已存在且含法人資料，略過")
+        return finish(run)
+    if existing and not args.force:
+        run.note(f"{td} 快照已存在但缺法人資料，只補法人")
+        inst = {}
+        for mk in ("twse", "tpex"):
+            inst.update(S.fetch_inst(run, cfg, mk, td))
+        if inst:
+            existing["inst"] = inst
+            store.save(existing, cfg["keep_snapshots"])
+        return finish(run)
+    twse, tpex = S.fetch_quotes(run, cfg, "twse", td), S.fetch_quotes(run, cfg, "tpex", td)
+    inst = {}
+    for mk in ("twse", "tpex"):
+        inst.update(S.fetch_inst(run, cfg, mk, td))
+    with run.step("save_snapshot", critical=True) as st:
+        if not twse:
+            die(st, "上市收盤資料缺失，不存快照", "看 twse_quotes 步驟的錯誤與 debug/raw 原始回應")
+        quotes = {**twse, **tpex}
+        prev = store.latest_before(td)
+        fp = store.fingerprint(quotes)
+        if prev and prev.get("fingerprint") == fp:
+            die(st, f"與前一個快照（{prev['date']}）完全相同：疑似休市或來源沒更新", "休市日屬正常；平日出現請確認來源")
+        for code, r in quotes.items():  # 補 prev_close
+            if r["prev_close"] is None and prev and code in prev["quotes"]:
+                r["prev_close"] = prev["quotes"][code]["close"]
+        store.save({"date": td, "fingerprint": fp, "quotes": quotes, "inst": inst,
+                    "meta": {"twse": len(twse), "tpex": len(tpex), "inst": len(inst)}}, cfg["keep_snapshots"])
+        st.info("快照", f"{td}: 上市{len(twse)} 上櫃{len(tpex)} 法人{len(inst)}")
+        if not tpex:
+            st.warn("上櫃資料缺失：快照只含上市", "看 tpex_quotes 步驟")
+    probs = [s for s in run.problems() if s.name != "save_snapshot" or s.status == "error"]
+    return finish(run, f"⚠️ 收盤快照 {td} 有問題：{run.summary()}\n" + "、".join(s.name for s in probs[:6]) if probs else None)
+
+
+# ---------- screen ----------
+def cmd_screen(cfg, args):
+    run = Run("screen")
+    today = datetime.now(TZ).date()
+    trade_date = args.date or today.isoformat()
+    reason, warnings, result, excl, sectors = None, [], None, {}, {}
+    if trade_date in cfg.get("skip_dates", []):
+        run.note(f"{trade_date} 在 skip_dates（休市），不出候選")
+        return finish(run)
+    need = cfg["criteria"]["avg_days"] + 1
+    snaps = [s for s in store.load_last(need) if s]
+    td = S.get_trading_date(run, cfg)
+    with run.step("check_history", critical=True) as st:
+        st.info("快照日期", [s["date"] for s in snaps])
+        if len(snaps) < need:
+            reason = f"歷史快照只有 {len(snaps)} 天，至少需要 {need} 天"
+            die(st, reason, "執行 `python run.py backfill --days 10` 回補，或等排程累積")
+        if td and snaps[-1]["date"] < td:
+            reason = f"最新快照是 {snaps[-1]['date']}，但最近交易日是 {td}（昨晚的快照排程沒成功）"
+            die(st, reason, "看 snapshot 的除錯報告；可手動執行 `python run.py snapshot`")
+    if not reason:
+        latest = snaps[-1]
+        if not latest.get("inst"):
+            inst = {}
+            for mk in ("twse", "tpex"):
+                inst.update(S.fetch_inst(run, cfg, mk, latest["date"]))
+            if inst:
+                latest["inst"] = inst
+                store.save(latest, cfg["keep_snapshots"])
+            else:
+                warnings.append("法人資料未取得，法人加分停用")
+        for key in ("twse_punish", "twse_notice", "tpex_disposal", "tpex_warning", "full_delivery"):
+            excl[key] = S.fetch_list(run, cfg, key)
+        missing_req = [k for k in cfg["required_exclusions"] if excl.get(k) is None]
+        if missing_req:
+            reason = f"必要的排除名單沒取得：{', '.join(missing_req)}（處置股不能漏），暫不出候選"
+        soft = [k for k, v in excl.items() if v is None and k not in cfg["required_exclusions"]]
+        if "full_delivery" in soft:
+            warnings.append("全額交割名單未接，請人工確認")
+            soft.remove("full_delivery")
+        if soft:
+            warnings.append(f"名單未取得：{', '.join(soft)}（請人工確認注意股）")
+        os.makedirs("data", exist_ok=True)
+        with open("data/exclusions.json", "w", encoding="utf-8") as f:
+            json.dump({k: (sorted(v) if v is not None else None) for k, v in excl.items()}, f, ensure_ascii=False)
+        sectors = S.load_sectors(run, cfg)
+        if not sectors:
+            warnings.append("沒有產業別資料，族群加分停用")
+        with run.step("screen", critical=True) as st:
+            result = screen.run_screen(cfg, snaps, excl, sectors, trade_date)
+            run.funnel = result["funnel"]
+            st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
+            if not result["picks"]:
+                st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
+    output.write_outputs(trade_date, result, reason, warnings)
+    text = output.telegram_text(trade_date, result, reason, warnings, run)
+    code = finish(run, None if args.no_notify else text)
+    return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
+
+
+# ---------- explain ----------
+def cmd_explain(cfg, args):
+    snaps = [s for s in store.load_last(cfg["criteria"]["avg_days"] + 1) if s]
+    if not snaps:
+        print("沒有快照")
+        return 1
+    excl = {}
+    if os.path.exists("data/exclusions.json"):
+        with open("data/exclusions.json", encoding="utf-8") as f:
+            excl = {k: set(v) if v else v for k, v in json.load(f).items()}
+    sectors = {}
+    if os.path.exists("data/sectors.json"):
+        with open("data/sectors.json", encoding="utf-8") as f:
+            sectors = json.load(f).get("map", {})
+    for code in args.codes:
+        print(screen.explain(cfg, code, snaps, excl, sectors))
+    return 0
+
+
+# ---------- diagnose / discover ----------
+PROBES = [("twse_quotes", "quotes"), ("tpex_quotes", "quotes"), ("twse_inst", "inst"), ("tpex_inst", "inst"),
+          ("twse_punish", "list"), ("twse_notice", "list"), ("tpex_disposal", "list"), ("tpex_warning", "list"),
+          ("full_delivery", "list"), ("twse_sector", "sector"), ("tpex_sector", "sector")]
+
+
+def discover(run, cfg):
+    kw = {"全額交割": ["全額交割", "full", "delivery"], "處置": ["處置", "dispos", "punish"],
+          "注意": ["注意", "notice", "warning"], "當沖": ["當沖", "daytrad", "day_trad"],
+          "收盤行情": ["close_quotes", "day_all", "收盤"], "三大法人": ["3insti", "三大法人", "t86"],
+          "產業別": ["t187ap03"]}
+    lines = []
+    for name, url in cfg["swagger"].items():
+        with run.step(f"swagger_{name}") as st:
+            sw = S.get_json(st, url, cfg)
+            paths = sw.get("paths", {})
+            st.info("base", sw.get("servers") or sw.get("basePath") or "（swagger 沒寫，TWSE=/v1，TPEx=/openapi/v1）")
+            st.info("端點總數", len(paths))
+            for label, words in kw.items():
+                hit = [p for p, v in paths.items()
+                       if any(w.lower() in (p + json.dumps(v, ensure_ascii=False)).lower() for w in words)]
+                st.info(f"含「{label}」", hit[:12])
+                lines += [f"{name}\t{label}\t{p}" for p in hit]
+    os.makedirs("debug", exist_ok=True)
+    with open("debug/swagger_matches.txt", "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+
+
+def cmd_diagnose(cfg, args):
+    run = Run("diagnose")
+    td = S.get_trading_date(run, cfg)
+    for key, group in PROBES:
+        with run.step(f"probe:{key}") as st:
+            if not cfg["endpoints"].get(key):
+                st.warn("尚未設定端點", "用 discover 結果填進 config.endpoints." + key)
+                continue
+            rows, url, _ = S.fetch_first(st, cfg, key, allow_empty=True, yyyymmdd=(td or "").replace("-", ""))
+            st.info("筆數", len(rows))
+            if not rows:
+                continue
+            keys = list(rows[0].keys())
+            st.info("實際欄位", keys)
+            st.info("第一筆", rows[0])
+            m = {c: S.resolve(st, keys, al, c) for c, al in cfg["field_aliases"][group].items()}
+            st.info("欄位對應", m)
+            miss = [c for c, k in m.items() if k is None and c not in ("date", "open", "change", "name")]
+            if miss:
+                st.warn(f"以下欄位對不上: {miss}", S.FIELD_HINT)
+            if group == "quotes":
+                S.normalize_quotes(st, cfg, rows, key[:4].upper(), td)
+            elif group == "inst":
+                S.normalize_inst(st, cfg, rows, td)
+    discover(run, cfg)
+    text = f"🔧 診斷完成 {run.summary()}\n" + "\n".join(f"{s.status}: {s.name}" for s in run.problems()[:10])
+    return finish(run, text if args.notify else None)
+
+
+# ---------- backfill ----------
+def cmd_backfill(cfg, args):
+    run = Run("backfill")
+    d, got, tries = datetime.now(TZ).date() - timedelta(days=1), [], 0
+    days = []
+    while len(days) < args.days * 2 and tries < args.days * 3:
+        if d.weekday() < 5:
+            days.append(d)
+        d -= timedelta(days=1)
+        tries += 1
+    saved = 0
+    for d in sorted(days):
+        if saved >= args.days:
+            break
+        iso = d.isoformat()
+        if store.load(iso):
+            continue
+        twse = S.fetch_by_date(run, cfg, "twse", d)
+        if not twse:
+            continue
+        tpex = S.fetch_by_date(run, cfg, "tpex", d)
+        prev = store.latest_before(iso)
+        quotes = {**twse, **tpex}
+        for code, r in quotes.items():
+            if r["prev_close"] is None and prev and code in prev["quotes"]:
+                r["prev_close"] = prev["quotes"][code]["close"]
+        store.save({"date": iso, "fingerprint": store.fingerprint(quotes), "quotes": quotes, "inst": {},
+                    "meta": {"twse": len(twse), "tpex": len(tpex), "backfill": True}}, cfg["keep_snapshots"] + args.days)
+        saved += 1
+        run.note(f"{iso} 已回補：上市{len(twse)} 上櫃{len(tpex)}")
+    run.note(f"共回補 {saved} 天（法人資料不回補，只影響加分）")
+    return finish(run)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("snapshot"); p.add_argument("--date"); p.add_argument("--force", action="store_true")
+    p = sub.add_parser("screen"); p.add_argument("--date"); p.add_argument("--no-notify", action="store_true")
+    p = sub.add_parser("diagnose"); p.add_argument("--notify", action="store_true")
+    p = sub.add_parser("backfill"); p.add_argument("--days", type=int, default=10)
+    p = sub.add_parser("explain"); p.add_argument("codes", nargs="+")
+    args = ap.parse_args()
+    cfg = load_cfg()
+    fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
+          "backfill": cmd_backfill, "explain": cmd_explain}[args.cmd]
+    sys.exit(fn(cfg, args))
+
+
+if __name__ == "__main__":
+    main()

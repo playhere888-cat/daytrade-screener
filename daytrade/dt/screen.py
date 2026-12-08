@@ -1,0 +1,126 @@
+"""選股邏輯（純計算、不連網，可離線測試）。每個條件都留下數值，方便用 explain 追查。"""
+import math
+from collections import Counter
+
+CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "昨日未跌停", "三條價格可計算", "風報比"]
+BASE_CHECKS = CHECK_ORDER[:4]
+
+
+def tick(p):
+    for lim, t in ((10, .01), (50, .05), (100, .1), (500, .5), (1000, 1.0)):
+        if p < lim:
+            return t
+    return 5.0
+
+
+def round_down(p):
+    t = tick(p)
+    return round(math.floor(p / t + 1e-9) * t, 2)
+
+
+def evaluate(cfg, q, hist, excl_by):
+    """q=昨日資料、hist=昨日之前的歷史（舊→新）、excl_by=命中的排除名單。"""
+    c, p = cfg["criteria"], cfg["price"]
+    checks = []
+
+    def chk(name, value, need, ok):
+        checks.append({"name": name, "value": value, "need": need, "ok": bool(ok)})
+
+    chk("歷史天數", len(hist), f">={c['avg_days']}", len(hist) >= c["avg_days"])
+    vols = [h["volume"] for h in hist]
+    ratio = q["volume"] / (sum(vols) / len(vols)) if vols and sum(vols) > 0 else None
+    amps = [(h["high"] - h["low"]) / h["prev_close"] * 100 for h in hist if h.get("prev_close")]
+    amp5 = sum(amps) / len(amps) if amps else None
+    pc = q.get("prev_close")
+    chg = (q["close"] - pc) / pc * 100 if pc else None
+    chk("成交金額", q["value"], f">={c['turnover_min']:.0f}", q["value"] >= c["turnover_min"])
+    chk("量能倍數", None if ratio is None else round(ratio, 2), f">={c['vol_ratio_min']}",
+        ratio is not None and ratio >= c["vol_ratio_min"])
+    chk("5日平均振幅%", None if amp5 is None else round(amp5, 2), f">={c['amp5_min']}",
+        amp5 is not None and amp5 >= c["amp5_min"])
+    chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
+    chk("昨日未跌停", None if chg is None else round(chg, 2), f">{c['limit_down_pct']}",
+        chg is None or chg > c["limit_down_pct"])
+    entry = round(q["high"] + tick(q["high"]), 2)                      # 昨高上方一檔
+    low_stop = round_down(q["low"] - tick(q["low"]))                    # 昨低下方一檔
+    lo, hi = p["low_stop_band"]
+    stop = low_stop if entry * lo <= low_stop <= entry * hi else round_down(entry * (1 - p["stop_pct"]))
+    swing = max([h["high"] for h in hist] + [q["high"]])                # 前波高點
+    target = round_down(min(max(swing, entry * (1 + p["target_min_pct"])), entry * (1 + p["target_max_pct"])))
+    valid = 0 < stop < entry < target
+    rr = (target - entry) / (entry - stop) if valid else None
+    chk("三條價格可計算", f"{entry}/{stop}/{target}", "停損<進場<目標", valid)
+    chk("風報比", None if rr is None else round(rr, 2), f">={p['rr_min']}", rr is not None and rr >= p["rr_min"])
+    return {"code": q["code"], "name": q["name"], "market": q["market"], "checks": checks,
+            "m": {"ratio": ratio, "amp5": amp5, "chg": chg, "entry": entry, "stop": stop, "target": target,
+                  "rr": rr, "value": q["value"], "close": q["close"]}}
+
+
+def excluded_by(excl, code):
+    return [name for name, codes in excl.items() if codes and code in codes]
+
+
+def run_screen(cfg, snaps, excl, sectors, trade_date):
+    c = cfg["criteria"]
+    latest, hist_snaps = snaps[-1], snaps[-(c["avg_days"] + 1):-1]
+    evals = {}
+    for code, q in latest["quotes"].items():
+        hist = [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]
+        evals[code] = evaluate(cfg, q, hist, excluded_by(excl, code))
+    ok_names = lambda e, names: all(ch["ok"] for ch in e["checks"] if ch["name"] in names)  # noqa: E731
+    cluster = Counter(sectors.get(code) for code, e in evals.items()
+                      if ok_names(e, BASE_CHECKS) and sectors.get(code))
+    funnel = [("全市場（普通股）", len(evals))]
+    alive = set(evals)
+    for name in CHECK_ORDER:
+        alive = {k for k in alive if all(ch["ok"] for ch in evals[k]["checks"] if ch["name"] == name)}
+        funnel.append((f"通過：{name}", len(alive)))
+    inst = latest.get("inst") or {}
+    picks = []
+    for code in alive:
+        e, m = evals[code], evals[code]["m"]
+        q, sec = latest["quotes"][code], sectors.get(code, "")
+        i = inst.get(code, {})
+        tags = []
+        if sec and cluster[sec] >= c["cluster_min"]:
+            tags.append("族群帶頭")
+        if i.get("foreign", 0) > 0:
+            tags.append("外資買超")
+        if i.get("trust", 0) > 0:
+            tags.append("投信買超")
+        if m["ratio"] >= 5:
+            tags.append("爆量")
+        score = (2.0 if "族群帶頭" in tags else 0) + (1.5 if ("外資買超" in tags or "投信買超" in tags) else 0) \
+            + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
+        reason = f"量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億、5日振幅{m['amp5']:.1f}%" + \
+                 (f"、{sec}同族群{cluster[sec]}檔發動" if "族群帶頭" in tags else "") + \
+                 ("、外資買超" if "外資買超" in tags else "") + ("、投信買超" if "投信買超" in tags else "")
+        picks.append({"score": score, "market": q["market"], "symbol": code, "name": q["name"],
+                      "tradeDate": trade_date, "entryPrice": m["entry"], "stopPrice": m["stop"],
+                      "targetPrice": m["target"], "riskReward": round(m["rr"], 2),
+                      "volumeRatio": round(m["ratio"], 2),
+                      "changePct": None if m["chg"] is None else round(m["chg"], 2),
+                      "turnoverYi": round(m["value"] / 1e8, 2), "amp5": round(m["amp5"], 2),
+                      "sector": sec, "tags": tags, "reason": reason})
+    picks.sort(key=lambda x: -x["score"])
+    picks = picks[:c["max_picks"]]
+    for n, pk in enumerate(picks, 1):
+        pk["rank"] = n
+        del pk["score"]
+    return {"picks": picks, "funnel": funnel, "evals": evals, "latest_date": latest["date"],
+            "universe": len(evals), "cluster": dict(cluster)}
+
+
+def explain(cfg, code, snaps, excl, sectors):
+    """為什麼某檔沒入選？逐條列出數值與門檻。"""
+    latest = snaps[-1]
+    q = latest["quotes"].get(code)
+    if not q:
+        return f"{code} 不在 {latest['date']} 的快照裡（可能不是 4 碼普通股、當日沒成交，或快照缺這檔）"
+    hist = [s["quotes"][code] for s in snaps[-(cfg["criteria"]["avg_days"] + 1):-1] if code in s["quotes"]]
+    e = evaluate(cfg, q, hist, excluded_by(excl, code))
+    lines = [f"{code} {q['name']}（{q['market']}，資料日 {latest['date']}，族群 {sectors.get(code, '未知')}）"]
+    for ch in e["checks"]:
+        lines.append(f"  {'✅' if ch['ok'] else '❌'} {ch['name']}: {ch['value']}  （門檻 {ch['need']}）")
+    lines.append("  → 入選" if all(ch["ok"] for ch in e["checks"]) else "  → 未入選（看上面第一個 ❌）")
+    return "\n".join(lines)

@@ -1,0 +1,202 @@
+import json, os, sys, tempfile, unittest
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from dt import screen, sources as S, store, output
+from dt.debug import Run, StepError
+
+CFG = json.load(open(os.path.join(os.path.dirname(__file__), "..", "config.json"), encoding="utf-8"))
+
+
+def q(code, close, high, low, vol, val, prev, mk="TWSE", name=None):
+    return {"code": code, "name": name or code, "market": mk, "open": close, "high": high, "low": low,
+            "close": close, "volume": vol, "value": val, "change": round(close - prev, 2), "prev_close": prev}
+
+
+def make_snaps():
+    """7 天；昨天(最後一天)：AAA 符合、BBB 量不夠、CCC 被處置、DDD 跌停、EEE 同族群也符合"""
+    base = {"AAA": (100, 1_000_000), "BBB": (50, 1_000_000), "CCC": (80, 1_000_000), "DDD": (60, 1_000_000), "EEE": (200, 500_000)}
+    snaps = []
+    for d in range(6):  # 前 6 天：每天振幅 ~4%
+        quotes = {}
+        for i, (c, (px, vol)) in enumerate(base.items()):
+            quotes[c] = q(c, px, px * 1.02, px * 0.98, vol, px * vol, px)
+        snaps.append({"date": f"2026-12-0{d + 1}", "quotes": quotes, "inst": {}})
+    y = {}
+    y["AAA"] = q("AAA", 104, 106, 101, 4_000_000, 4.1e8, 100)     # 量4倍、成交4.1億
+    y["BBB"] = q("BBB", 52, 53, 50, 1_500_000, 7.8e7, 50)         # 量1.5倍 → 失敗
+    y["CCC"] = q("CCC", 84, 86, 81, 4_000_000, 3.4e8, 80)         # 符合但被處置
+    y["DDD"] = q("DDD", 54, 60, 54, 4_000_000, 2.2e8, 60)         # 跌停 -10%、成交額也不足
+    y["EEE"] = q("EEE", 208, 212, 202, 2_000_000, 4.2e8, 200)     # 量4倍
+    snaps.append({"date": "2026-12-07", "quotes": y, "inst": {"AAA": {"foreign": 500, "trust": 0}}})
+    return snaps
+
+
+class T(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp(); self.cwd = os.getcwd(); os.chdir(self.d)
+
+    def tearDown(self):
+        os.chdir(self.cwd)
+
+    def test_num_roc(self):
+        self.assertEqual(S.num("1,234.5"), 1234.5); self.assertEqual(S.num("+2.0"), 2.0)
+        self.assertIsNone(S.num("--")); self.assertIsNone(S.num("除息"))
+        self.assertEqual(S.roc_date("115/12/07"), "2026-12-07"); self.assertEqual(S.roc_date("1151207"), "2026-12-07")
+        self.assertEqual(S.roc_date("20261207"), "2026-12-07"); self.assertEqual(S.roc_date("2026/12/07"), "2026-12-07")
+        self.assertIsNone(S.roc_date("abc"))
+
+    def test_resolve(self):
+        run = Run("t")
+        with run.step("x") as st:
+            keys = ["證券代號", "外陸資買賣超股數(不含外資自營商)", "外資自營商買賣超股數", "投信買賣超股數"]
+            al = CFG["field_aliases"]["inst"]
+            self.assertEqual(S.resolve(st, keys, al["foreign"]), "外陸資買賣超股數(不含外資自營商)")
+            self.assertEqual(S.resolve(st, keys, al["trust"]), "投信買賣超股數")
+            k2 = ["Foreign Dealers-Difference", "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference", "Investment Trust-Difference"]
+            self.assertEqual(S.resolve(st, k2, al["foreign"]), k2[1])
+            self.assertEqual(S.resolve(st, k2, al["trust"]), "Investment Trust-Difference")
+            self.assertIsNone(S.resolve(st, ["a", "b"], ["zzz"]))
+
+    def test_extract_rows(self):
+        self.assertEqual(S.extract_rows([{"a": 1}, 3]), [{"a": 1}])
+        self.assertEqual(S.extract_rows({"fields": ["證券 代號", "x"], "data": [["1", "2"]]}), [{"證券代號": "1", "x": "2"}])
+        obj = {"tables": [{"fields": ["a"], "data": [["1"], ["2"]]}, {"fields": ["證券代號", "收盤價"], "data": [["2330", "1"]]}]}
+        self.assertEqual(len(S.extract_rows(obj)), 2)
+        self.assertEqual(S.extract_rows(obj, must="收盤價")[0]["證券代號"], "2330")
+        self.assertEqual(S.extract_rows({"aaData": [["1101", "台泥", "30", "+1"]]})[0]["代號"], "1101")
+        self.assertEqual(S.extract_rows({"stat": "沒資料"}), [])
+
+    def test_tick_and_plan(self):
+        self.assertEqual(screen.tick(9.5), .01); self.assertEqual(screen.tick(100), .5); self.assertEqual(screen.tick(1200), 5)
+        self.assertEqual(screen.round_down(103.7), 103.5)
+
+    def test_normalize_quotes_ok_and_missing(self):
+        run = Run("t")
+        rows = [{"Code": "2330", "Name": "台積電", "TradeVolume": "1,000", "TradeValue": "600,000", "OpeningPrice": "600",
+                 "HighestPrice": "610", "LowestPrice": "598", "ClosingPrice": "605", "Change": "+5.0"},
+                {"Code": "00878", "Name": "ETF", "TradeVolume": "1", "TradeValue": "1", "HighestPrice": "1", "LowestPrice": "1", "ClosingPrice": "1", "Change": "0"}]
+        res = {}
+        with run.step("ok") as st:
+            res = S.normalize_quotes(st, CFG, rows, "TWSE", None)
+        self.assertEqual(list(res), ["2330"]); self.assertEqual(res["2330"]["prev_close"], 600.0)
+        with run.step("bad") as st:
+            S.normalize_quotes(st, CFG, [{"X": 1, "Y": 2}], "TWSE", None)
+        bad = run.steps[-1]
+        self.assertEqual(bad.status, "error"); self.assertIn("實際欄位", bad.error); self.assertTrue(bad.hints)
+        with run.step("date") as st:   # 日期不符
+            S.normalize_quotes(st, CFG, [dict(rows[0], Date="1151201")], "TWSE", "2026-12-07")
+        self.assertEqual(run.steps[-1].status, "error"); self.assertIn("最近交易日", run.steps[-1].error)
+
+    def test_unexpected_exception_has_traceback(self):
+        run = Run("t")
+        with run.step("boom") as st:
+            1 / 0
+        self.assertEqual(run.steps[0].status, "error"); self.assertIn("ZeroDivisionError", run.steps[0].error)
+
+    def test_fetch_first_fallback(self):
+        calls = []
+        def fake(st, url, cfg):
+            calls.append(url)
+            if "bad" in url: raise StepError("boom " + url)
+            return {"stat": "OK", "fields": ["a"], "data": [["1"]]}
+        old = S.get_json; S.get_json = fake
+        try:
+            cfg = {"endpoints": {"k": ["http://bad/{x}", "http://good/{x}"]}}
+            run = Run("t")
+            out = None
+            with run.step("s") as st:
+                out = S.fetch_first(st, cfg, "k", x="1")
+            self.assertEqual(out[1], "http://good/1"); self.assertEqual(run.steps[0].status, "warn")
+            cfg2 = {"endpoints": {"k": ["http://bad/1"]}}
+            with run.step("s2") as st:
+                S.fetch_first(st, cfg2, "k")
+            self.assertEqual(run.steps[1].status, "error")
+        finally:
+            S.get_json = old
+
+    def test_screen_pipeline(self):
+        snaps = make_snaps()
+        excl = {"twse_punish": {"CCC"}, "twse_notice": set(), "tpex_disposal": set(), "full_delivery": None}
+        sectors = {"AAA": "半導體", "EEE": "半導體", "BBB": "航運", "CCC": "半導體", "DDD": "航運"}
+        cfg = json.loads(json.dumps(CFG)); cfg["criteria"]["amp5_min"] = 3.0
+        res = screen.run_screen(cfg, snaps, excl, sectors, "2026-12-08")
+        syms = [p["symbol"] for p in res["picks"]]
+        self.assertEqual(sorted(syms), ["AAA", "EEE"], res["funnel"])
+        a = next(p for p in res["picks"] if p["symbol"] == "AAA")
+        self.assertEqual(a["rank"], 1)                       # 外資買超 + 族群帶頭 → 排第一
+        self.assertIn("族群帶頭", a["tags"]); self.assertIn("外資買超", a["tags"])
+        self.assertEqual(a["entryPrice"], 106.5)             # 昨高 106 + 一檔 0.5
+        self.assertLess(a["stopPrice"], a["entryPrice"]); self.assertGreater(a["targetPrice"], a["entryPrice"])
+        self.assertGreaterEqual(a["riskReward"], 1.2)
+        self.assertEqual(a["tradeDate"], "2026-12-08"); self.assertEqual(a["market"], "TWSE")
+        labels = dict(res["funnel"]); self.assertEqual(labels["全市場（普通股）"], 5)
+        self.assertEqual(labels["通過：成交金額"], 3); self.assertEqual(labels["通過：量能倍數"], 3)
+        self.assertEqual(labels["通過：非處置/注意"], 2)
+        ex = screen.explain(cfg, "CCC", snaps, excl, sectors); self.assertIn("❌ 非處置/注意", ex); self.assertIn("twse_punish", ex)
+        ex = screen.explain(cfg, "BBB", snaps, excl, sectors); self.assertIn("❌ 量能倍數", ex)
+        self.assertIn("不在", screen.explain(cfg, "9999", snaps, excl, sectors))
+
+    def test_limit_down_and_rr(self):
+        snaps = make_snaps()
+        snaps[-1]["quotes"]["DDD"] = q("DDD", 54, 60, 54, 4_000_000, 4e8, 60)  # 成交額夠了，但跌停
+        res = screen.run_screen(CFG, snaps, {}, {}, "2026-12-08")
+        self.assertNotIn("DDD", [p["symbol"] for p in res["picks"]])
+        self.assertIn("❌ 昨日未跌停", screen.explain(CFG, "DDD", snaps, {}, {}))
+
+    def test_outputs_and_notify_text(self):
+        snaps = make_snaps()
+        res = screen.run_screen(CFG, snaps, {}, {"AAA": "半導體"}, "2026-12-08")
+        run = Run("screen"); run.funnel = res["funnel"]
+        with run.step("bad") as st: st.fail("x")
+        output.write_outputs("2026-12-08", res, None, ["測試警示"])
+        self.assertTrue(os.path.exists("docs/index.html")); data = json.load(open("docs/picks.json", encoding="utf-8"))
+        self.assertTrue(data["picks"]); txt = output.telegram_text("2026-12-08", res, None, ["測試警示"], run)
+        self.assertIn("進 ", txt); self.assertIn("🔧", txt); self.assertLess(len(txt), 4000)
+        output.write_outputs("2026-12-08", res, "歷史快照不足", [])
+        self.assertIn("今天資料不足、暫不出候選", open("docs/index.html", encoding="utf-8").read())
+        self.assertIn("今天資料不足", output.telegram_text("2026-12-08", None, "歷史快照不足", [], run))
+
+    def test_debug_report_and_secret_redaction(self):
+        run = Run("unit")
+        with run.step("a") as st: st.warn("url https://api.telegram.org/bot123:ABCdef_ghi/sendMessage"); st.hint("試試看")
+        with run.step("b", critical=True) as st: raise StepError("壞了 token=SECRET123")
+        run.funnel = [("全部", 5)]; run.write()
+        js = open("docs/debug-unit.json", encoding="utf-8").read(); page = open("docs/debug-unit.html", encoding="utf-8").read()
+        for t in (js, page): self.assertNotIn("ABCdef_ghi", t); self.assertNotIn("SECRET123", t)
+        self.assertIn("篩選漏斗", page); self.assertTrue(os.path.exists("docs/debug.html"))
+        self.assertEqual(len(run.failed_critical()), 1); self.assertEqual(len(run.problems()), 2)
+
+    def test_store_roundtrip_and_prune(self):
+        for i in range(5):
+            store.save({"date": f"2026-12-0{i + 1}", "fingerprint": "x", "quotes": {}, "inst": {}}, keep=3)
+        self.assertEqual(store.dates(), ["2026-12-03", "2026-12-04", "2026-12-05"])
+        self.assertEqual(store.latest_before("2026-12-05")["date"], "2026-12-04")
+
+    def test_backfill_parse_mi_index(self):
+        payload = {"stat": "OK", "tables": [
+            {"title": "x", "fields": ["指數", "收盤指數"], "data": [["a", "1"]]},
+            {"title": "每日收盤行情", "fields": ["證券代號", "證券名稱", "成交股數", "成交筆數", "成交金額", "開盤價", "最高價", "最低價", "收盤價", "漲跌(+/-)", "漲跌價差"],
+             "data": [["2330", "台積電", "1,000", "10", "600,000", "600", "610", "598", "595", "<p style= color:green>-</p>", "5.00"],
+                      ["2317", "鴻海", "2,000", "20", "200,000", "100", "103", "99", "102", "<p style= color:red>+</p>", "2.00"]]}]}
+        old = S.get_json; S.get_json = lambda st, url, cfg: payload
+        try:
+            from datetime import date
+            cfg = json.loads(json.dumps(CFG)); cfg["min_rows"] = {"twse": 1}
+            out = S.fetch_by_date(Run("t"), cfg, "twse", date(2026, 12, 4))
+        finally:
+            S.get_json = old
+        self.assertEqual(out["2330"]["prev_close"], 600.0); self.assertEqual(out["2317"]["prev_close"], 100.0)
+        self.assertEqual(out["2330"]["value"], 600000.0)
+
+    def test_trading_date(self):
+        def fake(st, cfg, key, **fmt):
+            return [{"日期": "115/12/04"}, {"日期": "115/12/07"}], "u", {}
+        old = S.fetch_first; S.fetch_first = fake
+        try:
+            from datetime import date
+            self.assertEqual(S.get_trading_date(Run("t"), CFG, today=date(2026, 12, 8)), "2026-12-07")
+        finally:
+            S.fetch_first = old
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

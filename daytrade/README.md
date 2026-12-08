@@ -1,0 +1,42 @@
+# 台股當沖候選（上市＋上櫃）
+
+收盤後存快照 → 早上用快照篩選 → 候選網頁（GitHub Pages）＋ Telegram 推播。只用證交所／櫃買中心公開資料，Python 標準函式庫，免安裝套件。
+
+## 流程
+| 排程 | 指令 | 做什麼 |
+|---|---|---|
+| 平日 18:30 | `python run.py snapshot` | 存當天全市場收盤＋三大法人到 `data/snapshots/` |
+| 平日 08:20 | `python run.py screen` | 讀最近 6 天快照 → 抓處置／注意名單 → 篩選 → 寫 `docs/index.html`、`docs/picks.json` → 推播 |
+| 手動 | Actions → Tools → `diagnose` | 逐一探測每個資料來源、列出實際欄位、搜尋 swagger |
+| 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做） |
+
+## 上線步驟
+1. 建 repo，放入全部檔案（含 `.github/`）。
+2. Settings → Secrets → Actions：`TG_BOT_TOKEN`、`TG_CHAT_ID`。
+3. Settings → Pages：`main` 分支、`/docs`。
+4. Actions → **Tools → diagnose**：看 `docs/debug-diagnose.html`，把紅燈／黃燈一個個處理掉（見下表）。
+5. Actions → **Tools → backfill**（days=10）。
+6. Actions → **Morning screen** 手動跑一次。
+
+## 除錯（找問題點）
+每次執行都會產生 `docs/debug-<指令>.html`（Pages 上直接開）與 Actions 的 Artifact（`debug/raw` 內是每個網址的**原始回應**）。報告每一步有 ✅／⚠️／❌、耗時、網址、實際欄位、欄位對應、錯誤與修法提示，最後是「篩選漏斗」。
+
+| 症狀 | 看哪裡 | 怎麼修 |
+|---|---|---|
+| 找不到欄位 | 該步驟的「實際欄位」「欄位對應」 | 把實際欄位名加進 `config.json → field_aliases`，不用改程式 |
+| 拿到 HTML／404 | 步驟的 url 與 `debug/raw` | 端點改版：跑 diagnose 的 swagger 搜尋，改 `config.json → endpoints`（每項可放多個備援網址） |
+| HTTP 403／429／逾時 | 步驟警告 | 調高 `request_delay`；仍失敗代表雲端 IP 被擋，改自架 runner／本機排程 |
+| 沒有候選 | 報告「篩選漏斗」看卡在哪一關 | `python run.py explain 2330` 逐條列出數值與門檻 |
+| 處置名單取不到 | `twse_punish`／`tpex_disposal` | 這兩份是必要名單，缺了會拒絕出候選（`required_exclusions`） |
+| Telegram 沒收到 | `telegram` 步驟 | 401=token 錯；chat not found=chat id 錯或沒對 bot 說過話 |
+| 資料日期 ≠ 最近交易日 | `*_quotes` 步驟 | 來源還沒更新；調整排程時間 |
+| 歷史快照不足 | `check_history` | 跑 backfill |
+
+本機：`DEBUG=1 python run.py diagnose`（詳細 log）、`python -m unittest discover -s tests`（離線測試，不連網）。
+
+## 已知限制
+- **全額交割名單尚未接**（`endpoints.full_delivery` 是空的）：用 diagnose 的 swagger 搜尋找到端點後填入；在那之前候選會標示「請人工確認」。
+- 進場價 = 昨高上方一檔，**沒有用今日試撮價**；沒有夜盤台指期。
+- 平日國定假日無法自動辨識，請把日期加進 `config.json → skip_dates`。
+- 欄位與端點是依公開資料寫的，**尚未在實際網路上驗證**；第一次請先跑 diagnose。
+- 僅依固定規則計算，不是投資建議。
