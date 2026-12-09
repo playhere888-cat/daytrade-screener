@@ -6,7 +6,13 @@
   2. 漲跌幅跨過 ±3% / 5% / 7% / 9%（可在 config.live.pct_steps 改）
   3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價相對前一筆判斷偏買／偏賣，只是粗估）
   4. 委買／委賣大單：最佳五檔裡單一價位掛單金額 ≥ 門檻（同一價位同方向 10 分鐘內只通知一次）
-當天的大單／大掛單紀錄寫到 docs/data/live_events.json，網站總覽會列出。
+  5. 做多候選的盤中策略訊號（09:05 前不發，避開開盤情緒）：
+     - ORB 開盤區間突破：突破開盤 5 分鐘高點且量增
+     - 均價線回測不破：站上當日均價線（VWAP，用輪詢的累計量估算）→ 回測均價線附近守住 → 再轉強
+     - N 字突破：盤中最高漲 2% 以上 → 回檔 1% 以上但守住均價線 → 放量突破前高
+     - 開盤量能：開盤 15 分鐘成交值達近 5 日均成交值 20% 以上
+     接近漲停（漲停價 2% 內）的訊號會加註「不追」。
+當天的大單／大掛單／策略訊號寫到 docs/data/live_events.json，網站總覽會列出。
 來源是 MIS 公開網頁用的非官方介面，延遲約 5 秒；不是逐筆資料，也看不到法人盤中買賣。
 """
 import json
@@ -27,6 +33,10 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32
                 "big_ratio": 0.05, "big_min": 10_000_000, "big_max": 500_000_000,
                 # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
                 "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
+                # 盤中策略（做多候選）
+                "orb_min": 5, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
+                "vwap_band_pct": 0.3, "vwap_go_pct": 0.8, "vwap_cooldown_sec": 1200, "open_vol_min": 15, "open_vol_ratio": 0.2,
+                "limit_near_pct": 2.0,
                 "watch": [], "near_pct": 0.5, "price_alerts": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
       "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
@@ -107,6 +117,8 @@ class Monitor:
             if hit_entry and ("entry", code) not in self.sent:
                 self.sent.add(("entry", code))
                 gap = "（開盤就已在進場價之外，跳空過大不追）" if first else ""
+                if lo_side and z >= y * 1.1 * (1 - self.lc["limit_near_pct"] / 100):
+                    gap += "（⚠️ 接近漲停，不追）"
                 out.append(f"🎯 {label} {word}進場價到了 現價 {z:g}（進場 {t['entry']:g}／損 {t['stop']:g}／標 {t['target']:g}）{gap}")
             if hit_stop and ("entry", code) in self.sent and ("stop", code) not in self.sent:
                 self.sent.add(("stop", code))
@@ -130,6 +142,13 @@ class Monitor:
                 self.sent.add(("pct", code, sign * stp))
             if fresh:
                 out.append(f"{'📈' if sign > 0 else '📉'} {label} 漲跌幅 {pct:+.1f}% 現價 {z:g}")
+        # 0) 當日均價線（VWAP）：用累計量的增量 × 當下成交價估算；第一次看到時用開盤價估前面的量
+        if not est:
+            if st.get("vv") is None:
+                st["vv"], st["pv"] = q["v"], q["v"] * (q.get("o") or z)
+            elif q["v"] > st["vv"]:
+                st["pv"] += (q["v"] - st["vv"]) * z
+                st["vv"] = q["v"]
         # 3) 大額成交（用累計量的增量估算）；距上次觀察超過一個視窗（例如中間連線失敗）就只更新基準，
         #    不然好幾分鐘的累積量會被當成「一瞬間的大單」
         gap_ok = st["ts"] is not None and now_ts - st["ts"] <= self.lc["big_window_sec"]
@@ -151,6 +170,9 @@ class Monitor:
             out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
             self._event(now_ts, type="big", code=code, name=t["name"] or q["name"], val=round(tot), buy=round(buy), sell=round(sell),
                         lean=lean, z=z, pct=round(pct, 2))
+        # 5) 做多候選的盤中策略訊號
+        if not est and t.get("side") == "long":
+            out += self._strategies(q, t, st, label, z, y, pct, now_ts, tot)
         # 4) 委買／委賣大單（最佳五檔裡單一價位的掛單金額）
         if not est:
             walls = st.setdefault("walls", {})
@@ -166,6 +188,69 @@ class Monitor:
                         out.append(f"🧱 {label} {word}大單 {size:,.0f} 張 @ {price:g}（約 {val / 1e8:.2f} 億），現價 {z:g}（{pct:+.1f}%）")
                         self._event(now_ts, type="wall", code=code, name=t["name"] or q["name"], side=side, price=price,
                                     size=size, val=round(val), z=z, pct=round(pct, 2))
+        return out
+
+
+    def _strategies(self, q, t, st, label, z, y, pct, now_ts, recent):
+        lc, out = self.lc, []
+        now = datetime.fromtimestamp(now_ts, TZ)
+        mins = (now.hour * 60 + now.minute) - (9 * 60)            # 開盤後幾分鐘
+        vwap = st["pv"] / st["vv"] if st.get("vv") else None
+        lim = y * 1.1
+        near_lim = z >= lim * (1 - lc["limit_near_pct"] / 100)
+        warn = "；⚠️ 接近漲停，不追" if near_lim else ""
+        vw = f"，均價 {vwap:.2f}" if vwap else ""
+        # 量增：近一個視窗的成交值 ÷ 開盤以來每個視窗的平均成交值
+        per_win = (st["pv"] * 1000 / max(1.0, mins * 60 / lc["big_window_sec"])) if st.get("pv") and mins > 0 else None
+        burst = recent / per_win if per_win else None
+        vol_ok = burst is not None and burst >= lc["vol_burst"]
+        code = q["code"]
+
+        def sig(kind, text):
+            self._event(now_ts, type="sig", sig=kind, code=code, name=t["name"] or q["name"], z=z, pct=round(pct, 2),
+                        vwap=round(vwap, 2) if vwap else None)
+            out.append(text + warn)
+
+        # 開盤量能
+        if mins >= lc["open_vol_min"] and ("openvol", code) not in self.sent and t.get("avgVal") and st.get("pv"):
+            self.sent.add(("openvol", code))
+            val = st["pv"] * 1000
+            if val >= t["avgVal"] * lc["open_vol_ratio"]:
+                sig("量能", f"🔊 {label} 開盤 {mins} 分鐘成交 {val / 1e8:.2f} 億，已是近5日均量的 {val / t['avgVal'] * 100:.0f}%（量能明顯放大），現價 {z:g}（{pct:+.1f}%）")
+        # ORB：開盤 N 分鐘內記錄區間；之後突破區間高點且量增
+        if mins < lc["orb_min"]:
+            if q.get("h") and q.get("l"):
+                st["orH"], st["orL"] = q["h"], q["l"]
+            return out
+        if st.get("orH") and ("orb", code) not in self.sent and z > st["orH"] and vol_ok:
+            self.sent.add(("orb", code))
+            sig("ORB", f"🟢 {label} ORB 突破開盤 {lc['orb_min']} 分鐘高點 {st['orH']:g}（區間 {st['orL']:g}～{st['orH']:g}），量增 {burst:.1f} 倍，現價 {z:g}（{pct:+.1f}%）{vw}")
+        if mins < int(lc["strat_start"][3:]) + (int(lc["strat_start"][:2]) - 9) * 60 or not vwap:
+            return out
+        # 均價線回測不破
+        band, go = lc["vwap_band_pct"] / 100, lc["vwap_go_pct"] / 100
+        if z > vwap * (1 + band):
+            st["vwUp"] = True
+        if st.get("vwUp") and vwap * (1 - band) <= z <= vwap * (1 + band):
+            st["vwTouch"] = True
+        if z < vwap * (1 - 3 * band):
+            st["vwUp"] = st["vwTouch"] = False                     # 跌破均價線：重來
+        if st.get("vwTouch") and z >= vwap * (1 + go) and now_ts - st.get("vwLast", -1e9) >= lc["vwap_cooldown_sec"]:
+            st["vwTouch"], st["vwLast"] = False, now_ts
+            sig("均價線", f"📐 {label} 回測均價線 {vwap:.2f} 不破、再轉強，現價 {z:g}（{pct:+.1f}%）")
+        # N 字：先漲 → 回檔守均價線 → 放量過前高
+        hi = q.get("h") or z
+        if hi >= y * (1 + lc["n_rise_pct"] / 100):
+            if z <= hi * (1 - lc["n_pull_pct"] / 100) and z >= vwap:
+                if not st.get("nPull"):
+                    st["nPull"], st["nHigh"], st["nLow"] = True, hi, z
+                st["nLow"] = min(st["nLow"], z)
+            elif z < vwap:
+                st["nPull"] = False                                # 跌破均價線：支撐失守
+        if st.get("nPull") and z > st["nHigh"] and vol_ok and ("n", code) not in self.sent:
+            self.sent.add(("n", code))
+            st["nPull"] = False
+            sig("N字", f"⚡ {label} N字突破：前高 {st['nHigh']:g}（漲 {(st['nHigh'] / y - 1) * 100:.1f}%）回檔到 {st['nLow']:g} 守住均價線，再放量（{burst:.1f} 倍）過前高，現價 {z:g}（{pct:+.1f}%）")
         return out
 
 

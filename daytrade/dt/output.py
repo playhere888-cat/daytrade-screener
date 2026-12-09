@@ -73,7 +73,7 @@ def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
         for p in result["picks"]:
             L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
-                     f"\n{e(p['reason'])}")
+                     f"\n{e(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:
         L.append("\n<b>── 做空候選（先賣後買）──</b>")
@@ -81,7 +81,7 @@ def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
             L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
                      f"\n{e(p['reason'])}")
-        L.append("⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券），名單未檢查這項。")
+        L.append("⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。")
     if warnings:
         L.append("\n⚠️ " + "\n⚠️ ".join(e(w) for w in warnings))
     probs = run.problems()

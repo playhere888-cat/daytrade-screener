@@ -142,6 +142,21 @@ class T(unittest.TestCase):
         self.assertNotIn("DDD", [p["symbol"] for p in res["picks"]])
         self.assertIn("❌ 昨日未跌停", screen.explain(CFG, "DDD", snaps, {}, {}))
 
+    def test_daytrade_allowed_and_extras(self):
+        snaps = make_snaps()
+        sectors = {"AAA": "半導體", "EEE": "半導體"}
+        cfg = json.loads(json.dumps(CFG)); cfg["criteria"]["amp5_min"] = 3.0
+        ext = {"AAA": {"dt": True, "revYoY": 35.0}, "EEE": {"dt": False}}
+        res = screen.run_screen(cfg, snaps, {}, sectors, "2026-12-08", ext)
+        self.assertNotIn("EEE", [p["symbol"] for p in res["picks"]])                  # 不可現股當沖 → 剔除
+        a = next(p for p in res["picks"] if p["symbol"] == "AAA")
+        self.assertIn("營收成長", a["tags"]); self.assertIn("月營收年增35%", a["reason"])
+        lo, hi = a["posMax"]; self.assertGreater(lo, 0); self.assertAlmostEqual(hi, lo * 2, delta=1)
+        self.assertIn("❌ 可現股當沖", screen.explain(cfg, "EEE", snaps, {}, sectors, ext))
+        self.assertIn("✅ 可現股當沖: 無資料", screen.explain(cfg, "AAA", snaps, {}, sectors, {}))   # 沒資料不擋
+        self.assertEqual(screen.dt_check({"dt": True, "dts": True}, short=True), ("暫停先賣後買", False))
+        self.assertEqual(screen.dt_check({"dt": True, "dts": True}), ("可", True))
+
     def test_outputs_and_notify_text(self):
         snaps = make_snaps()
         res = screen.run_screen(CFG, snaps, {}, {"AAA": "半導體"}, "2026-12-08")
