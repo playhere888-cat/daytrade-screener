@@ -1,6 +1,6 @@
 """網頁輸出：K 線與條件查詢頁。
 
-產生 docs/explore.html、docs/app.js、docs/data/market.json。
+產生 docs/index.html（＝explore.html，首頁就是這個網頁）、docs/app.js、docs/data/market.json。
 所有指標（均線、壓力支撐、條件篩選、進場條件試算）在瀏覽器計算，這裡只負責整理資料。
 """
 import hashlib
@@ -99,21 +99,16 @@ def build_web(run, cfg, out_dir="docs"):
         os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
         with open(os.path.join(out_dir, "data", "market.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
-        with open(os.path.join(out_dir, "explore.html"), "w", encoding="utf-8") as f:
-            # app.js 加上內容雜湊當版本號：程式一改網址就變，手機／Telegram 內建瀏覽器不會一直用舊的快取
-            ver = hashlib.sha1(APP_JS.encode("utf-8")).hexdigest()[:10]
-            f.write(EXPLORE_HTML.replace('src="app.js"', f'src="app.js?v={ver}"'))
         with open(os.path.join(out_dir, "app.js"), "w", encoding="utf-8") as f:
             f.write(APP_JS)
-        idx = os.path.join(out_dir, "index.html")
-        if os.path.exists(idx):
-            with open(idx, encoding="utf-8") as f:
-                page = f.read()
-            if "explore.html" not in page and '<a href="debug.html">除錯報告</a>' in page:
-                page = page.replace('<a href="debug.html">除錯報告</a>',
-                                    '<a href="explore.html">K線與條件查詢</a>　<a href="debug.html">除錯報告</a>', 1)
-                with open(idx, "w", encoding="utf-8") as f:
-                    f.write(page)
+        # 首頁與查詢頁合併成同一個網頁：index.html（首頁＝今日候選）與 explore.html（舊連結）內容相同。
+        # app.js 加上內容雜湊當版本號：程式一改網址就變，手機／Telegram 內建瀏覽器不會一直用舊的快取。
+        # 這一步失敗時不會走到這裡，index.html 保留 output.write_outputs 寫的純表格版。
+        ver = hashlib.sha1(APP_JS.encode("utf-8")).hexdigest()[:10]
+        page = EXPLORE_HTML.replace('src="app.js"', f'src="app.js?v={ver}"')
+        for name in ("index.html", "explore.html"):
+            with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
+                f.write(page)
         size = os.path.getsize(os.path.join(out_dir, "data", "market.json"))
         st.info("K線資料", f"{len(stocks)} 檔 × {len(ds)} 天（{ds[0]}～{ds[-1]}），{size / 1e6:.1f} MB")
         if len(ds) < 60:
@@ -125,7 +120,7 @@ EXPLORE_HTML = r'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>當沖 K線與條件查詢</title>
+<title>當沖候選</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
@@ -164,6 +159,9 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}
+.tbl.picks th,.tbl.picks td{padding:6px 5px;vertical-align:top}.tbl.picks th:nth-child(2),.tbl.picks td:nth-child(2){text-align:left;white-space:normal;min-width:110px}
+.tbl.picks .tag{font-size:11px;margin-top:2px}.tbl.picks td.en{font-weight:700}
+#app h3{margin:12px 0 6px}
 .overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;padding:10px 12px 60px;-webkit-overflow-scrolling:touch}
 .overlay .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .info{font-size:12px;color:var(--mute);min-height:34px;margin:4px 0}
@@ -643,6 +641,8 @@ async function init() {
   try { var saved = JSON.parse(localStorage.getItem("dt_rules") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
   try { state.rules = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k]; }); } catch (e) { state.rules = []; }
   if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[0].rules.map(function (r) { return Object.assign({}, r); });
+  var hs = (location.hash || "").replace("#", "");
+  if (hs === "query" || hs === "disp") state.tab = hs;
   render();
   window.addEventListener("resize", function () { if (overlay) redrawChart(); });
 }
@@ -651,14 +651,17 @@ function render() {
   var app = document.getElementById("app");
   app.innerHTML = "";
   app.appendChild(h("header", {},
-    h("h1", {}, "當沖 K線與條件查詢"),
-    h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated)));
+    h("h1", {}, "當沖候選" + (PICKS && PICKS.tradeDate ? "　" + PICKS.tradeDate : "")),
+    h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated +
+      "　", h("a", {href: "debug.html"}, "除錯報告"))));
+  var go = function (t) { return function () { state.tab = t; try { history.replaceState(null, "", t === "picks" ? location.pathname : "#" + t); } catch (e) {} render(); }; };
   var tabs = h("nav", {class: "tabs"},
-    h("button", {class: state.tab === "picks" ? "on" : "", onclick: function () { state.tab = "picks"; render(); }}, "今日候選"),
-    h("button", {class: state.tab === "query" ? "on" : "", onclick: function () { state.tab = "query"; render(); }}, "條件查詢"),
-    h("button", {class: state.tab === "disp" ? "on" : "", onclick: function () { state.tab = "disp"; render(); }}, "處置／注意"));
+    h("button", {class: state.tab === "picks" ? "on" : "", onclick: go("picks")}, "今日候選"),
+    h("button", {class: state.tab === "query" ? "on" : "", onclick: go("query")}, "條件查詢"),
+    h("button", {class: state.tab === "disp" ? "on" : "", onclick: go("disp")}, "處置／注意"));
   app.appendChild(tabs);
   app.appendChild(state.tab === "picks" ? renderPicks() : state.tab === "disp" ? renderDisp() : renderQuery());
+  app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
 }
 
 // ---------- 今日候選 ----------
@@ -668,6 +671,35 @@ function renderPicks() {
   box.appendChild(h("p", {class: "note"}, "交易日 " + PICKS.tradeDate + "　" + (PICKS.reason || "")));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });
   if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
+  var view = "compact";
+  try { view = localStorage.getItem("dt_picks_view") || "compact"; } catch (e) {}
+  box.appendChild(h("div", {class: "chips"}, [["compact", "精簡"], ["card", "詳細"]].map(function (v) {
+    return h("button", {class: "chip btn" + (view === v[0] ? " on" : ""), onclick: function () {
+      try { localStorage.setItem("dt_picks_view", v[0]); } catch (e) {} render(); }}, v[1]); })));
+  if (view === "compact") {
+    var table = function (list, side) {
+      var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "#"), h("th", {}, "股票"), h("th", {}, side === "short" ? "空進" : "進場"),
+        h("th", {}, "停損"), h("th", {}, "目標"), h("th", {}, "風報"), h("th", {}, "量比")));
+      list.forEach(function (x) {
+        var s = BY_CODE[x.symbol];
+        t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
+          h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
+            (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
+            h("div", {class: "tag"}, x.sector || "")),
+          h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
+          h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
+      });
+      return h("div", {class: "wrap"}, t);
+    };
+    box.appendChild(h("h3", {}, "做多候選"));
+    box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有做多候選。"));
+    box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
+    var sh = PICKS.shorts || [];
+    box.appendChild(sh.length ? table(sh, "short") : h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
+    if (sh.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券）。"));
+    box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
+    return box;
+  }
   var pickCard = function (x, side) {
     return h("div", {class: "card", onclick: function () { openDetail(x.symbol, side); }},
       h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name, dispBadge(BY_CODE[x.symbol] && BY_CODE[x.symbol].m)), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
