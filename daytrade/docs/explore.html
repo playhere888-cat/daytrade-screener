@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>當沖 K線與條件查詢</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
+#app{max-width:980px;margin:0 auto;padding:14px 12px 60px}
+h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
+.meta,.note{color:var(--mute);font-size:13px}.note{margin:8px 0}.warn{background:#faad1422;padding:6px 10px;border-radius:8px;font-size:13px}
+.tabs{display:flex;gap:8px;margin:10px 0}
+.tabs button{flex:1;padding:9px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:10px;font-size:15px}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
+.row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
+.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.chip.btn{font-size:13px;padding:5px 11px}.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn{padding:7px 11px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;font-size:14px}
+.badge{display:inline-block;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f0883e33;color:#d9480f}.badge.pick{background:#1c7ed633;color:var(--accent)}
+.search{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;margin-bottom:6px}
+.rules{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.rule{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);padding:8px;border-radius:10px;border:1px solid var(--line)}
+.rule select,.rule input,.bar select{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:14px;max-width:100%}
+.rule input{width:90px}.unit{color:var(--mute);font-size:13px}.x{margin-left:auto;border:0;background:none;color:var(--mute);font-size:16px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
+.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl tr{cursor:pointer}
+.overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;padding:10px 12px 60px;-webkit-overflow-scrolling:touch}
+.overlay .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
+.info{font-size:12px;color:var(--mute);min-height:34px;margin:4px 0}
+#chart{width:100%;height:380px;display:block;background:var(--card);border-radius:10px;touch-action:pan-y}
+.detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
+.blk{background:var(--card);border-radius:10px;padding:10px 12px}
+.kv{width:100%;border-collapse:collapse;font-size:13px}.kv td{padding:4px 0;border-bottom:1px solid var(--line)}.kv td:last-child{text-align:right}
+.detail>.note{grid-column:1/-1}
+</style>
+</head>
+<body>
+<div id="app">載入中…</div>
+<script src="app.js"></script>
+</body>
+</html>
