@@ -207,7 +207,7 @@ def fetch_inst_rank(run, cfg, ov, days):
                     ok += bool(got)
                 except Exception as ex:  # noqa: BLE001
                     st.warn(f"{fn.__name__} {d}：{ex!r}"[:200])
-            rows = {c: [v[0], v[1]] + [round(x / 1000) for x in v[2:]] for c, v in rows.items() if len(c) == 4 and c.isdigit()}
+            rows = {c: [v[0], v[1]] + [round(x / 1000) for x in v[2:]] for c, v in rows.items() if len(c) == 4 and c.isdigit() and not c.startswith("00")}
             if rows:
                 if ok < 2 and old.get("full") and old.get("date", "") >= d:
                     continue  # 只抓到一個市場：保留舊的完整資料
