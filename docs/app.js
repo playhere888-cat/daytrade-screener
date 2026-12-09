@@ -912,28 +912,10 @@ function briefLine(m, tags) {
 }
 function briefTags(tags) { return h("div", {class: "chips"}, tags.map(function (x) { return h("span", {class: "ic " + x.c}, x.ic + " " + x.t); })); }
 
-function ovBrief(box) {
-  var L = (PICKS && PICKS.picks) || [], S = (PICKS && PICKS.shorts) || [];
-  if (!L.length && !S.length) return;
-  var c = ovCard("候選一句話看懂", PICKS.tradeDate ? md(PICKS.tradeDate) + " 交易用" : "");
-  var one = function (x, side) {
-    var s = BY_CODE[x.symbol], m = s ? s.m : null, tags = briefOf(m);
-    c.appendChild(h("div", {class: "bk", onclick: s ? function () { openDetail(x.symbol, side); } : null},
-      h("div", {class: "bt"}, h("span", {class: "badge pick"}, (side === "short" ? "空 #" : "多 #") + x.rank), h("b", {}, x.name), h("span", {class: "meta small"}, x.symbol + " " + (x.sector || "")),
-        h("span", {class: "r small"}, "風報比 ", h("b", {}, x.riskReward != null ? x.riskReward.toFixed(2) : "—"))),
-      m ? h("div", {class: "one"}, briefLine(m, tags)) : null, briefTags(tags)));
-  };
-  L.forEach(function (x) { one(x, "long"); });
-  S.forEach(function (x) { one(x, "short"); });
-  c.appendChild(h("p", {class: "note"}, "依盤後數字自動整理，點一檔看 K 線與進出場價。"));
-  box.appendChild(c);
-}
-
 function renderOverview() {
   var box = h("section", {class: "ovp"}), O = MARKET.ov;
   if (!O) { box.appendChild(h("p", {class: "note"}, "總覽資料還沒產生。")); return box; }
   ovMarket(box, O);
-  ovBrief(box);
   ovLive(box);
   ovRank(box, O);
   ovMoney(box, O);
