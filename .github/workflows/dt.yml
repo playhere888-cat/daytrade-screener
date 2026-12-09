@@ -60,7 +60,7 @@ jobs:
           path: daytrade/debug/
           if-no-files-found: ignore
           retention-days: 7
-       - name: Commit results
+      - name: Commit results
         if: always()
         run: |
           mkdir -p docs daytrade/data daytrade/docs
