@@ -1,7 +1,7 @@
 {
  "run": "diagnose",
- "run_id": "20261209-105518",
- "started": "2026-12-09T10:55:18.719411+08:00",
+ "run_id": "20261209-111408",
+ "started": "2026-12-09T11:14:08.664544+08:00",
  "summary": "✅13 ⚠️1 ❌1",
  "notes": [],
  "funnel": [],
@@ -10,7 +10,7 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 2387,
+   "ms": 1345,
    "infos": {
     "http": "1040B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
@@ -24,7 +24,7 @@
    "name": "probe:twse_quotes",
    "status": "ok",
    "critical": false,
-   "ms": 1972,
+   "ms": 2869,
    "infos": {
     "http": "321352B application/json",
     "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
@@ -79,7 +79,7 @@
    "name": "probe:tpex_quotes",
    "status": "ok",
    "critical": false,
-   "ms": 12883,
+   "ms": 8819,
    "infos": {
     "http": "5347096B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
@@ -148,7 +148,7 @@
    "name": "probe:twse_inst",
    "status": "ok",
    "critical": false,
-   "ms": 2063,
+   "ms": 2057,
    "infos": {
     "http": "1806928B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261208&selectType=ALL&response=json",
@@ -210,7 +210,7 @@
    "name": "probe:tpex_inst",
    "status": "ok",
    "critical": false,
-   "ms": 6731,
+   "ms": 2323,
    "infos": {
     "http": "834604B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
@@ -281,7 +281,7 @@
    "name": "probe:twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 828,
+   "ms": 1025,
    "infos": {
     "http": "13223B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
@@ -322,7 +322,7 @@
    "name": "probe:twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 1957,
+   "ms": 1576,
    "infos": {
     "http": "463B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json",
@@ -337,7 +337,7 @@
    "name": "probe:tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 2217,
+   "ms": 4147,
    "infos": {
     "http": "17003B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
@@ -370,7 +370,7 @@
    "name": "probe:tpex_warning",
    "status": "ok",
    "critical": false,
-   "ms": 1656,
+   "ms": 1478,
    "infos": {
     "http": "16581B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
@@ -417,7 +417,7 @@
    "name": "probe:twse_sector",
    "status": "ok",
    "critical": false,
-   "ms": 3654,
+   "ms": 2505,
    "infos": {
     "http": "1331152B application/json",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
@@ -505,7 +505,7 @@
    "name": "probe:tpex_sector",
    "status": "ok",
    "critical": false,
-   "ms": 2168,
+   "ms": 6282,
    "infos": {
     "http": "1083076B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
@@ -591,7 +591,7 @@
    "name": "swagger_twse",
    "status": "ok",
    "critical": false,
-   "ms": 1578,
+   "ms": 2164,
    "infos": {
     "http": "309984B application/json",
     "base": "/v1",
@@ -634,7 +634,7 @@
    "name": "swagger_tpex",
    "status": "ok",
    "critical": false,
-   "ms": 2326,
+   "ms": 2267,
    "infos": {
     "http": "476923B application/json",
     "base": [
@@ -695,7 +695,7 @@
    "name": "telegram",
    "status": "error",
    "critical": false,
-   "ms": 439,
+   "ms": 369,
    "infos": {},
    "warnings": [],
    "error": "Telegram 失敗: <HTTPError 404: 'Not Found'> b'{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}'",
