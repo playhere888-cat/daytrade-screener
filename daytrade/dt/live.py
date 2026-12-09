@@ -10,6 +10,7 @@
 import json
 import os
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import deque
@@ -22,7 +23,7 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "end": "13:32", "pct_steps": [
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
                 "watch": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
-      "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index.jsp"}
+      "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
 
 
 def live_cfg(cfg):
@@ -115,23 +116,44 @@ class Monitor:
 
 
 class Mis:
+    HOME = ["https://mis.twse.com.tw/stock/index?lang=zhHant", "https://mis.twse.com.tw/stock/index.jsp"]
+    API = ["https://mis.twse.com.tw/stock/api/getStockInfo.jsp"]
+
     def __init__(self):
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
-        self.ready = False
+        self.ready, self.notes = False, []
 
     def _get(self, url, timeout=15):
         req = urllib.request.Request(url, headers=UA)
-        with self.op.open(req, timeout=timeout) as r:
-            return r.read()
+        try:
+            with self.op.open(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as ex:  # 讓錯誤訊息帶上網址，除錯才知道哪一個網址壞了
+            raise RuntimeError(f"HTTP {ex.code} {url.split('?')[0]}") from None
+
+    def _warm(self):
+        """先開首頁拿 cookie；首頁網址改過也沒關係，失敗只記錄，不中斷。"""
+        for u in self.HOME:
+            try:
+                self._get(u)
+                self.notes.append(f"cookie OK: {u}")
+                break
+            except Exception as ex:  # noqa: BLE001
+                self.notes.append(f"cookie 失敗: {redact(ex)[:120]}")
+        self.ready = True
 
     def fetch(self, exch):
-        if not self.ready:  # 先拿 cookie
-            self._get("https://mis.twse.com.tw/stock/index.jsp")
-            self.ready = True
-        url = ("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=" + urllib.parse.quote("|".join(exch), safe="|_.") +
-               f"&json=1&delay=0&_={int(time.time() * 1000)}")
-        raw = self._get(url)
-        return raw, json.loads(raw.decode("utf-8", "replace")).get("msgArray", [])
+        if not self.ready:
+            self._warm()
+        q = "?ex_ch=" + urllib.parse.quote("|".join(exch), safe="|_.") + f"&json=1&delay=0&_={int(time.time() * 1000)}"
+        last = None
+        for base in self.API:
+            try:
+                raw = self._get(base + q)
+                return raw, json.loads(raw.decode("utf-8", "replace")).get("msgArray", [])
+            except Exception as ex:  # noqa: BLE001
+                last = ex
+        raise last
 
 
 def load_targets(cfg, picks_path="docs/picks.json"):
@@ -209,8 +231,10 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         try:
             raw, arr = mis.fetch(exch)
         except Exception as ex:  # noqa: BLE001
-            die(st, f"連不上 MIS：{redact(repr(ex))[:300]}", "GitHub 的機器可能被證交所擋；看 debug/raw；改用 diagnose 確認其他來源是否正常")
+            st.info("連線過程", getattr(mis, "notes", []))
+            die(st, f"連不上 MIS：{redact(repr(ex))[:300]}", "看「連線過程」知道是首頁還是 API 網址出錯；404=網址改了，403/連線逾時=被擋")
         run.save_raw("mis_probe", raw)
+        st.info("連線過程", getattr(mis, "notes", []))
         st.info("回傳筆數", len(arr))
         st.info("第一筆（欄位）", arr[0] if arr else None)
         if not arr:
