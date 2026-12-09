@@ -63,7 +63,7 @@ jobs:
       - name: Commit results
         if: always()
         run: |
-          mkdir -p docs
+          mkdir -p docs daytrade/data daytrade/docs
           cp -r daytrade/docs/. docs/ || true
           git config user.name "dt-bot"
           git config user.email "dt-bot@users.noreply.github.com"
