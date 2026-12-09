@@ -20,6 +20,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Wait for today's picks
+        # 08:20 的選股可能比這個工作晚完成：等它把今天的候選推上來（最多 40 分鐘），不然會監控到昨天的名單
+        run: |
+          today=$(TZ=Asia/Taipei date +%F)
+          for i in $(seq 1 40); do
+            git pull -q --rebase origin main || true
+            d=$(python -c "import json;print(json.load(open('daytrade/docs/picks.json')).get('tradeDate',''))" 2>/dev/null || true)
+            if [ "$d" = "$today" ]; then echo "picks ready: $d"; exit 0; fi
+            echo "picks tradeDate=$d, waiting... ($i)"
+            sleep 60
+          done
+          echo "::warning::今天的候選還沒產生，先用現有名單監控"
       - name: Live monitor
         working-directory: daytrade
         run: python run.py live

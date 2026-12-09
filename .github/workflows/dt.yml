@@ -1,14 +1,15 @@
 name: Daytrade
 on:
   schedule:
-    - cron: "30 10 * * 1-5"
-    - cron: "20 0 * * 1-5"
+    - cron: "30 10 * * 1-5"   # 18:30 收盤快照＋更新網站（盤後行情、法人、處置）
+    - cron: "40 13 * * 1-5"   # 21:40 盤後資料補齊（融資、法人排行等晚間才公布的）
+    - cron: "20 0 * * 1-5"    # 08:20 選股＋推播
   workflow_dispatch:
     inputs:
       command:
         description: "要執行的指令"
         type: choice
-        options: [diagnose, backfill, snapshot, screen, extra]
+        options: [diagnose, backfill, snapshot, screen, extra, evening]
         default: diagnose
       days:
         description: "backfill 回補天數"
@@ -43,7 +44,11 @@ jobs:
           DAYS: ${{ inputs.days }}
         run: |
           if [ "$EVENT" != "workflow_dispatch" ]; then
-            if [ "$SCHEDULE" = "30 10 * * 1-5" ]; then CMD=snapshot; else CMD=screen; fi
+            case "$SCHEDULE" in
+              "30 10 * * 1-5") CMD=evening ;;
+              "40 13 * * 1-5") CMD=extra ;;
+              *) CMD=screen ;;
+            esac
           fi
           echo "command: $CMD"
           case "$CMD" in
@@ -52,6 +57,7 @@ jobs:
             snapshot) python run.py snapshot ;;
             screen) python run.py screen ;;
             extra) python run.py extra ;;
+            evening) rc=0; python run.py snapshot || rc=$?; python run.py extra || rc=$?; exit $rc ;;
           esac
       - name: Upload debug artifacts
         if: always()
