@@ -52,6 +52,24 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
 .tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.brd{margin:2px 0 10px}.brd .bh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
+.sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.sbar i{display:block;height:100%}
+.sbar .u{background:var(--up)}.sbar .f{background:#adb5bd}.sbar .d{background:var(--down)}
+.hb{display:grid;grid-template-columns:minmax(92px,auto) 1fr auto;gap:8px;align-items:center;padding:5px 0;cursor:pointer}
+.hb .tr{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.hb .tr i.up{background:var(--up)}.hb .tr i.down{background:var(--down)}.hb .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;gap:6px;margin:6px 0 8px}.seg button{flex:1}
+.tile .spark{width:100%;height:30px;margin-top:4px}
+.bk{padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer}.bk:last-child{border-bottom:0}
+.bk .bt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bk .bt .r{margin-left:auto}
+.bk .one{font-size:13px;color:var(--mute);margin:3px 0 4px}
+.ic{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:2px 8px;border-radius:999px;background:#8881;border:1px solid var(--line)}
+.ic.up{color:var(--up);border-color:#e0313155;background:#e031310d}.ic.down{color:var(--down);border-color:#2b8a3e55;background:#2b8a3e0d}
+.ic.warn{color:#e67700;border-color:#e6770066;background:#e677000d}
+.exd{margin:8px 0 2px;font-weight:600;font-size:13px}.exr{display:flex;gap:6px;flex-wrap:wrap}
+.exi{font-size:12px;padding:3px 8px;border-radius:8px;border:1px solid var(--line);cursor:pointer}.exi.star{border-color:#e67700;background:#e677000f}
+.oib{width:100%;height:auto;display:block;margin:4px 0 6px}.oib .ax{fill:var(--mute);font-size:10px}.oib .z{stroke:var(--mute);stroke-width:.8}
+.oib .u{fill:var(--up)}.oib .d{fill:var(--down)}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .chip.btn{font-size:13px;padding:5px 11px}.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn{padding:7px 11px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;font-size:14px}
@@ -89,6 +107,6 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 </head>
 <body>
 <div id="app">載入中…</div>
-<script src="app.js?v=c99ecc752a"></script>
+<script src="app.js?v=92170a76a8"></script>
 </body>
 </html>

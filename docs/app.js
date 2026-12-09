@@ -618,6 +618,19 @@ function ovMarket(box, O) {
     grid.appendChild(tile("上櫃成交值", fi(TL[3]) + " 億", "平常的 " + (TL[3] / tavg).toFixed(1) + " 倍"));
   }
   c.appendChild(grid);
+  // 漲跌家數（普通股）
+  var CN = O.cnt || {};
+  [["TWSE", "上市"], ["TPEX", "上櫃"]].forEach(function (m) {
+    var k = CN[m[0]];
+    if (!k) return;
+    var n = k[0] + k[1] + k[2] || 1;
+    c.appendChild(h("div", {class: "brd"},
+      h("div", {class: "bh"}, h("span", {}, h("b", {}, m[1] + "漲跌家數 "), O.rank && O.rank.date !== d ? h("span", {class: "meta small"}, md(O.rank.date)) : null),
+        h("span", {}, h("b", {class: "up"}, "▲" + k[0]), h("span", {class: "meta"}, "（漲停 " + k[3] + "）"), " ",
+          h("span", {class: "meta"}, "平 " + k[2] + " "), h("b", {class: "down"}, "▼" + k[1]), h("span", {class: "meta"}, "（跌停 " + k[4] + "）"))),
+      h("div", {class: "sbar"}, h("i", {class: "u", style: "width:" + (k[0] / n * 100) + "%"}), h("i", {class: "f", style: "width:" + (k[2] / n * 100) + "%"}),
+        h("i", {class: "d", style: "width:" + (k[1] / n * 100) + "%"}))));
+  });
   // 加權指數近三個月走勢＋成交值（紅＝上漲日、綠＝下跌日）
   var last = ix.slice(-60);
   c.appendChild(h("div", {class: "chd"}, h("b", {}, "加權指數"), h("span", {class: "meta"}, " " + d.replace(/-/g, "/")),
@@ -654,10 +667,20 @@ function ovMoney(box, O) {
   if (any) c.appendChild(h("p", {class: "note"}, "小圖是近 5 天的三大法人合計，最右邊是最新一天。"));
   var mg = O.margin || {};
   if (mg.TWSE || mg.TPEX) {
-    c.appendChild(h("h4", {}, "融資"));
-    if (mg.TWSE && mg.TWSE.amt != null) c.appendChild(h("div", {class: "kvr"}, h("span", {}, "上市融資餘額"), h("span", {}, h("b", {}, fmt1(mg.TWSE.amt) + " 億 "), h("b", {class: cls(mg.TWSE.amt - mg.TWSE.amt0)}, sgn1(mg.TWSE.amt - mg.TWSE.amt0, " 億")))));
-    if (mg.TPEX) c.appendChild(h("div", {class: "kvr"}, h("span", {}, "上櫃融資餘額"), h("span", {}, h("b", {}, fi(mg.TPEX.lots) + " 張 "), h("b", {class: cls(mg.TPEX.lots - mg.TPEX.lots0)}, (mg.TPEX.lots >= mg.TPEX.lots0 ? "+" : "") + fi(mg.TPEX.lots - mg.TPEX.lots0) + " 張"))));
-    c.appendChild(h("p", {class: "note"}, "融資資料日 " + md((mg.TWSE || mg.TPEX).date) + "。融資增加＝借錢買股票的人變多。"));
+    c.appendChild(h("h4", {}, "融資融券"));
+    var MH = O.mgHist || [], dlt = function (a, b, u) { return a == null || b == null ? "" : (a >= b ? "+" : "") + fi(a - b) + u; };
+    var mtile = function (label, val, sub, sc, ser) {
+      return h("div", {class: "tile"}, h("div", {class: "meta"}, label), h("div", {class: "tv"}, val), h("div", {class: "small " + (sc || "meta")}, sub),
+        ser && ser.length > 2 ? spark(ser, 140, 30) : null);
+    };
+    var g = h("div", {class: "tiles"}), T = mg.TWSE, P = mg.TPEX;
+    if (T && T.amt != null) g.appendChild(mtile("上市融資餘額", fmt1(T.amt) + " 億", sgn1(T.amt - T.amt0, " 億"), cls(T.amt - T.amt0), MH.map(function (r) { return r[1][0]; })));
+    if (T && T.short != null) g.appendChild(mtile("上市融券", fi(T.short) + " 張", dlt(T.short, T.short0, " 張") + "・券資比 " + (T.short / T.lots * 100).toFixed(2) + "%",
+      cls(T.short - T.short0), MH.filter(function (r) { return r[1][2] != null; }).map(function (r) { return r[1][2]; })));
+    if (P) g.appendChild(mtile("上櫃融資", fi(P.lots) + " 張", dlt(P.lots, P.lots0, " 張"), cls(P.lots - P.lots0)));
+    if (P && P.short) g.appendChild(mtile("上櫃融券", fi(P.short) + " 張", dlt(P.short, P.short0, " 張") + "・券資比 " + (P.short / P.lots * 100).toFixed(2) + "%", cls(P.short - P.short0)));
+    c.appendChild(g);
+    c.appendChild(h("p", {class: "note"}, "資料日 " + md((T || P).date) + "；小圖是上市近 " + MH.length + " 日。融資增加＝借錢買股的人變多；融券增加＝放空的人變多，券資比高時容易軋空。"));
   }
   if (any || mg.TWSE) box.appendChild(c);
 }
@@ -746,12 +769,160 @@ function ovLive(box) {
   box.appendChild(c);
 }
 
+// 盤後排行：成交值／漲幅／跌幅前 5（橫條）
+function ovRank(box, O) {
+  var R = O.rank;
+  if (!R || !R.val || !R.val.length) return;
+  var tab = state.ovRank || "val", c = ovCard("盤後排行", "資料到 " + md(R.date));
+  var seg = h("div", {class: "seg"});
+  [["val", "成交值"], ["up", "漲幅"], ["dn", "跌幅"]].forEach(function (t) {
+    seg.appendChild(chip(t[1], tab === t[0], function () { state.ovRank = t[0]; render(); }));
+  });
+  c.appendChild(seg);
+  var rows = R[tab] || [], mx = Math.max.apply(null, rows.map(function (r) { return tab === "val" ? r[4] : Math.abs(r[3]); })) || 1;
+  rows.forEach(function (r, i) {
+    var v = tab === "val" ? r[4] : Math.abs(r[3]);
+    c.appendChild(h("div", {class: "hb", onclick: BY_CODE[r[0]] ? function () { openDetail(r[0]); } : null},
+      h("span", {class: "nm"}, h("span", {class: "meta"}, (i + 1) + " "), h("b", {}, r[1]), h("span", {class: "meta small"}, " " + r[0])),
+      h("span", {class: "tr"}, h("i", {class: tab === "val" ? "" : cls(r[3]), style: "width:" + Math.max(4, v / mx * 100) + "%"})),
+      h("span", {class: "small"}, tab === "val" ? fmt1(r[4]) + " 億 " : "", h("b", {class: cls(r[3])}, fp(r[3])))));
+  });
+  if (tab !== "val") c.appendChild(h("p", {class: "note"}, "只列成交值 3000 萬以上的普通股。"));
+  box.appendChild(c);
+}
+
+// 正負長條圖（期貨未平倉）
+function pnBars(pts) {
+  var ns = "http://www.w3.org/2000/svg", W = 340, H = 110, top = 6, bot = 18, n = pts.length;
+  var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "oib");
+  var mx = Math.max.apply(null, pts.map(function (p) { return Math.abs(p.v); })) || 1;
+  var allNeg = pts.every(function (p) { return p.v <= 0; }), allPos = pts.every(function (p) { return p.v >= 0; });
+  var zy = allNeg ? top : allPos ? H - bot : top + (H - top - bot) / 2, sc = (allNeg || allPos ? H - top - bot : (H - top - bot) / 2) / mx;
+  var bw = (W - 8) / n, mk = function (t, a) { var e = document.createElementNS(ns, t); for (var k in a) e.setAttribute(k, a[k]); svg.appendChild(e); return e; };
+  pts.forEach(function (p, i) {
+    var hh = Math.max(1, Math.abs(p.v) * sc), x = 4 + i * bw + bw * 0.15;
+    mk("rect", {x: x.toFixed(1), y: (p.v >= 0 ? zy - hh : zy).toFixed(1), width: (bw * 0.7).toFixed(1), height: hh.toFixed(1), class: p.v >= 0 ? "u" : "d"});
+    if (i === 0 || i === n - 1 || i === Math.floor(n / 2)) { var t = mk("text", {x: (x + bw * 0.35).toFixed(1), y: H - 4, class: "ax", "text-anchor": i === 0 ? "start" : i === n - 1 ? "end" : "middle"}); t.textContent = p.x; }
+  });
+  mk("line", {x1: 0, x2: W, y1: zy, y2: zy, class: "z"});
+  return svg;
+}
+
+// 期貨籌碼：台指期三大法人未平倉＋選擇權 Put/Call 比
+function ovFutOI(box, O) {
+  var oi = (O.oi || []).filter(function (r) { return r[1][0] != null; });
+  if (!oi.length) return;
+  var L = oi[oi.length - 1], P = oi.length > 1 ? oi[oi.length - 2] : null, v = L[1];
+  var c = ovCard("期貨籌碼", "台指期，資料到 " + md(L[0]));
+  var chgF = P ? v[0] - P[1][0] : null;
+  c.appendChild(h("div", {class: "chd"}, h("b", {}, "外資台指期未平倉（淨口數）"),
+    h("div", {class: "chv " + cls(v[0])}, (v[0] >= 0 ? "淨多 " : "淨空 ") + fi(Math.abs(v[0])) + " 口",
+      chgF != null ? h("span", {class: "small " + cls(chgF)}, "　較前日 " + (chgF >= 0 ? "+" : "") + fi(chgF)) : null)));
+  c.appendChild(pnBars(oi.slice(-20).map(function (r) { return {x: md(r[0]), v: r[1][0]}; })));
+  c.appendChild(h("div", {class: "chips"}, [["外資當日", v[1]], ["投信未平倉", v[2]], ["自營未平倉", v[4]]].map(function (x) {
+    return h("span", {class: "chip"}, x[0] + " ", h("b", {class: cls(x[1])}, (x[1] > 0 ? "+" : "") + fi(x[1]) + " 口")); })));
+  var pc = (O.pcr || []).filter(function (r) { return r[1][1] != null; });
+  if (pc.length) {
+    var pl = pc[pc.length - 1][1], pv = pc.length > 1 ? pc[pc.length - 2][1][1] : null;
+    var g = h("div", {class: "tiles"});
+    g.appendChild(h("div", {class: "tile"}, h("div", {class: "meta"}, "P/C 比（未平倉）"), h("div", {class: "tv " + (pl[1] >= 100 ? "up" : "down")}, f2(pl[1]) + "%"),
+      h("div", {class: "small meta"}, pv != null ? "前日 " + f2(pv) + "%" : ""), pc.length > 2 ? spark(pc.slice(-20).map(function (r) { return r[1][1]; }), 140, 30) : null));
+    g.appendChild(h("div", {class: "tile"}, h("div", {class: "meta"}, "P/C 比（成交量）"), h("div", {class: "tv"}, f2(pl[0]) + "%"),
+      h("div", {class: "small meta"}, "資料到 " + md(pc[pc.length - 1][0]))));
+    c.appendChild(g);
+  }
+  c.appendChild(h("p", {class: "note"}, "紅＝淨多單、綠＝淨空單（近 20 日）。外資淨空單變多通常代表看壞後市或避險增加。P/C 未平倉比一般解讀：高於 100% 偏多、低於 100% 偏空，只是參考。"));
+  box.appendChild(c);
+}
+
+// 除權息提醒：之後幾個交易日；今日候選／追蹤中的股票標 ★ 排前面
+function ovExr(box, O) {
+  var ex = O.exr || [];
+  if (!ex.length) return;
+  var star = function (code) { return !!(PICK_BY_CODE[code] || SHORT_BY_CODE[code] || isWatched(code)); };
+  var byD = {}, ds = [];
+  ex.forEach(function (x) { if (!byD[x.d]) { byD[x.d] = []; ds.push(x.d); } byD[x.d].push(x); });
+  var c = ovCard("除權息提醒", "最近 " + Math.min(3, ds.length) + " 個除權息日");
+  var item = function (x) {
+    var t = (x.k || "息") + (x.cash ? " " + (+x.cash.toFixed(2)) + " 元" : "") + (x.stk ? " 配股" : "") + (x.y ? "（" + x.y.toFixed(1) + "%）" : "");
+    return h("span", {class: "exi" + (star(x.code) ? " star" : ""), onclick: BY_CODE[x.code] ? function () { openDetail(x.code); } : null},
+      star(x.code) ? "★ " : "💰 ", h("b", {}, x.name), " " + t);
+  };
+  ds.slice(0, 3).forEach(function (d) {
+    var a = byD[d].slice().sort(function (p, q) { return (star(q.code) - star(p.code)) || (q.val - p.val); });
+    c.appendChild(h("div", {class: "exd"}, md(d) + "（" + "日一二三四五六"[new Date(d + "T00:00:00").getDay()] + "）・" + a.length + " 檔"));
+    c.appendChild(h("div", {class: "exr"}, a.slice(0, 10).map(item)));
+    if (a.length > 10) c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "其他 " + (a.length - 10) + " 檔")),
+      h("div", {class: "exr", style: "padding:8px"}, a.slice(10).map(item))));
+  });
+  c.appendChild(h("p", {class: "note"}, "★＝今日候選或你追蹤的股票。除權息當天的開盤參考價會先扣掉股利，漲跌幅、停損停利要用新的參考價算。括號是現金殖利率。"));
+  box.appendChild(c);
+}
+
+// 一句話看懂：把指標轉成圖示標籤＋一句話（總覽候選、個股頁共用）
+function exrOf(code) {
+  var ex = (MARKET.ov && MARKET.ov.exr) || [];
+  for (var i = 0; i < ex.length; i++) if (ex[i].code === code) return ex[i];
+  return null;
+}
+function briefOf(m) {
+  var t = [], add = function (ic, txt, c) { t.push({ic: ic, t: txt, c: c || ""}); };
+  if (!m) return t;
+  if (m.inDisp) add("⛔", "處置中", "warn"); else if (m.riskDisp) add("⚠️", "再注意就處置", "warn"); else if (m.noticeToday) add("⚠️", "今日注意股", "warn");
+  var x = exrOf(m.code);
+  if (x) add("💰", md(x.d) + " 除" + (x.k || "息") + (x.cash ? " " + (+x.cash.toFixed(2)) + " 元" : ""), "warn");
+  if (m.volRatio != null && m.volRatio >= 2) add("🔊", "爆量 " + m.volRatio.toFixed(1) + " 倍", "up");
+  else if (m.volRatio != null && m.volRatio < 0.7) add("🔈", "量縮 " + m.volRatio.toFixed(2) + " 倍", "");
+  if (m.limitUp) add("🚀", "漲停", "up");
+  else if (m.breakout20) add("🚀", "突破 20 日高", "up");
+  if (m.breakdown20) add("🕳️", "跌破 20 日低", "down");
+  if (m.bull) add("📈", "均線多頭排列", "up"); else if (m.bear) add("📉", "均線空頭排列", "down");
+  else if (m.aboveMa20 === true) add("📈", "站上月線", "up"); else if (m.aboveMa20 === false) add("📉", "在月線下", "down");
+  if (m.fDays) add("🏦", "外資連" + (m.fDays > 0 ? "買 " : "賣 ") + Math.abs(m.fDays) + " 天", m.fDays > 0 ? "up" : "down");
+  if (m.iDays) add("🏦", "投信連" + (m.iDays > 0 ? "買 " : "賣 ") + Math.abs(m.iDays) + " 天", m.iDays > 0 ? "up" : "down");
+  if (m.rsi14 != null && m.rsi14 >= 80) add("🔥", "RSI " + Math.round(m.rsi14) + " 過熱", "warn");
+  else if (m.rsi14 != null && m.rsi14 <= 20) add("🧊", "RSI " + Math.round(m.rsi14) + " 超賣", "");
+  if (m.kdGold) add("✨", "KD 黃金交叉", "up"); else if (m.kdDead) add("💀", "KD 死亡交叉", "down");
+  if (m.bigChg != null && Math.abs(m.bigChg) >= 0.3) add("🐳", "大戶" + (m.bigChg > 0 ? "加碼 +" : "減碼 ") + fmt1(m.bigChg) + "%", m.bigChg > 0 ? "up" : "down");
+  if (m.bias20 != null && m.bias20 >= 15) add("📏", "離月線 +" + m.bias20.toFixed(0) + "% 偏高", "warn");
+  return t;
+}
+function briefLine(m, tags) {
+  var w = [];
+  if (m.chg != null) w.push((m.chg >= 0 ? "收漲 " : "收跌 ") + Math.abs(m.chg).toFixed(1) + "%");
+  tags.filter(function (x) { return x.ic !== "💰" && x.ic !== "⛔" && x.ic !== "⚠️"; }).slice(0, 3).forEach(function (x) { w.push(x.t); });
+  var warn = tags.filter(function (x) { return x.c === "warn"; }).map(function (x) { return x.t; });
+  return w.join("、") + "。" + (warn.length ? "留意：" + warn.join("、") + "。" : "");
+}
+function briefTags(tags) { return h("div", {class: "chips"}, tags.map(function (x) { return h("span", {class: "ic " + x.c}, x.ic + " " + x.t); })); }
+
+function ovBrief(box) {
+  var L = (PICKS && PICKS.picks) || [], S = (PICKS && PICKS.shorts) || [];
+  if (!L.length && !S.length) return;
+  var c = ovCard("候選一句話看懂", PICKS.tradeDate ? md(PICKS.tradeDate) + " 交易用" : "");
+  var one = function (x, side) {
+    var s = BY_CODE[x.symbol], m = s ? s.m : null, tags = briefOf(m);
+    c.appendChild(h("div", {class: "bk", onclick: s ? function () { openDetail(x.symbol, side); } : null},
+      h("div", {class: "bt"}, h("span", {class: "badge pick"}, (side === "short" ? "空 #" : "多 #") + x.rank), h("b", {}, x.name), h("span", {class: "meta small"}, x.symbol + " " + (x.sector || "")),
+        h("span", {class: "r small"}, "風報比 ", h("b", {}, x.riskReward != null ? x.riskReward.toFixed(2) : "—"))),
+      m ? h("div", {class: "one"}, briefLine(m, tags)) : null, briefTags(tags)));
+  };
+  L.forEach(function (x) { one(x, "long"); });
+  S.forEach(function (x) { one(x, "short"); });
+  c.appendChild(h("p", {class: "note"}, "依盤後數字自動整理，點一檔看 K 線與進出場價。"));
+  box.appendChild(c);
+}
+
 function renderOverview() {
   var box = h("section", {class: "ovp"}), O = MARKET.ov;
   if (!O) { box.appendChild(h("p", {class: "note"}, "總覽資料還沒產生。")); return box; }
   ovMarket(box, O);
+  ovBrief(box);
   ovLive(box);
+  ovRank(box, O);
   ovMoney(box, O);
+  ovFutOI(box, O);
+  ovExr(box, O);
   ovSectors(box, O);
   ovTdcc(box, O);
   ovPicks(box);
@@ -1122,6 +1293,8 @@ function buildOverlay() {
     h("button", {class: "btn watch" + (isWatched(p.code) ? " on" : ""), onclick: function () { toggleWatch(p.code); buildOverlay(); }},
       isWatched(p.code) ? "★ 已追蹤" : "☆ 追蹤"));
   overlay.appendChild(top);
+  var bt = briefOf(m);
+  if (bt.length) { overlay.appendChild(h("div", {class: "one small", style: "margin:6px 0 0"}, "💡 " + briefLine(m, bt))); overlay.appendChild(briefTags(bt)); }
   var ctr = h("div", {class: "chips"});
   [60, 90, 120].forEach(function (n) {
     if (n <= p.c.length || n === 60) ctr.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
