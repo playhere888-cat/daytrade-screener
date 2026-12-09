@@ -937,7 +937,17 @@ function ruleRow(r, idx) {
 var resultBox = null;
 function renderQuery() {
   var box = h("section", {});
-  var rulesBox = h("div", {class: "rules"});
+  var pr = h("div", {class: "chips"});
+  presets(critOf(), MARKET.short, MARKET.long).forEach(function (ps) {
+    pr.appendChild(h("button", {class: "chip btn" + (state.preset === ps.name ? " on" : ""), onclick: function () {
+      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); state.preset = ps.name; state.picker = false; saveRules(); render();
+      var el = document.getElementById("rulesTop");  // 選完跳到條件／新增條件那邊
+      if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
+    }}, ps.name));
+  });
+  box.appendChild(pr);
+  box.appendChild(h("p", {class: "note"}, "「今日候選規則」會列出全部符合條件的股票；每日推播只取排名前 " + (MARKET.criteria.max_picks || 8) + " 檔（族群、法人優先）。條件會記在這支手機上。"));
+  var rulesBox = h("div", {class: "rules", id: "rulesTop"});
   state.rules.forEach(function (r, i) { rulesBox.appendChild(ruleRow(r, i)); });
   box.appendChild(rulesBox);
   var numFields = FIELDS.filter(function (f) { return f.t === "num"; });
@@ -945,7 +955,7 @@ function renderQuery() {
     groupedOptions(numFields, state.sortKey, "排序："));
   box.appendChild(h("div", {class: "bar"},
     h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件"),
-    state.rules.length ? h("button", {class: "btn", onclick: function () { state.rules = []; saveRules(); render(); }}, "清除條件") : null));
+    state.rules.length ? h("button", {class: "btn", onclick: function () { state.rules = []; state.preset = null; saveRules(); render(); }}, "清除條件") : null));
   if (state.picker) box.appendChild(renderPicker());
   if (!state.rules.length && !state.picker) box.appendChild(h("p", {class: "note"}, "按「＋ 新增條件」選擇篩選條件，結果會依條件即時更新。"));
   box.appendChild(h("div", {class: "bar"},
