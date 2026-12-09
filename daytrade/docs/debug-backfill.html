@@ -6,9 +6,3710 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：backfill</h1><p>2026-12-09 12:56:06（台灣時間）　✅0 ⚠️1 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48232161936">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
-<h2>備註</h2><ul><li>最近 10 個交易日已齊，本次新補 0 天（法人資料不回補，只影響加分）</li></ul>
-<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='warn'><td>⚠️</td><td>web</td><td>179 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 只有 15 天歷史，60MA 會是空的</div><div class='h'>💡 執行 backfill，days 填 130</div><pre>{
- &quot;K線資料&quot;: &quot;423 檔 × 15 天（2026-11-18～2026-12-08），0.3 MB&quot;
+<body><main><h1>除錯報告：backfill</h1><p>2026-12-09 13:02:57（台灣時間）　✅230 ⚠️8 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48233004999">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<h2>備註</h2><ul><li>2026-11-17 已回補：上市1089 上櫃867</li><li>2026-11-16 已回補：上市1088 上櫃878</li><li>2026-11-13 已回補：上市1089 上櫃876</li><li>2026-11-12 已回補：上市1088 上櫃869</li><li>2026-11-11 已回補：上市1088 上櫃872</li><li>2026-11-10 已回補：上市1089 上櫃868</li><li>2026-11-09 已回補：上市1091 上櫃883</li><li>2026-11-06 已回補：上市1089 上櫃875</li><li>2026-11-05 已回補：上市1089 上櫃882</li><li>2026-11-04 已回補：上市1092 上櫃881</li><li>2026-11-03 已回補：上市1086 上櫃873</li><li>2026-11-02 已回補：上市1089 上櫃861</li><li>2026-10-30 已回補：上市1087 上櫃874</li><li>2026-10-29 已回補：上市1084 上櫃868</li><li>2026-10-28 已回補：上市1088 上櫃872</li><li>2026-10-27 已回補：上市1089 上櫃872</li><li>2026-10-22 已回補：上市1081 上櫃868</li><li>2026-10-21 已回補：上市1087 上櫃869</li><li>2026-10-20 已回補：上市1085 上櫃869</li><li>2026-10-19 已回補：上市1082 上櫃870</li><li>2026-10-16 已回補：上市1081 上櫃865</li><li>2026-10-15 已回補：上市1083 上櫃872</li><li>2026-10-14 已回補：上市1084 上櫃868</li><li>2026-10-13 已回補：上市1085 上櫃868</li><li>2026-10-12 已回補：上市1084 上櫃868</li><li>2026-10-08 已回補：上市1083 上櫃867</li><li>2026-10-07 已回補：上市1081 上櫃873</li><li>2026-10-06 已回補：上市1087 上櫃865</li><li>2026-10-05 已回補：上市1087 上櫃871</li><li>2026-10-02 已回補：上市1086 上櫃868</li><li>2026-10-01 已回補：上市1085 上櫃864</li><li>2026-09-30 已回補：上市1087 上櫃877</li><li>2026-09-29 已回補：上市1084 上櫃868</li><li>2026-09-24 已回補：上市1079 上櫃870</li><li>2026-09-23 已回補：上市1082 上櫃868</li><li>2026-09-22 已回補：上市1084 上櫃872</li><li>2026-09-21 已回補：上市1085 上櫃875</li><li>2026-09-18 已回補：上市1081 上櫃868</li><li>2026-09-17 已回補：上市1081 上櫃867</li><li>2026-09-16 已回補：上市1075 上櫃874</li><li>2026-09-15 已回補：上市1080 上櫃868</li><li>2026-09-14 已回補：上市1078 上櫃866</li><li>2026-09-11 已回補：上市1082 上櫃862</li><li>2026-09-10 已回補：上市1081 上櫃860</li><li>2026-09-09 已回補：上市1087 上櫃867</li><li>2026-09-08 已回補：上市1084 上櫃866</li><li>2026-09-07 已回補：上市1087 上櫃875</li><li>2026-09-04 已回補：上市1083 上櫃861</li><li>2026-09-03 已回補：上市1078 上櫃864</li><li>2026-09-02 已回補：上市1084 上櫃857</li><li>2026-09-01 已回補：上市1081 上櫃865</li><li>2026-08-31 已回補：上市1084 上櫃859</li><li>2026-08-28 已回補：上市1083 上櫃872</li><li>2026-08-27 已回補：上市1084 上櫃868</li><li>2026-08-26 已回補：上市1085 上櫃872</li><li>2026-08-25 已回補：上市1082 上櫃861</li><li>2026-08-24 已回補：上市1084 上櫃860</li><li>2026-08-21 已回補：上市1079 上櫃878</li><li>2026-08-20 已回補：上市1083 上櫃867</li><li>2026-08-19 已回補：上市1083 上櫃862</li><li>2026-08-18 已回補：上市1085 上櫃863</li><li>2026-08-17 已回補：上市1087 上櫃872</li><li>2026-08-14 已回補：上市1085 上櫃869</li><li>2026-08-13 已回補：上市1086 上櫃877</li><li>2026-08-12 已回補：上市1085 上櫃870</li><li>2026-08-11 已回補：上市1085 上櫃874</li><li>2026-08-10 已回補：上市1084 上櫃874</li><li>2026-08-07 已回補：上市1081 上櫃864</li><li>2026-08-06 已回補：上市1084 上櫃866</li><li>2026-08-05 已回補：上市1081 上櫃871</li><li>2026-08-04 已回補：上市1085 上櫃861</li><li>2026-08-03 已回補：上市1083 上櫃859</li><li>2026-07-31 已回補：上市1084 上櫃877</li><li>2026-07-30 已回補：上市1084 上櫃861</li><li>2026-07-29 已回補：上市1083 上櫃875</li><li>2026-07-28 已回補：上市1083 上櫃864</li><li>2026-07-27 已回補：上市1083 上櫃853</li><li>2026-07-24 已回補：上市1083 上櫃863</li><li>2026-07-23 已回補：上市1081 上櫃865</li><li>2026-07-22 已回補：上市1083 上櫃874</li><li>2026-07-21 已回補：上市1078 上櫃873</li><li>2026-07-20 已回補：上市1081 上櫃874</li><li>2026-07-17 已回補：上市1081 上櫃876</li><li>2026-07-16 已回補：上市1082 上櫃869</li><li>2026-07-15 已回補：上市1082 上櫃872</li><li>2026-07-14 已回補：上市1081 上櫃872</li><li>2026-07-13 已回補：上市1080 上櫃876</li><li>2026-07-09 已回補：上市1082 上櫃873</li><li>2026-07-08 已回補：上市1082 上櫃873</li><li>2026-07-07 已回補：上市1082 上櫃877</li><li>2026-07-06 已回補：上市1080 上櫃882</li><li>2026-07-03 已回補：上市1079 上櫃883</li><li>2026-07-02 已回補：上市1079 上櫃870</li><li>2026-07-01 已回補：上市1080 上櫃877</li><li>2026-06-30 已回補：上市1080 上櫃876</li><li>2026-06-29 已回補：上市1077 上櫃875</li><li>2026-06-26 已回補：上市1078 上櫃877</li><li>2026-06-25 已回補：上市1077 上櫃877</li><li>2026-06-24 已回補：上市1080 上櫃874</li><li>2026-06-23 已回補：上市1080 上櫃875</li><li>2026-06-22 已回補：上市1081 上櫃882</li><li>2026-06-18 已回補：上市1079 上櫃876</li><li>2026-06-17 已回補：上市1079 上櫃875</li><li>2026-06-16 已回補：上市1082 上櫃877</li><li>2026-06-15 已回補：上市1079 上櫃879</li><li>2026-06-12 已回補：上市1079 上櫃874</li><li>2026-06-11 已回補：上市1081 上櫃878</li><li>2026-06-10 已回補：上市1080 上櫃875</li><li>2026-06-09 已回補：上市1081 上櫃872</li><li>2026-06-08 已回補：上市1080 上櫃873</li><li>2026-06-05 已回補：上市1080 上櫃877</li><li>2026-06-04 已回補：上市1079 上櫃876</li><li>2026-06-03 已回補：上市1082 上櫃881</li><li>2026-06-02 已回補：上市1082 上櫃877</li><li>2026-06-01 已回補：上市1082 上櫃879</li><li>最近 130 個交易日已齊，本次新補 115 天（法人資料不回補，只影響加分）</li></ul>
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-17</td><td>1408 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;250226B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261117&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-17</td><td>2582 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147032B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/17&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;867 檔（略過 155）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-16</td><td>1240 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;251372B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261116&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1088 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-16</td><td>4349 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147636B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/16&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;878 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-13</td><td>1105 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247681B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261113&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 300）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-13</td><td>3339 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147263B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/13&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-12</td><td>1235 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249578B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261112&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1088 檔（略過 301）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-12</td><td>5991 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147243B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/12&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;869 檔（略過 151）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-11</td><td>1105 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247875B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261111&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1088 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-11</td><td>4028 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147001B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/11&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-10</td><td>1202 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248703B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261110&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 300）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-10</td><td>1449 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147006B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/10&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 152）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-09</td><td>3064 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248467B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261109&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1091 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-09</td><td>1049 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147075B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/09&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;883 檔（略過 137）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-06</td><td>2530 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;253037B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261106&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 300）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-06</td><td>3986 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147462B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/06&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 142）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-05</td><td>1094 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;250902B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261105&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 300）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-05</td><td>2198 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147209B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/05&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;882 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-04</td><td>2174 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249495B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261104&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1092 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-04</td><td>9116 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147423B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/04&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;881 檔（略過 137）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-03</td><td>1084 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;252015B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261103&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1086 檔（略過 304）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-03</td><td>1366 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147409B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/03&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-11-02</td><td>2749 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247263B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261102&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 300）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-11-02</td><td>3861 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146381B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/02&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;861 檔（略過 157）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-30</td><td>1449 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;251233B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261030&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-30</td><td>1999 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147232B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/30&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-29</td><td>1775 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248307B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261029&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 304）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-29</td><td>2816 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146486B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/29&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-28</td><td>1235 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247007B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261028&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1088 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-28</td><td>2822 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146765B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/28&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-27</td><td>1080 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248329B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261027&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1089 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-27</td><td>30506 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147072B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/27&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-10-26</td><td>1343 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261026&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-10-23</td><td>1217 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261023&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-22</td><td>2674 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248987B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261022&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-22</td><td>4584 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146955B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/22&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-21</td><td>1227 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246639B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261021&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-21</td><td>1162 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146444B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/21&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;869 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-20</td><td>2784 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248068B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261020&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-20</td><td>2901 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146355B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/20&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;869 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-19</td><td>1223 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248760B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261019&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 299）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-19</td><td>4787 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146680B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/19&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;870 檔（略過 146）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-16</td><td>1106 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246177B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261016&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 299）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-16</td><td>1272 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146092B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/16&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;865 檔（略過 146）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-15</td><td>2676 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249816B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261015&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-15</td><td>2212 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146763B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/15&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 140）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-14</td><td>2404 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246525B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261014&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-14</td><td>1521 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146252B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/14&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-13</td><td>1823 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249415B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261013&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-13</td><td>1754 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146621B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/13&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-12</td><td>2200 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247574B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261012&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-12</td><td>1399 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146679B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/12&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-10-09</td><td>2082 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261009&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-08</td><td>2793 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247290B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261008&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-08</td><td>1516 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146264B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/08&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;867 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-07</td><td>2178 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246588B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261007&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 299）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-07</td><td>1500 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146438B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/07&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 138）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-06</td><td>2654 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247344B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261006&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-06</td><td>1649 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146663B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/06&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;865 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-05</td><td>2020 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248528B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261005&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-05</td><td>3134 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146905B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/05&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;871 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-02</td><td>1765 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247435B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261002&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1086 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-02</td><td>605 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146719B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/02&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-10-01</td><td>2692 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246803B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261001&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 295）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-10-01</td><td>6221 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146297B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/10/01&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;864 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-30</td><td>1095 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246881B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260930&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 295）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-30</td><td>1456 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146680B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/30&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 136）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-29</td><td>2759 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247621B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260929&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-29</td><td>2685 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146545B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/29&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-09-28</td><td>565 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260928&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-09-25</td><td>2121 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260925&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-24</td><td>2888 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245691B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260924&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 301）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-24</td><td>1061 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146341B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/24&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;870 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-23</td><td>2305 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246223B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260923&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-23</td><td>2991 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146466B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/23&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-22</td><td>1905 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247403B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260922&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-22</td><td>664 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147100B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/22&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-21</td><td>2757 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246860B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260921&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 295）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-21</td><td>1222 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146834B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/21&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-18</td><td>2508 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247659B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260918&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-18</td><td>1869 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146419B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/18&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-17</td><td>2224 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246386B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260917&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-17</td><td>1523 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146161B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/17&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;867 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-16</td><td>2570 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;244816B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260916&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1075 檔（略過 304）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-16</td><td>6553 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145963B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/16&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 140）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-15</td><td>1353 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248197B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260915&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 299）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-15</td><td>1873 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145816B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/15&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-14</td><td>1834 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247685B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260914&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1078 檔（略過 301）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-14</td><td>3135 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145713B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/14&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;866 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-11</td><td>1259 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249097B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260911&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-11</td><td>1215 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145941B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/11&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;862 檔（略過 150）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-10</td><td>3001 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248361B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260910&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-10</td><td>2328 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145743B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/10&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;860 檔（略過 152）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-09</td><td>1386 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246876B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260909&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 295）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-09</td><td>1310 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146230B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/09&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;867 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-08</td><td>2518 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248862B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260908&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-08</td><td>1326 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146172B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/08&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;866 檔（略過 147）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-07</td><td>2653 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248410B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260907&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 295）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-07</td><td>5099 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146402B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/07&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 138）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-04</td><td>1234 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246440B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260904&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 297）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-04</td><td>1264 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145991B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/04&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;861 檔（略過 152）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-03</td><td>2564 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248800B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260903&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1078 檔（略過 302）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-03</td><td>2180 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146231B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/03&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;864 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-02</td><td>1953 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248010B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260902&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-02</td><td>1915 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145873B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/02&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;857 檔（略過 156）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-09-01</td><td>1903 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246420B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260901&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-09-01</td><td>1451 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146329B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/09/01&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;865 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-31</td><td>2396 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248025B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260831&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-31</td><td>2781 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146094B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/31&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;859 檔（略過 155）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-28</td><td>1332 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247393B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260828&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-28</td><td>1634 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146586B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/28&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-27</td><td>2238 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246861B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260827&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-27</td><td>2300 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146303B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/27&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;868 檔（略過 145）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-26</td><td>1809 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246823B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260826&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_tpex_2026-08-26</td><td>26981 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 第1次失敗 https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/26&amp;type=EW&amp;response=json → HTTP 522 b&#x27;{&quot;type&quot;:&quot;https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-522/&quot;,&quot;title&quot;:&quot;Error 522: Connection timed out&quot;,&quot;status&quot;:522,&quot;detail&quot;:&quot;Cloudflare could&#x27;</div><div class='h'>💡 HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。</div><pre>{
+ &quot;http&quot;: &quot;146256B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/26&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-25</td><td>1383 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246210B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260825&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-25</td><td>2294 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145341B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/25&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;861 檔（略過 150）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-24</td><td>1382 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247065B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260824&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-24</td><td>4581 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145354B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/24&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;860 檔（略過 150）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-21</td><td>1077 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246340B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260821&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 298）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-21</td><td>2152 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145677B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/21&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;878 檔（略過 133）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-20</td><td>2202 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246452B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260820&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-20</td><td>3934 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145592B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/20&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;867 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-19</td><td>1085 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247435B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260819&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-19</td><td>2456 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145542B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/19&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;862 檔（略過 150）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-18</td><td>1516 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248747B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260818&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-18</td><td>3762 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146008B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/18&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;863 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-17</td><td>1419 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247781B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260817&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1087 檔（略過 291）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-17</td><td>3701 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146180B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/17&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-14</td><td>1227 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248431B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260814&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-14</td><td>2909 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146420B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/14&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;869 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-13</td><td>952 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247409B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260813&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1086 檔（略過 292）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-13</td><td>6640 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146572B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/13&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 136）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-12</td><td>1639 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246622B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260812&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-12</td><td>4645 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146323B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/12&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;870 檔（略過 143）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-11</td><td>1080 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246739B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260811&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-11</td><td>2035 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146302B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/11&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 139）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-10</td><td>1945 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246638B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260810&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-10</td><td>2149 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146540B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/10&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 139）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-07</td><td>2753 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246974B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260807&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-07</td><td>1131 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145825B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/07&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;864 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-06</td><td>1926 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246365B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260806&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-06</td><td>2886 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145785B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/06&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;866 檔（略過 146）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-05</td><td>1216 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246219B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260805&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 296）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-05</td><td>1887 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146173B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/05&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;871 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-04</td><td>2001 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246442B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260804&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1085 檔（略過 292）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-04</td><td>2455 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145414B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/04&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;861 檔（略過 151）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-08-03</td><td>1484 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246490B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260803&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 294）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-08-03</td><td>3212 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145499B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/08/03&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;859 檔（略過 153）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-31</td><td>1085 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246223B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260731&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-31</td><td>2151 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145830B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/31&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-30</td><td>1948 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247283B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260730&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1084 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-30</td><td>3613 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145837B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/30&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;861 檔（略過 151）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-29</td><td>1211 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249089B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260729&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-29</td><td>2272 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147078B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/29&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 138）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-28</td><td>1780 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248909B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260728&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-28</td><td>9782 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146379B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/28&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;864 檔（略過 149）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-27</td><td>1464 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245512B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260727&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-27</td><td>4414 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145537B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/27&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;853 檔（略過 160）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-24</td><td>1080 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246695B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260724&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-24</td><td>2948 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145913B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/24&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;863 檔（略過 150）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-23</td><td>1108 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245170B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260723&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-23</td><td>5913 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;145922B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/23&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;865 檔（略過 148）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-22</td><td>1083 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246250B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260722&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1083 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-22</td><td>3013 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146326B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/22&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 139）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-21</td><td>951 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245027B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260721&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1078 檔（略過 293）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-21</td><td>3847 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146182B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/21&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 140）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-20</td><td>1091 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247247B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260720&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-20</td><td>12776 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146573B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/20&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 139）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-17</td><td>1507 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;250314B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260717&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-17</td><td>3121 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147340B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/17&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 137）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-16</td><td>1084 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245665B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260716&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-16</td><td>2051 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146465B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/16&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;869 檔（略過 144）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-15</td><td>1828 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245663B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260715&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-15</td><td>11790 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146595B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/15&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-14</td><td>1117 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248446B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260714&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-14</td><td>5215 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147318B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/14&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 141）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-13</td><td>1083 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247683B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260713&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-13</td><td>1754 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147283B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/13&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 137）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-07-10</td><td>2355 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260710&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-09</td><td>1733 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245872B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260709&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-09</td><td>4285 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146881B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/09&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 140）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-08</td><td>1102 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246538B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260708&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-08</td><td>4035 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146868B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/08&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 139）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-07</td><td>1119 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;249201B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260707&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-07</td><td>1894 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147519B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/07&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-06</td><td>2046 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246585B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260706&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-06</td><td>3422 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147614B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/06&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;882 檔（略過 130）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-03</td><td>979 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246617B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260703&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-03</td><td>7130 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147553B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/03&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;883 檔（略過 129）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-02</td><td>1108 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245978B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260702&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-02</td><td>2113 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146940B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/02&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;870 檔（略過 142）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-07-01</td><td>2136 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246563B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260701&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-07-01</td><td>1717 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147274B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/07/01&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-30</td><td>1959 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245752B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260630&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 289）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-30</td><td>2014 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147020B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/30&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 136）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-29</td><td>1833 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245531B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260629&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1077 檔（略過 292）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-29</td><td>2694 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146666B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/29&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 136）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-26</td><td>1417 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;250249B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260626&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1078 檔（略過 290）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-26</td><td>1941 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147541B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/26&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 134）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-25</td><td>1892 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245991B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260625&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1077 檔（略過 291）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-25</td><td>2153 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147252B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/25&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 133）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-24</td><td>1982 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246690B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260624&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-24</td><td>2255 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146835B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/24&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-23</td><td>1725 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248254B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260623&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 286）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-23</td><td>2156 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147320B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/23&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 134）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-22</td><td>1792 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247226B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260622&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 286）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-22</td><td>2549 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147832B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/22&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;882 檔（略過 128）&quot;
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>backfill_twse_2026-06-19</td><td>1429 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260619&amp;type=ALLBUT0999&amp;response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)</div><div class='h'>💡 0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版</div><pre>{
+ &quot;http&quot;: &quot;71B application/json;charset=UTF-8&quot;,
+ &quot;結果&quot;: &quot;沒有資料（可能休市）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-18</td><td>2131 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246189B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260618&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 288）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-18</td><td>2210 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147375B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/18&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 134）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-17</td><td>1923 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;244570B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260617&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-17</td><td>1465 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146755B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/17&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 135）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-16</td><td>2089 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246365B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260616&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 284）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-16</td><td>2755 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146988B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/16&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 132）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-15</td><td>1468 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245964B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260615&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-15</td><td>3506 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147070B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/15&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;879 檔（略過 130）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-12</td><td>1111 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245685B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260612&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 287）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-12</td><td>2018 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146763B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/12&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;874 檔（略過 134）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-11</td><td>1969 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246584B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260611&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 285）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-11</td><td>1863 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;146867B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/11&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;878 檔（略過 130）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-10</td><td>2107 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248555B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260610&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 285）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-10</td><td>2004 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147463B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/10&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;875 檔（略過 134）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-09</td><td>2389 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;245936B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260609&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1081 檔（略過 284）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-09</td><td>2238 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147053B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/09&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;872 檔（略過 137）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-08</td><td>1533 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;248943B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260608&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 282）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-08</td><td>1790 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147206B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/08&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;873 檔（略過 136）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-05</td><td>2055 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247785B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260605&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1080 檔（略過 282）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-05</td><td>2331 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147496B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/05&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 132）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-04</td><td>1514 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247790B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260604&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1079 檔（略過 283）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-04</td><td>2050 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147373B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/04&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;876 檔（略過 132）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-03</td><td>1839 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;247332B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260603&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 280）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-03</td><td>5316 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147935B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/03&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;881 檔（略過 127）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-02</td><td>1105 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246813B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260602&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 280）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-02</td><td>3617 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147599B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/02&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;877 檔（略過 130）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-06-01</td><td>1070 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;246925B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260601&amp;type=ALLBUT0999&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;證券代號&quot;,
+  &quot;name&quot;: &quot;證券名稱&quot;,
+  &quot;open&quot;: &quot;開盤價&quot;,
+  &quot;high&quot;: &quot;最高價&quot;,
+  &quot;low&quot;: &quot;最低價&quot;,
+  &quot;close&quot;: &quot;收盤價&quot;,
+  &quot;change&quot;: &quot;漲跌價差&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;1082 檔（略過 280）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_tpex_2026-06-01</td><td>3908 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;147825B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/06/01&amp;type=EW&amp;response=json&quot;,
+ &quot;欄位對應&quot;: {
+  &quot;code&quot;: &quot;代號&quot;,
+  &quot;name&quot;: &quot;名稱&quot;,
+  &quot;open&quot;: &quot;開盤&quot;,
+  &quot;high&quot;: &quot;最高&quot;,
+  &quot;low&quot;: &quot;最低&quot;,
+  &quot;close&quot;: &quot;收盤&quot;,
+  &quot;change&quot;: &quot;漲跌&quot;,
+  &quot;volume&quot;: &quot;成交股數&quot;,
+  &quot;value&quot;: &quot;成交金額(元)&quot;,
+  &quot;date&quot;: null
+ },
+ &quot;筆數&quot;: &quot;879 檔（略過 129）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>web</td><td>1033 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;K線資料&quot;: &quot;423 檔 × 130 天（2026-06-01～2026-12-08），1.8 MB&quot;
 }</pre></details></td></tr></table>
 <p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>
