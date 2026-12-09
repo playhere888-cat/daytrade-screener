@@ -7,6 +7,7 @@
 |---|---|---|
 | 平日 18:30 | `python run.py snapshot` | 存當天全市場收盤＋三大法人到 `data/snapshots/` |
 | 平日 08:20 | `python run.py screen` | 讀最近 6 天快照 → 抓處置／注意名單 → 篩選 → 寫 `docs/index.html`、`docs/picks.json` → 推播 |
+| 平日 08:50 | `python run.py live` | 盤中即時監控候選（09:00 開盤後才判斷，試撮價不觸發）：接近進場／進場／停損／目標、漲跌幅跨階、大額成交 → Telegram；設定在 `config.json → live` |
 | 手動 | Actions → Tools → `diagnose` | 逐一探測每個資料來源、列出實際欄位、搜尋 swagger |
 | 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做） |
 
