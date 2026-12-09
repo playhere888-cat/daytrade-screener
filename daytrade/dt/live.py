@@ -21,7 +21,7 @@ from .debug import TZ, Run, die, redact
 
 LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "end": "13:32", "pct_steps": [3, 5, 7, 9],
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
-                "watch": [], "max_failures": 20, "report_every_min": 30}
+                "watch": [], "near_pct": 0.5, "price_alerts": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
       "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
 
@@ -77,6 +77,12 @@ class Monitor:
             hit_stop = z <= t["stop"] if lo_side else z >= t["stop"]
             hit_tgt = z >= t["target"] if lo_side else z <= t["target"]
             word = "做多" if lo_side else "做空"
+            near = t["entry"] * (1 - self.lc["near_pct"] / 100) if lo_side else t["entry"] * (1 + self.lc["near_pct"] / 100)
+            in_near = (near <= z < t["entry"]) if lo_side else (t["entry"] < z <= near)
+            if in_near and ("near", code) not in self.sent and ("entry", code) not in self.sent:
+                self.sent.add(("near", code))
+                dist = abs(z - t["entry"]) / t["entry"] * 100
+                out.append(f"👀 {label} 接近{word}進場價 現價 {z:g}，距進場 {t['entry']:g} 還差 {dist:.2f}%")
             if hit_entry and ("entry", code) not in self.sent:
                 self.sent.add(("entry", code))
                 gap = "（開盤就已在進場價之外，跳空過大不追）" if first else ""
@@ -87,6 +93,14 @@ class Monitor:
             if hit_tgt and ("entry", code) in self.sent and ("tgt", code) not in self.sent:
                 self.sent.add(("tgt", code))
                 out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）")
+        # 1b) 自訂到價提醒（config.live.price_alerts）
+        for i, a in enumerate(self.lc["price_alerts"]):
+            if str(a.get("code")) != code or ("pa", i) in self.sent:
+                continue
+            p = float(a["price"])
+            if (a.get("dir", "up") == "up" and z >= p) or (a.get("dir") == "down" and z <= p):
+                self.sent.add(("pa", i))
+                out.append(f"🔔 {label} 到價 {'突破' if a.get('dir', 'up') == 'up' else '跌破'} {p:g}，現價 {z:g}")
         # 2) 漲跌幅跨階
         for sign in (1, -1):  # 一次跨好幾階只通知最高那階，低階標記成已通知
             hit = [stp for stp in self.lc["pct_steps"] if sign * pct >= stp]
@@ -168,7 +182,7 @@ def load_targets(cfg, picks_path="docs/picks.json"):
         for p in d.get(key, []):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
                               "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc"}
-    for code in lc["watch"]:
+    for code in list(lc["watch"]) + [a.get("code") for a in lc["price_alerts"]]:
         T.setdefault(str(code), {"name": "", "side": None, "ex": None})
     return T
 
@@ -248,7 +262,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         return finish(run, stats)
     tg_send(f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
             f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
-            f"到 {lc['end']}。通知：進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
+            f"到 {lc['end']}。通知：接近進場／進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
             f"{lc['big_window_sec']}秒成交≥{lc['big_value'] / 1e8:g}億。", stats)
     last_report, quiet_polls = now_fn(), 0
     while now_fn() < end:
