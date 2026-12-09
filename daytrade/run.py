@@ -6,13 +6,18 @@ import os
 import sys
 from datetime import datetime, timedelta
 
-from dt import output, screen, sources as S, store
+from dt import output, screen, sources as S, store, web
 from dt.debug import Run, StepError, TZ, die
 
 
 def load_cfg():
     with open("config.json", encoding="utf-8") as f:
         return json.load(f)
+
+
+def keep_n(cfg):
+    """快照保留天數：至少要夠畫 60MA（預設 130 天）。"""
+    return max(cfg.get("keep_snapshots", 15), cfg.get("web", {}).get("history_days", 130) + 5)
 
 
 def finish(run, notify_text=None):
@@ -43,7 +48,7 @@ def cmd_snapshot(cfg, args):
             inst.update(S.fetch_inst(run, cfg, mk, td))
         if inst:
             existing["inst"] = inst
-            store.save(existing, cfg["keep_snapshots"])
+            store.save(existing, keep_n(cfg))
         return finish(run)
     twse, tpex = S.fetch_quotes(run, cfg, "twse", td), S.fetch_quotes(run, cfg, "tpex", td)
     inst = {}
@@ -61,10 +66,11 @@ def cmd_snapshot(cfg, args):
             if r["prev_close"] is None and prev and code in prev["quotes"]:
                 r["prev_close"] = prev["quotes"][code]["close"]
         store.save({"date": td, "fingerprint": fp, "quotes": quotes, "inst": inst,
-                    "meta": {"twse": len(twse), "tpex": len(tpex), "inst": len(inst)}}, cfg["keep_snapshots"])
+                    "meta": {"twse": len(twse), "tpex": len(tpex), "inst": len(inst)}}, keep_n(cfg))
         st.info("快照", f"{td}: 上市{len(twse)} 上櫃{len(tpex)} 法人{len(inst)}")
         if not tpex:
             st.warn("上櫃資料缺失：快照只含上市", "看 tpex_quotes 步驟")
+    web.build_web(run, cfg)
     probs = [s for s in run.problems() if s.name != "save_snapshot" or s.status == "error"]
     return finish(run, f"⚠️ 收盤快照 {td} 有問題：{run.summary()}\n" + "、".join(s.name for s in probs[:6]) if probs else None)
 
@@ -97,7 +103,7 @@ def cmd_screen(cfg, args):
                 inst.update(S.fetch_inst(run, cfg, mk, latest["date"]))
             if inst:
                 latest["inst"] = inst
-                store.save(latest, cfg["keep_snapshots"])
+                store.save(latest, keep_n(cfg))
             else:
                 warnings.append("法人資料未取得，法人加分停用")
         for key in ("twse_punish", "twse_notice", "tpex_disposal", "tpex_warning", "full_delivery"):
@@ -124,7 +130,10 @@ def cmd_screen(cfg, args):
             if not result["picks"]:
                 st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
     output.write_outputs(trade_date, result, reason, warnings)
+    web.build_web(run, cfg)
     text = output.telegram_text(trade_date, result, reason, warnings, run)
+    if output.pages_url():
+        text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}explore.html">K線圖與條件查詢</a>\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text)
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
 
@@ -207,35 +216,42 @@ def cmd_diagnose(cfg, args):
 
 # ---------- backfill ----------
 def cmd_backfill(cfg, args):
+    """確保最近 N 個交易日都有快照：由新到舊檢查，缺的才抓，休市日自動略過。"""
     run = Run("backfill")
-    d, got, tries = datetime.now(TZ).date() - timedelta(days=1), [], 0
-    days = []
-    while len(days) < args.days * 2 and tries < args.days * 3:
-        if d.weekday() < 5:
-            days.append(d)
-        d -= timedelta(days=1)
-        tries += 1
-    saved = 0
-    for d in sorted(days):
-        if saved >= args.days:
-            break
-        iso = d.isoformat()
-        if store.load(iso):
+    have = set(store.dates())
+    d = datetime.now(TZ).date() - timedelta(days=1)
+    counted = saved = scanned = 0
+    while counted < args.days and scanned < args.days * 2 + 40:
+        cur, d = d, d - timedelta(days=1)
+        scanned += 1
+        if cur.weekday() >= 5:
             continue
-        twse = S.fetch_by_date(run, cfg, "twse", d)
+        iso = cur.isoformat()
+        if iso in have:
+            counted += 1
+            continue
+        twse = S.fetch_by_date(run, cfg, "twse", cur)
         if not twse:
-            continue
-        tpex = S.fetch_by_date(run, cfg, "tpex", d)
+            continue  # 休市
+        tpex = S.fetch_by_date(run, cfg, "tpex", cur)
         prev = store.latest_before(iso)
         quotes = {**twse, **tpex}
         for code, r in quotes.items():
             if r["prev_close"] is None and prev and code in prev["quotes"]:
                 r["prev_close"] = prev["quotes"][code]["close"]
         store.save({"date": iso, "fingerprint": store.fingerprint(quotes), "quotes": quotes, "inst": {},
-                    "meta": {"twse": len(twse), "tpex": len(tpex), "backfill": True}}, cfg["keep_snapshots"] + args.days)
+                    "meta": {"twse": len(twse), "tpex": len(tpex), "backfill": True}}, keep_n(cfg) + args.days)
+        counted += 1
         saved += 1
         run.note(f"{iso} 已回補：上市{len(twse)} 上櫃{len(tpex)}")
-    run.note(f"共回補 {saved} 天（法人資料不回補，只影響加分）")
+    run.note(f"最近 {counted} 個交易日已齊，本次新補 {saved} 天（法人資料不回補，只影響加分）")
+    web.build_web(run, cfg)
+    return finish(run)
+
+
+def cmd_web(cfg, args):
+    run = Run("web")
+    web.build_web(run, cfg)
     return finish(run)
 
 
@@ -247,10 +263,11 @@ def main():
     p = sub.add_parser("diagnose"); p.add_argument("--notify", action="store_true")
     p = sub.add_parser("backfill"); p.add_argument("--days", type=int, default=10)
     p = sub.add_parser("explain"); p.add_argument("codes", nargs="+")
+    sub.add_parser("web")
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
-          "backfill": cmd_backfill, "explain": cmd_explain}[args.cmd]
+          "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web}[args.cmd]
     sys.exit(fn(cfg, args))
 
 
