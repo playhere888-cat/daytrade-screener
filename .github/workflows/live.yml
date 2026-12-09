@@ -1,304 +1,49 @@
-"""盤中即時監控：輪詢證交所 MIS 即時行情，碰到條件就推 Telegram。
-
-監控對象：docs/picks.json 的做多／做空候選 ＋ config.live.watch 自訂代號。
-通知類型：
-  1. 價格觸發：突破進場價／觸及停損／到達目標（做多、做空各自方向）
-  2. 漲跌幅跨過 ±3% / 5% / 7% / 9%（可在 config.live.pct_steps 改）
-  3. 大額成交：近 N 秒成交金額 ≥ 門檻（以成交價相對前一筆判斷偏買／偏賣，只是粗估）
-來源是 MIS 公開網頁用的非官方介面，延遲約 5 秒；不是逐筆資料，也看不到法人盤中買賣。
-"""
-import json
-import os
-import time
-import urllib.error
-import urllib.parse
-import urllib.request
-from collections import deque
-from datetime import datetime, timedelta
-from http.cookiejar import CookieJar
-
-from .debug import TZ, Run, die, redact
-
-LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "end": "13:32", "pct_steps": [3, 5, 7, 9],
-                "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
-                "watch": [], "max_failures": 20, "report_every_min": 30}
-UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
-      "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
-
-
-def live_cfg(cfg):
-    return {**LIVE_DEFAULT, **cfg.get("live", {})}
-
-
-def num(x):
-    try:
-        v = float(str(x).replace(",", ""))
-        return v if v > 0 else None
-    except (TypeError, ValueError):
-        return None
-
-
-def parse_msg(m):
-    """MIS 單檔回應 → 統一欄位。z=成交價（尚未成交是 '-'），v=累計成交量（張）。"""
-    bids = [num(x) for x in str(m.get("b", "")).split("_") if x]
-    asks = [num(x) for x in str(m.get("a", "")).split("_") if x]
-    z = num(m.get("z"))
-    if z is None and bids and asks and bids[0] and asks[0]:
-        z = (bids[0] + asks[0]) / 2  # 還沒成交：用最佳買賣價中間價
-    return {"code": m.get("c"), "name": m.get("n", ""), "z": z, "y": num(m.get("y")), "o": num(m.get("o")),
-            "h": num(m.get("h")), "l": num(m.get("l")), "v": int(float(m.get("v") or 0)),
-            "t": m.get("t", ""), "tlong": m.get("tlong")}
-
-
-class Monitor:
-    """純邏輯、不連網：餵進即時資料，吐出要通知的訊息。方便離線測試。"""
-
-    def __init__(self, targets, lc):
-        self.lc, self.T = lc, targets          # targets: {code: {name, side, entry, stop, target, ex}}
-        self.sent, self.state = set(), {}
-
-    def _st(self, code):
-        return self.state.setdefault(code, {"v": None, "z": None, "dir": 0, "win": deque(), "last_big": -1e9, "seen": False})
-
-    def feed(self, q, now_ts):
-        code, z, y = q["code"], q["z"], q["y"]
-        if code not in self.T or z is None or not y:
-            return []
-        t, st, out = self.T[code], self._st(code), []
-        label = f"{code} {t['name'] or q['name']}"
-        pct = (z - y) / y * 100
-        first = not st["seen"]
-        st["seen"] = True
-        # 1) 價格觸發
-        side = t.get("side")
-        if side in ("long", "short") and t.get("entry"):
-            lo_side = side == "long"
-            hit_entry = z >= t["entry"] if lo_side else z <= t["entry"]
-            hit_stop = z <= t["stop"] if lo_side else z >= t["stop"]
-            hit_tgt = z >= t["target"] if lo_side else z <= t["target"]
-            word = "做多" if lo_side else "做空"
-            if hit_entry and ("entry", code) not in self.sent:
-                self.sent.add(("entry", code))
-                gap = "（開盤就已在進場價之外，跳空過大不追）" if first else ""
-                out.append(f"🎯 {label} {word}進場價到了 現價 {z:g}（進場 {t['entry']:g}／損 {t['stop']:g}／標 {t['target']:g}）{gap}")
-            if hit_stop and ("entry", code) in self.sent and ("stop", code) not in self.sent:
-                self.sent.add(("stop", code))
-                out.append(f"🛑 {label} 觸及停損 現價 {z:g}（停損 {t['stop']:g}）")
-            if hit_tgt and ("entry", code) in self.sent and ("tgt", code) not in self.sent:
-                self.sent.add(("tgt", code))
-                out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）")
-        # 2) 漲跌幅跨階
-        for sign in (1, -1):  # 一次跨好幾階只通知最高那階，低階標記成已通知
-            hit = [stp for stp in self.lc["pct_steps"] if sign * pct >= stp]
-            fresh = [stp for stp in hit if ("pct", code, sign * stp) not in self.sent]
-            for stp in hit:
-                self.sent.add(("pct", code, sign * stp))
-            if fresh:
-                out.append(f"{'📈' if sign > 0 else '📉'} {label} 漲跌幅 {pct:+.1f}% 現價 {z:g}")
-        # 3) 大額成交（用累計量的增量估算）
-        if st["v"] is not None and q["v"] > st["v"]:
-            dv = (q["v"] - st["v"]) * 1000 * z          # 張→股→金額
-            if st["z"] is not None:
-                st["dir"] = 1 if z > st["z"] else -1 if z < st["z"] else st["dir"]
-            st["win"].append((now_ts, dv, st["dir"]))
-        st["v"], st["z"] = q["v"], z
-        w = st["win"]
-        while w and now_ts - w[0][0] > self.lc["big_window_sec"]:
-            w.popleft()
-        tot = sum(x[1] for x in w)
-        if tot >= self.lc["big_value"] and now_ts - st["last_big"] >= self.lc["big_cooldown_sec"]:
-            st["last_big"] = now_ts
-            buy = sum(x[1] for x in w if x[2] > 0)
-            sell = sum(x[1] for x in w if x[2] < 0)
-            lean = "偏買" if buy > sell * 1.3 else "偏賣" if sell > buy * 1.3 else "買賣均衡"
-            out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
-        return out
-
-
-class Mis:
-    HOME = ["https://mis.twse.com.tw/stock/index?lang=zhHant", "https://mis.twse.com.tw/stock/index.jsp"]
-    API = ["https://mis.twse.com.tw/stock/api/getStockInfo.jsp"]
-
-    def __init__(self):
-        self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
-        self.ready, self.notes = False, []
-
-    def _get(self, url, timeout=15):
-        req = urllib.request.Request(url, headers=UA)
-        try:
-            with self.op.open(req, timeout=timeout) as r:
-                return r.read()
-        except urllib.error.HTTPError as ex:  # 讓錯誤訊息帶上網址，除錯才知道哪一個網址壞了
-            raise RuntimeError(f"HTTP {ex.code} {url.split('?')[0]}") from None
-
-    def _warm(self):
-        """先開首頁拿 cookie；首頁網址改過也沒關係，失敗只記錄，不中斷。"""
-        for u in self.HOME:
-            try:
-                self._get(u)
-                self.notes.append(f"cookie OK: {u}")
-                break
-            except Exception as ex:  # noqa: BLE001
-                self.notes.append(f"cookie 失敗: {redact(ex)[:120]}")
-        self.ready = True
-
-    def fetch(self, exch):
-        if not self.ready:
-            self._warm()
-        q = "?ex_ch=" + urllib.parse.quote("|".join(exch), safe="|_.") + f"&json=1&delay=0&_={int(time.time() * 1000)}"
-        last = None
-        for base in self.API:
-            try:
-                raw = self._get(base + q)
-                return raw, json.loads(raw.decode("utf-8", "replace")).get("msgArray", [])
-            except Exception as ex:  # noqa: BLE001
-                last = ex
-        raise last
-
-
-def load_targets(cfg, picks_path="docs/picks.json"):
-    lc = live_cfg(cfg)
-    T = {}
-    try:
-        with open(picks_path, encoding="utf-8") as f:
-            d = json.load(f)
-    except (OSError, ValueError):
-        d = {}
-    for side, key in (("long", "picks"), ("short", "shorts")):
-        for p in d.get(key, []):
-            T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
-                              "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc"}
-    for code in lc["watch"]:
-        T.setdefault(str(code), {"name": "", "side": None, "ex": None})
-    return T
-
-
-def resolve_ex(T):
-    """自訂代號不知道上市還上櫃：兩種都問，MIS 查不到的會回空。"""
-    ex = []
-    for code, t in T.items():
-        for m in ([t["ex"]] if t.get("ex") else ["tse", "otc"]):
-            ex.append(f"{m}_{code}.tw")
-    return ex
-
-
-def tg_send(text, stats):
-    token, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
-    if not (token and chat):
-        stats["tg_skipped"] += 1
-        return False
-    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900], "parse_mode": "HTML",
-                                   "disable_web_page_preview": "true"}).encode()
-    try:
-        urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
-        stats["sent"] += 1
-        return True
-    except Exception as ex:  # noqa: BLE001
-        stats["tg_fail"] += 1
-        stats["last_tg_error"] = redact(repr(ex))[:200]
-        return False
-
-
-def hm(s, base):
-    h, m = map(int, s.split(":"))
-    return base.replace(hour=h, minute=m, second=0, microsecond=0)
-
-
-def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
-    run = Run("live")
-    lc = live_cfg(cfg)
-    stats = {"polls": 0, "fail": 0, "alerts": 0, "sent": 0, "tg_fail": 0, "tg_skipped": 0, "last_error": None, "last_tg_error": None}
-    run.stats = stats
-    today = now_fn()
-    if today.strftime("%Y-%m-%d") in cfg.get("skip_dates", []) or today.weekday() >= 5:
-        run.note("今天不是交易日，不啟動即時監控")
-        return finish(run, stats)
-    start, end = hm(lc["start"], today), hm(lc["end"], today)
-    with run.step("load_targets", critical=True) as st:
-        T = load_targets(cfg)
-        st.info("監控檔數", len(T))
-        st.info("名單", {c: (t["side"] or "自訂") for c, t in T.items()})
-        if not T:
-            die(st, "沒有可監控的股票（picks.json 沒有候選、config.live.watch 也是空的）", "先執行 screen，或在 config.json 的 live.watch 加代號")
-    if run.failed_critical():
-        return finish(run, stats)
-    mon, mis, exch = Monitor(T, lc), mis or Mis(), resolve_ex(T)
-    if now_fn() < start:
-        wait = (start - now_fn()).total_seconds()
-        run.note(f"等到 {lc['start']} 才開始（{int(wait)} 秒）")
-        sleep(max(0, wait))
-    with run.step("mis_probe", critical=True) as st:
-        try:
-            raw, arr = mis.fetch(exch)
-        except Exception as ex:  # noqa: BLE001
-            st.info("連線過程", getattr(mis, "notes", []))
-            die(st, f"連不上 MIS：{redact(repr(ex))[:300]}", "看「連線過程」知道是首頁還是 API 網址出錯；404=網址改了，403/連線逾時=被擋")
-        run.save_raw("mis_probe", raw)
-        st.info("連線過程", getattr(mis, "notes", []))
-        st.info("回傳筆數", len(arr))
-        st.info("第一筆（欄位）", arr[0] if arr else None)
-        if not arr:
-            die(st, "MIS 回傳空資料", "可能休市、被擋或代號格式錯；看 debug/raw/ 的原始回應")
-        got = {m.get("c") for m in arr}
-        missing = [c for c in T if c not in got]
-        if missing:
-            st.warn(f"這些代號 MIS 沒回資料：{missing}", "確認代號與上市／上櫃")
-    if run.failed_critical():
-        tg_send("⚠️ 即時監控啟動失敗：連不上 MIS，請看除錯報告 debug-live.html", stats)
-        return finish(run, stats)
-    tg_send(f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
-            f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
-            f"到 {lc['end']}。通知：進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
-            f"{lc['big_window_sec']}秒成交≥{lc['big_value'] / 1e8:g}億。", stats)
-    last_report, quiet_polls = now_fn(), 0
-    while now_fn() < end:
-        try:
-            raw, arr = mis.fetch(exch)
-            stats["polls"] += 1
-            fails = 0
-            ts = now_fn().timestamp()
-            active = False
-            for m in arr:
-                q = parse_msg(m)
-                active = active or q["v"] > 0
-                for text in mon.feed(q, ts):
-                    stats["alerts"] += 1
-                    tg_send(text, stats)
-                    print("🔔", text)
-            quiet_polls = 0 if active else quiet_polls + 1
-            if quiet_polls * lc["poll_sec"] > 900 and now_fn() > start + timedelta(minutes=15):
-                run.note("開盤後 15 分鐘仍沒有任何成交量：可能休市，提早結束")
-                break
-        except Exception as ex:  # noqa: BLE001
-            stats["fail"] += 1
-            stats["last_error"] = redact(repr(ex))[:300]
-            mis.ready = False
-            if stats["fail"] >= lc["max_failures"] and stats["polls"] == 0:
-                tg_send("⚠️ 即時監控：連續失敗，已停止，請看除錯報告", stats)
-                break
-        if (now_fn() - last_report).total_seconds() > lc["report_every_min"] * 60:
-            last_report = now_fn()
-            write_report(run, stats)
-        sleep(lc["poll_sec"])
-    tg_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則", stats)
-    return finish(run, stats)
-
-
-def write_report(run, stats):
-    with run.step("heartbeat") as st:
-        for k, v in stats.items():
-            st.info(k, v)
-    run.write()
-
-
-def finish(run, stats):
-    with run.step("summary") as st:
-        for k, v in stats.items():
-            st.info(k, v)
-        if stats["tg_fail"]:
-            st.warn(f"Telegram 有 {stats['tg_fail']} 則送失敗：{stats['last_tg_error']}", "確認 TG_BOT_TOKEN / TG_CHAT_ID")
-        if stats["fail"]:
-            st.warn(f"MIS 輪詢失敗 {stats['fail']} 次，最後一次：{stats['last_error']}", "偶發可忽略；一直失敗看 mis_probe 步驟")
-    run.write()
-    print(f"\n=== live: {run.summary()} ===")
-    return 1 if run.failed_critical() else 0
+name: Daytrade Live
+on:
+  schedule:
+    - cron: "50 0 * * 1-5"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dt-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Live monitor
+        working-directory: daytrade
+        run: python run.py live
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-live-raw
+          path: daytrade/debug/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Commit debug report
+        if: always()
+        run: |
+          mkdir -p docs daytrade/docs
+          cp -r daytrade/docs/. docs/ || true
+          git config user.name "dt-bot"
+          git config user.email "dt-bot@users.noreply.github.com"
+          git add docs daytrade/docs
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "dt live report"
+          for i in 1 2 3; do
+            if git pull --rebase -X theirs && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 3
+          done
+          exit 1
