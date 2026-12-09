@@ -17,6 +17,27 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .bnav button.on{color:var(--accent);font-weight:600}.bnav .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bnav button.on .ico{stroke-width:2.5}.bnav .dot{position:absolute;top:5px;left:calc(50% + 6px);font-style:normal;font-size:10px;line-height:15px;min-width:15px;
   padding:0 3px;border-radius:8px;background:var(--up);color:#fff}
+.ov{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.ovh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.ovh h3{margin:0!important;font-size:1.05rem}
+.ov h4{color:var(--accent);font-size:.9rem;margin:14px 0 6px}.ov p{margin:6px 0}.ov mark{background:#ffe06655;color:inherit;font-weight:600;padding:0 2px}
+.ov .big{font-size:1.05rem}.pill.ok{background:#2b8a3e22;color:var(--down)}
+.stage{position:relative;height:46px;margin:22px 0 8px}.stage .seg{position:absolute;top:0;height:8px;border-radius:4px;background:var(--line);border-right:3px solid var(--card)}
+.stage .seg.on{background:var(--accent)}.stage .seg span{position:absolute;top:12px;left:0;font-size:12px;color:var(--mute)}.stage .seg.on span{color:var(--fg);font-weight:600}
+.stage .mk{position:absolute;top:-4px;width:3px;height:16px;background:var(--fg);border-radius:2px}.stage .mk span{position:absolute;bottom:18px;left:-14px;font-size:11px;white-space:nowrap;font-weight:600}
+.stage .mk.lo{background:var(--mute)}.stage .mk.lo span{font-weight:400;color:var(--mute);left:-20px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tile{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.tile .tv{font-size:1.25rem;font-weight:700}
+.spark{width:100%;height:70px}.spark polyline{fill:none;stroke:var(--accent);stroke-width:2}.spark circle{fill:var(--fg)}.sx{display:flex;justify-content:space-between}
+.irow{display:flex;align-items:center;gap:10px;margin:10px 0 4px}.irow .iv{margin-left:auto;font-size:1.1rem}
+.mbars{display:inline-flex;align-items:flex-end;gap:4px;height:28px}.mbars i{width:9px;border-radius:4px}.mbars i.up{background:var(--up)}.mbars i.down{background:var(--down)}
+.kv{display:flex;justify-content:space-between;margin:4px 0}
+.secr{display:grid;grid-template-columns:1fr auto auto 90px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}.secr .sv{text-align:right}
+.lr{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}.lr>:nth-child(2){margin-left:auto}.cl{cursor:pointer}
+.btn.wide{display:block;width:100%;margin:8px 0;padding:8px}
+.expl{background:var(--bg);border-left:3px solid;padding:6px 10px;border-radius:6px;font-size:13px;margin:4px 0 6px}.expl.warnL{border-color:#e8a33d}.expl.infoL{border-color:var(--accent)}
+.mq{padding:8px 0;border-bottom:1px dashed var(--line);cursor:pointer}.pb{display:grid;grid-template-columns:34px 1fr 72px;gap:8px;align-items:center;font-size:12px;margin-top:3px}
+.pbl{color:var(--mute)}.pbt{height:7px;background:var(--line);border-radius:4px;overflow:hidden}.pbt i{display:block;height:100%;border-radius:4px}
+.pbt i.up{background:var(--up)}.pbt i.down{background:var(--down)}.pbt i.mgu{background:#e8a33d}.pbt i.mgd{background:var(--accent)}.pbv{text-align:right;font-weight:600}
+.go{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 .search.big{font-size:16px;padding:12px 14px;border-radius:12px}.search-page h2{font-size:1.1rem;margin:4px 0 8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}
 .srow .sr{text-align:right;white-space:nowrap}.small{font-size:12px}.sh{display:flex;justify-content:space-between;align-items:center}
@@ -65,6 +86,6 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 </head>
 <body>
 <div id="app">載入中…</div>
-<script src="app.js?v=f9646c5856"></script>
+<script src="app.js?v=101e1ea072"></script>
 </body>
 </html>
