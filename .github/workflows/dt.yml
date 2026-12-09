@@ -1,0 +1,71 @@
+name: Daytrade
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"
+    - cron: "20 0 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "要執行的指令"
+        type: choice
+        options: [diagnose, backfill, snapshot, screen]
+        default: diagnose
+      days:
+        description: "backfill 回補天數"
+        default: "10"
+      debug:
+        description: "詳細 log"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: dt-repo
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    env:
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      DEBUG: ${{ inputs.debug && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run
+        working-directory: daytrade
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          CMD: ${{ inputs.command }}
+          DAYS: ${{ inputs.days }}
+        run: |
+          if [ "$EVENT" != "workflow_dispatch" ]; then
+            if [ "$SCHEDULE" = "30 10 * * 1-5" ]; then CMD=snapshot; else CMD=screen; fi
+          fi
+          echo "command: $CMD"
+          case "$CMD" in
+            backfill) python run.py backfill --days "${DAYS:-10}" ;;
+            diagnose) python run.py diagnose --notify ;;
+            snapshot) python run.py snapshot ;;
+            screen) python run.py screen ;;
+          esac
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-raw
+          path: daytrade/debug/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Commit results
+        if: always()
+        run: |
+          mkdir -p docs
+          cp -r daytrade/docs/. docs/ || true
+          git config user.name "dt-bot"
+          git config user.email "dt-bot@users.noreply.github.com"
+          git add daytrade/data daytrade/docs docs
+          git diff --cached --quiet || (git commit -m "dt update" && git pull --rebase && git push)
