@@ -171,6 +171,20 @@ class T(unittest.TestCase):
         self.assertEqual(screen.weak_pattern(Q(103, 108, 102, 30, 102), look[-5:], 0.98, 0.17, sc, look), "假突破")
         self.assertIsNone(screen.weak_pattern(Q(106, 108, 102, 30, 102), look[-5:], 3.9, 0.67, sc, look))    # 收在高點上方＝真突破
 
+    def test_quotes_fallback_when_openapi_stale(self):
+        old_ff, old_bd = S.fetch_first, S.fetch_by_date
+        S.fetch_first = lambda st, cfg, key, **k: ([{"Code": "2330", "Name": "台積電", "HighestPrice": "2", "LowestPrice": "1", "ClosingPrice": "1.5",
+                                                     "TradeVolume": "10", "TradeValue": "15", "Date": "1151208"}], "u", None)
+        S.fetch_by_date = lambda run, cfg, market, d: {"2330": {"code": "2330", "close": 9.0}} if d.isoformat() == "2026-12-09" else {}
+        try:
+            cfg = json.loads(json.dumps(CFG)); cfg["endpoints"]["twse_quotes_by_date"] = ["x"]
+            run = Run("t")
+            out = S.fetch_quotes(run, cfg, "twse", "2026-12-09")
+            self.assertEqual(out["2330"]["close"], 9.0)
+            self.assertEqual(run.steps[0].status, "warn")
+        finally:
+            S.fetch_first, S.fetch_by_date = old_ff, old_bd
+
     def test_outputs_and_notify_text(self):
         snaps = make_snaps()
         res = screen.run_screen(CFG, snaps, {}, {"AAA": "半導體"}, "2026-12-08")

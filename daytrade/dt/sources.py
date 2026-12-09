@@ -4,7 +4,7 @@ import re
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from .debug import StepError, TZ, die
 
@@ -257,10 +257,17 @@ def get_trading_date(run, cfg, today=None):
 
 
 def fetch_quotes(run, cfg, market, td):
+    """最新一日收盤。OpenAPI 常常晚上還停在前一天：日期不對或抓不到時，改用指定日期的 MI_INDEX／櫃買日報（約 14:30 後就有）。"""
     out = {}
-    with run.step(f"{market}_quotes", critical=(market == "twse")) as st:
-        rows, _, _ = fetch_first(st, cfg, f"{market}_quotes")
-        out = normalize_quotes(st, cfg, rows, market.upper(), td)
+    with run.step(f"{market}_quotes") as st0:
+        rows, _, _ = fetch_first(st0, cfg, f"{market}_quotes")
+        out = normalize_quotes(st0, cfg, rows, market.upper(), td)
+    if out or not td or not cfg["endpoints"].get(f"{market}_quotes_by_date"):
+        return out
+    out = fetch_by_date(run, cfg, market, date.fromisoformat(td))
+    if out:
+        st0.error, st0.status = None, "warn"       # 備援成功：主來源只算警告
+        st0.info("備援", f"主來源還沒更新，改用指定日期的資料（{len(out)} 檔）")
     return out
 
 
