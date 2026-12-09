@@ -278,8 +278,18 @@ def cmd_live(cfg, args):
 
 
 def cmd_extra(cfg, args):
+    """只更新查詢頁資料（附加資料＋處置／注意），不動候選與推播。"""
     run = Run("extra")
     extra.fetch_extra(run, cfg)
+    ds = store.dates()
+    if ds:
+        td, today = ds[-1], datetime.now(TZ).date().isoformat()
+        # 要交易的日子：今天的快照還沒存→今天；已存→下一個交易日
+        trade_date = today if today > td else disposal.next_trading_days(td, 1, cfg.get("skip_dates", []))[0]
+        try:
+            disposal.build(run, cfg, trade_date, td, ds)
+        except Exception as ex:  # noqa: BLE001
+            run.note(f"處置追蹤失敗：{ex!r}"[:300])
     web.build_web(run, cfg)
     return finish(run)
 
