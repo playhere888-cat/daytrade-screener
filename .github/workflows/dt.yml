@@ -2,7 +2,7 @@ name: Daytrade
 on:
   schedule:
     - cron: "30 10 * * 1-5"   # 18:30 收盤快照＋更新網站（盤後行情、法人、處置）
-    - cron: "40 13 * * 1-5"   # 21:40 盤後資料補齊（融資、法人排行等晚間才公布的）
+    - cron: "40 13 * * 1-5"   # 21:40 盤後資料補齊（融資、法人排行等晚間才公布的）；18:30 快照失敗的話這裡重試
     - cron: "20 0 * * 1-5"    # 08:20 選股＋推播
   workflow_dispatch:
     inputs:
@@ -46,7 +46,7 @@ jobs:
           if [ "$EVENT" != "workflow_dispatch" ]; then
             case "$SCHEDULE" in
               "30 10 * * 1-5") CMD=evening ;;
-              "40 13 * * 1-5") CMD=extra ;;
+              "40 13 * * 1-5") CMD=evening ;;   # 快照已存在會自動略過
               *) CMD=screen ;;
             esac
           fi
