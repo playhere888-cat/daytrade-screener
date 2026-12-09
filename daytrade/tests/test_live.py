@@ -83,6 +83,60 @@ class TLive(unittest.TestCase):
         self.assertFalse(any("委買大單" in x for x in mon.feed(live.parse_msg(m), 1015)))   # 同價位 10 分鐘內不重複
         self.assertEqual(mon.events[-1]["type"], "wall")
 
+    # ---- 盤中策略 ----
+    def _q(self, z, v, h, l, o=100.0, y=100.0):
+        return live.parse_msg({"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": str(y), "o": str(o), "h": str(h), "l": str(l),
+                               "b": "", "a": ""})
+
+    def _ts(self, hh, mm):
+        return datetime(2026, 12, 10, hh, mm, tzinfo=TZ).timestamp()
+
+    def _mon(self):
+        return live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 200.0, "stop": 190.0, "target": 210.0, "ex": "tse", "avgVal": 2e8}}, LC)
+
+    def test_orb_breakout_with_volume(self):
+        mon = self._mon()
+        self.assertEqual(mon.feed(self._q(100, 100, 101, 99), self._ts(9, 1)), [])
+        mon.feed(self._q(100.5, 200, 101, 99), self._ts(9, 3))
+        self.assertFalse(any("ORB" in x for x in mon.feed(self._q(100.8, 210, 101, 99), self._ts(9, 6))))   # 沒突破
+        out = mon.feed(self._q(101.5, 600, 101.5, 99), self._ts(9, 7))
+        self.assertTrue(any("ORB" in x and "101" in x for x in out), out)
+        self.assertFalse(any("ORB" in x for x in mon.feed(self._q(102, 900, 102, 99), self._ts(9, 8))))       # 只通知一次
+        self.assertEqual([e["sig"] for e in mon.events if e["type"] == "sig"], ["ORB"])
+
+    def test_n_pattern(self):
+        mon = self._mon()
+        mon.feed(self._q(102.5, 1000, 102.5, 99.5), self._ts(9, 11))
+        mon.feed(self._q(101.2, 1100, 102.5, 99.5), self._ts(9, 12))    # 回檔 1.3%，守住均價線
+        out = mon.feed(self._q(102.6, 1600, 102.6, 99.5), self._ts(9, 13))
+        self.assertTrue(any("N字突破" in x for x in out), out)
+
+    def test_n_pattern_fails_below_vwap(self):
+        mon = self._mon()
+        mon.feed(self._q(102.5, 1000, 102.5, 99.5, o=101), self._ts(9, 11))
+        mon.feed(self._q(100.5, 1100, 102.5, 99.5, o=101), self._ts(9, 12))   # 跌破均價線（約 101）→ 不算回檔守住
+        out = mon.feed(self._q(102.6, 1600, 102.6, 99.5, o=101), self._ts(9, 13))
+        self.assertFalse(any("N字突破" in x for x in out), out)
+
+    def test_vwap_pullback_hold(self):
+        mon = self._mon()
+        mon.feed(self._q(101, 1000, 101, 99.5), self._ts(9, 11))
+        self.assertEqual([x for x in mon.feed(self._q(100.2, 1010, 101, 99.5), self._ts(9, 12)) if "均價線" in x], [])
+        out = mon.feed(self._q(100.9, 1020, 101, 99.5), self._ts(9, 13))
+        self.assertTrue(any("回測均價線" in x for x in out), out)
+
+    def test_no_strategy_signal_before_0905(self):
+        mon = self._mon()
+        mon.feed(self._q(100, 100, 100, 99), self._ts(9, 1))
+        out = mon.feed(self._q(103, 5000, 103, 99), self._ts(9, 2))
+        self.assertFalse(any(k in x for x in out for k in ("ORB", "N字", "均價線")), out)
+
+    def test_entry_near_limit_warns(self):
+        mon = live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 108.0, "stop": 105.0, "target": 109.5, "ex": "tse"}}, LC)
+        mon.feed(self._q(107, 10, 107, 100), 0)
+        out = mon.feed(self._q(108, 20, 108, 100), 15)
+        self.assertTrue(any("進場價到了" in x and "接近漲停" in x for x in out), out)
+
     def test_run_live_after_close_exits_quietly(self):
         clock = FakeClock(datetime(2026, 12, 9, 14, 21, tzinfo=TZ))
         stats_mis = FakeMis(clock, lambda t: [])

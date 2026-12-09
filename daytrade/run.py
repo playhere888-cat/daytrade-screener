@@ -124,8 +124,15 @@ def cmd_screen(cfg, args):
         sectors = S.load_sectors(run, cfg)
         if not sectors:
             warnings.append("沒有產業別資料，族群加分停用")
+        try:  # 先更新附加資料（可當沖／暫停先賣後買、月營收），候選要用；失敗就用上次的
+            extra.fetch_extra(run, cfg)
+        except Exception as ex:  # noqa: BLE001
+            run.note(f"附加資料抓取失敗：{ex!r}"[:300])
+        ext = load_ext()
+        if not ext:
+            warnings.append("沒有附加資料，「可當沖」無法檢查、營收加分停用")
         with run.step("screen", critical=True) as st:
-            result = screen.run_screen(cfg, snaps, excl, sectors, trade_date)
+            result = screen.run_screen(cfg, snaps, excl, sectors, trade_date, ext)
             run.funnel = list(result["funnel"])
             if result.get("shorts"):
                 run.funnel += [("—— 以下是做空 ——", "")] + [("【空】" + l, n) for l, n in result["shorts"]["funnel"]]
@@ -140,10 +147,6 @@ def cmd_screen(cfg, args):
         except Exception as ex:  # noqa: BLE001
             run.note(f"處置追蹤失敗：{ex!r}"[:300])
     output.write_outputs(trade_date, result, reason, warnings)
-    try:  # 條件查詢用的附加資料；失敗只影響查詢頁，不影響候選與推播
-        extra.fetch_extra(run, cfg)
-    except Exception as ex:  # noqa: BLE001
-        run.note(f"附加資料抓取失敗：{ex!r}"[:300])
     try:  # 總覽頁的大盤資料
         overview.build(run, cfg, store.dates())
     except Exception as ex:  # noqa: BLE001
@@ -154,6 +157,15 @@ def cmd_screen(cfg, args):
         text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}#query">條件查詢</a>　<a href="{output.pages_url()}#disp">處置／注意</a>\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text)
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
+
+
+def load_ext():
+    """data/extra.json 的個股附加資料 {代號: {...}}；沒有就是 {}。"""
+    try:
+        with open("data/extra.json", encoding="utf-8") as f:
+            return json.load(f).get("stocks") or {}
+    except (OSError, ValueError):
+        return {}
 
 
 def tag_risk(result, disp):
@@ -180,8 +192,9 @@ def cmd_explain(cfg, args):
     if os.path.exists("data/sectors.json"):
         with open("data/sectors.json", encoding="utf-8") as f:
             sectors = json.load(f).get("map", {})
+    ext = load_ext()
     for code in args.codes:
-        print(screen.explain(cfg, code, snaps, excl, sectors))
+        print(screen.explain(cfg, code, snaps, excl, sectors, ext))
     return 0
 
 

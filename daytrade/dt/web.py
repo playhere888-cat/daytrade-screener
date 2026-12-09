@@ -1079,11 +1079,12 @@ function ovPicks(box) {
 // 盤中監控記下的大額成交／委買賣大單（只有監控名單：今日候選＋自訂）
 function ovLive(box) {
   if (!LIVE || !LIVE.events || !LIVE.events.length) return;
-  var c = ovCard("盤中大單", md(LIVE.date) + "・監控名單");
+  var c = ovCard("盤中大單與訊號", md(LIVE.date) + "・監控名單");
   var by = {};
   LIVE.events.forEach(function (e) {
-    var g = by[e.code] = by[e.code] || {code: e.code, name: e.name, n: 0, buy: 0, sell: 0, val: 0, walls: [], last: e};
+    var g = by[e.code] = by[e.code] || {code: e.code, name: e.name, n: 0, buy: 0, sell: 0, val: 0, walls: [], sigs: [], last: e};
     if (e.type === "big") { g.n++; g.val += e.val; g.buy += e.buy || 0; g.sell += e.sell || 0; }
+    else if (e.type === "sig") g.sigs.push(e.sig);
     else g.walls.push(e);
     g.last = e;
   });
@@ -1094,11 +1095,13 @@ function ovLive(box) {
     c.appendChild(h("div", {class: "lr", onclick: BY_CODE[g.code] ? function () { openDetail(g.code); } : null},
       h("span", {class: "cl"}, h("b", {}, g.name || g.code), " ", h("span", {class: "meta"}, g.code)),
       h("span", {class: "small"}, g.n ? "大額成交 " + g.n + " 次・" + fmt1(g.val / 1e8) + " 億 " : "", g.n ? h("b", {class: lean[1]}, lean[0]) : null,
-        g.walls.length ? h("span", {class: "meta"}, "　大掛單 買" + wb + "／賣" + wa) : null)));
+        g.walls.length ? h("span", {class: "meta"}, "　大掛單 買" + wb + "／賣" + wa) : null,
+        g.sigs.length ? h("span", {}, g.sigs.map(function (k) { return h("span", {class: "ic up", style: "margin-left:4px"}, k); })) : null)));
   });
   c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + LIVE.events.length + "）")),
     h("div", {}, LIVE.events.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
+        e.type === "sig" ? h("span", {}, "訊號 ", h("b", {class: "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
         e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: e.lean === "偏買" ? "up" : e.lean === "偏賣" ? "down" : ""}, e.lean))
           : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
@@ -1347,6 +1350,29 @@ function renderSearch() {
 }
 
 // ---------- 今日候選 ----------
+function rulesBox() {
+  var C = MARKET.criteria || {};
+  var li = function (t) { return h("li", {}, t); };
+  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "做多選股規則與盤中策略")),
+    h("div", {style: "padding:4px 12px 10px"},
+      h("h4", {}, "盤前選股（昨日資料）"),
+      h("ul", {class: "small"}, [
+        li("流動性：昨日成交金額 ≥ " + fmt1((C.turnover_min || 2e8) / 1e8) + " 億；單筆金額建議 ≤ 近5日均成交值的 1%～2%（卡片上的「單筆上限」）"),
+        li("波動度：近5日平均振幅 ≥ " + (C.amp5_min || 3) + "%（蓋過手續費＋當沖證交稅，單趟約 0.3%～0.4%）"),
+        li("量能：昨日量 ≥ 前5日均量 " + (C.vol_ratio_min || 2) + " 倍，收漲 ≥ 2% 且收在當日高檔"),
+        li("題材加分：同族群多檔一起發動、外資／投信買超、月營收年增 ≥ 20%"),
+        li("排除：處置／注意股、不可現股當沖（做空另排除暫停先賣後買）、昨日跌停、進場價離隔天漲停不到 2%"),
+        li("昨日漲停的會標「昨日漲停」：隔天常跳空，開高不追")]),
+      h("h4", {}, "盤中策略提醒（Telegram，只對做多候選）"),
+      h("ul", {class: "small"}, [
+        li("09:05 前不發策略訊號，避開開盤前幾分鐘的情緒追價"),
+        li("🔊 開盤量能：開盤 15 分鐘成交值達近5日均量 20% 以上"),
+        li("🟢 ORB：突破開盤 5 分鐘高點，且當下量能是開盤以來平均的 1.5 倍以上"),
+        li("📐 均價線：站上當日均價線後回測不破、再轉強（09:10 起）"),
+        li("⚡ N字：盤中最高漲 2% 以上 → 回檔 1% 以上但守住均價線 → 放量突破前高（09:10 起）"),
+        li("接近漲停（漲停價 2% 內）的訊號會加註「不追」")]),
+      h("p", {class: "note"}, "均價線是用約 15 秒一次的即時行情估算，和看盤軟體的數字會有一點差。")));
+}
 function renderPicks() {
   var box = h("section", {});
   box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
@@ -1368,7 +1394,7 @@ function renderPicks() {
         t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
           h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
-            h("div", {class: "tag"}, x.sector || "")),
+            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : ""))),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
       });
@@ -1379,8 +1405,9 @@ function renderPicks() {
     box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
     var sh = PICKS.shorts || [];
     box.appendChild(sh.length ? table(sh, "short") : h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
-    if (sh.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券）。"));
+    if (sh.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
+    box.appendChild(rulesBox());
     return box;
   }
   var pickCard = function (x, side) {
@@ -1390,6 +1417,7 @@ function renderPicks() {
         h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
       h("div", {class: "sub"}, x.reason),
+      x.posMax ? h("div", {class: "sub"}, "單筆上限約 " + fi(x.posMax[0]) + "～" + fi(x.posMax[1]) + " 萬（近5日均成交值的 1%～2%）") : null,
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
   };
   box.appendChild(h("h3", {}, "做多候選"));
@@ -1398,7 +1426,8 @@ function renderPicks() {
   var shorts = PICKS.shorts || [];
   if (!shorts.length) box.appendChild(h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
   shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
-  if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券）；名單沒有檢查這項。"));
+  if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
+  box.appendChild(rulesBox());
   return box;
 }
 

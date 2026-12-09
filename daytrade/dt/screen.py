@@ -2,7 +2,9 @@
 import math
 from collections import Counter
 
-CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "昨日未跌停", "昨日收強", "昨日收在高檔", "三條價格可計算", "風報比"]
+CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可現股當沖", "昨日未跌停", "昨日收強", "昨日收在高檔",
+               "三條價格可計算", "進場離漲停夠遠", "風報比"]
+LIMIT_GAP = 0.02   # 進場價至少離隔天漲停（做空：跌停）2%，避免貼著漲跌停追價
 LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67}
 BASE_CHECKS = CHECK_ORDER[:4]
 
@@ -19,8 +21,26 @@ def round_down(p):
     return round(math.floor(p / t + 1e-9) * t, 2)
 
 
-def evaluate(cfg, q, hist, excl_by):
-    """q=昨日資料、hist=昨日之前的歷史（舊→新）、excl_by=命中的排除名單。"""
+def dt_check(ext, short=False):
+    """可現股當沖（做空另要「未暫停先賣後買」）；沒有附加資料時視為可以（值顯示「無資料」）。"""
+    if not ext or ext.get("dt") is None:
+        return "無資料", True
+    if not ext["dt"]:
+        return "不可當沖", False
+    if short and ext.get("dts"):
+        return "暫停先賣後買", False
+    return "可", True
+
+
+def pos_cap(q, hist):
+    """建議單筆上限（萬元）：近 5 日平均成交值的 1%～2%。"""
+    vals = [h["value"] for h in hist[-4:]] + [q["value"]]
+    avg = sum(vals) / len(vals)
+    return [round(avg * 0.01 / 1e4), round(avg * 0.02 / 1e4)]
+
+
+def evaluate(cfg, q, hist, excl_by, ext=None):
+    """q=昨日資料、hist=昨日之前的歷史（舊→新）、excl_by=命中的排除名單、ext=附加資料（可當沖等）。"""
     c, p = cfg["criteria"], cfg["price"]
     checks = []
 
@@ -40,6 +60,8 @@ def evaluate(cfg, q, hist, excl_by):
     chk("5日平均振幅%", None if amp5 is None else round(amp5, 2), f">={c['amp5_min']}",
         amp5 is not None and amp5 >= c["amp5_min"])
     chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
+    dv, dok = dt_check(ext)
+    chk("可現股當沖", dv, "可", dok)
     chk("昨日未跌停", None if chg is None else round(chg, 2), f">{c['limit_down_pct']}",
         chg is None or chg > c["limit_down_pct"])
     lc = {**LONG_DEFAULT, **cfg.get("long", {})}
@@ -56,6 +78,8 @@ def evaluate(cfg, q, hist, excl_by):
     valid = 0 < stop < entry < target
     rr = (target - entry) / (entry - stop) if valid else None
     chk("三條價格可計算", f"{entry}/{stop}/{target}", "停損<進場<目標", valid)
+    lim = q["close"] * 1.1   # 隔天漲停價（約）
+    chk("進場離漲停夠遠", f"{(lim / entry - 1) * 100:.1f}%", f">={LIMIT_GAP * 100:.0f}%", entry <= lim * (1 - LIMIT_GAP))
     chk("風報比", None if rr is None else round(rr, 2), f">={p['rr_min']}", rr is not None and rr >= p["rr_min"])
     return {"code": q["code"], "name": q["name"], "market": q["market"], "checks": checks,
             "m": {"ratio": ratio, "amp5": amp5, "chg": chg, "entry": entry, "stop": stop, "target": target,
@@ -71,8 +95,8 @@ def round_up(p):
 SHORT_DEFAULT = {"enabled": True, "chg_max": -2.0, "close_pos_max": 0.33, "stop_pct": 0.02,
                  "high_stop_band": [1.02, 1.03], "target_min_pct": 0.03, "target_max_pct": 0.05,
                  "rr_min": 1.2, "max_picks": 5}
-SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "昨日收弱", "昨日收在低檔",
-                "昨日未跌停", "三條價格可計算", "風報比"]
+SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可先賣後買當沖", "昨日收弱", "昨日收在低檔",
+                "昨日未跌停", "三條價格可計算", "進場離跌停夠遠", "風報比"]
 SHORT_BASE = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "昨日收弱"]
 
 
@@ -93,7 +117,7 @@ def short_plan(q, hist, sc):
     return entry, stop, target, valid, rr
 
 
-def evaluate_short(cfg, q, hist, excl_by):
+def evaluate_short(cfg, q, hist, excl_by, ext=None):
     c, sc = cfg["criteria"], short_cfg(cfg)
     checks = []
 
@@ -115,25 +139,29 @@ def evaluate_short(cfg, q, hist, excl_by):
     chk("5日平均振幅%", None if amp5 is None else round(amp5, 2), f">={c['amp5_min']}",
         amp5 is not None and amp5 >= c["amp5_min"])
     chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
+    dv, dok = dt_check(ext, short=True)
+    chk("可先賣後買當沖", dv, "可", dok)
     chk("昨日收弱", None if chg is None else round(chg, 2), f"<={sc['chg_max']}", chg is not None and chg <= sc["chg_max"])
     chk("昨日收在低檔", None if pos is None else round(pos, 2), f"<={sc['close_pos_max']}", pos is not None and pos <= sc["close_pos_max"])
     chk("昨日未跌停", None if chg is None else round(chg, 2), f">{c['limit_down_pct']}",
         chg is None or chg > c["limit_down_pct"])
     entry, stop, target, valid, rr = short_plan(q, hist, sc)
     chk("三條價格可計算", f"{entry}/{stop}/{target}", "目標<進場<停損", valid)
+    lim = q["close"] * 0.9   # 隔天跌停價（約）
+    chk("進場離跌停夠遠", f"{(1 - lim / entry) * 100:.1f}%", f">={LIMIT_GAP * 100:.0f}%", entry >= lim / (1 - LIMIT_GAP))
     chk("風報比", None if rr is None else round(rr, 2), f">={sc['rr_min']}", rr is not None and rr >= sc["rr_min"])
     return {"code": q["code"], "name": q["name"], "market": q["market"], "checks": checks,
             "m": {"ratio": ratio, "amp5": amp5, "chg": chg, "entry": entry, "stop": stop, "target": target,
                   "rr": rr, "value": q["value"], "close": q["close"]}}
 
 
-def run_screen_short(cfg, snaps, excl, sectors, trade_date):
+def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
     c, sc = cfg["criteria"], short_cfg(cfg)
     latest, hist_snaps = snaps[-1], snaps[-(c["avg_days"] + 1):-1]
     evals = {}
     for code, q in latest["quotes"].items():
         hist = [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]
-        evals[code] = evaluate_short(cfg, q, hist, excluded_by(excl, code))
+        evals[code] = evaluate_short(cfg, q, hist, excluded_by(excl, code), (ext or {}).get(code))
     cluster = Counter(sectors.get(code) for code, e in evals.items()
                       if all(ch["ok"] for ch in e["checks"] if ch["name"] in SHORT_BASE) and sectors.get(code))
     funnel = [("全市場（普通股）", len(evals))]
@@ -166,7 +194,8 @@ def run_screen_short(cfg, snaps, excl, sectors, trade_date):
                       "targetPrice": m["target"], "riskReward": round(m["rr"], 2),
                       "volumeRatio": round(m["ratio"], 2), "changePct": round(m["chg"], 2),
                       "turnoverYi": round(m["value"] / 1e8, 2), "amp5": round(m["amp5"], 2),
-                      "sector": sec, "tags": tags, "reason": reason})
+                      "sector": sec, "tags": tags, "reason": reason,
+                      "posMax": pos_cap(q, [s["quotes"][code] for s in snaps[-(c["avg_days"] + 1):-1] if code in s["quotes"]])})
     picks.sort(key=lambda x: -x["score"])
     picks = picks[:sc["max_picks"]]
     for n, pk in enumerate(picks, 1):
@@ -179,13 +208,16 @@ def excluded_by(excl, code):
     return [name for name, codes in excl.items() if codes and code in codes]
 
 
-def run_screen(cfg, snaps, excl, sectors, trade_date):
+REV_HOT = 20  # 月營收年增 ≥ 20% 視為有基本面題材
+
+
+def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
     c = cfg["criteria"]
     latest, hist_snaps = snaps[-1], snaps[-(c["avg_days"] + 1):-1]
     evals = {}
     for code, q in latest["quotes"].items():
         hist = [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]
-        evals[code] = evaluate(cfg, q, hist, excluded_by(excl, code))
+        evals[code] = evaluate(cfg, q, hist, excluded_by(excl, code), (ext or {}).get(code))
     ok_names = lambda e, names: all(ch["ok"] for ch in e["checks"] if ch["name"] in names)  # noqa: E731
     cluster = Counter(sectors.get(code) for code, e in evals.items()
                       if ok_names(e, BASE_CHECKS) and sectors.get(code))
@@ -209,41 +241,50 @@ def run_screen(cfg, snaps, excl, sectors, trade_date):
             tags.append("投信買超")
         if m["ratio"] >= 5:
             tags.append("爆量")
+        yoy = ((ext or {}).get(code) or {}).get("revYoY")
+        if yoy is not None and yoy >= REV_HOT:
+            tags.append("營收成長")
+        if m["chg"] is not None and m["chg"] >= -c["limit_down_pct"]:
+            tags.append("昨日漲停")
         score = (2.0 if "族群帶頭" in tags else 0) + (1.5 if ("外資買超" in tags or "投信買超" in tags) else 0) \
-            + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
+            + (1.0 if "營收成長" in tags else 0) + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
         reason = f"量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億、5日振幅{m['amp5']:.1f}%" + \
                  (f"、{sec}同族群{cluster[sec]}檔發動" if "族群帶頭" in tags else "") + \
-                 ("、外資買超" if "外資買超" in tags else "") + ("、投信買超" if "投信買超" in tags else "")
+                 ("、外資買超" if "外資買超" in tags else "") + ("、投信買超" if "投信買超" in tags else "") + \
+                 (f"、月營收年增{yoy:.0f}%" if "營收成長" in tags else "") + \
+                 ("、昨日漲停（隔天常跳空，開高不追）" if "昨日漲停" in tags else "")
         picks.append({"score": score, "market": q["market"], "symbol": code, "name": q["name"],
                       "tradeDate": trade_date, "entryPrice": m["entry"], "stopPrice": m["stop"],
                       "targetPrice": m["target"], "riskReward": round(m["rr"], 2),
                       "volumeRatio": round(m["ratio"], 2),
                       "changePct": None if m["chg"] is None else round(m["chg"], 2),
                       "turnoverYi": round(m["value"] / 1e8, 2), "amp5": round(m["amp5"], 2),
-                      "sector": sec, "tags": tags, "reason": reason})
+                      "sector": sec, "tags": tags, "reason": reason,
+                      "posMax": pos_cap(q, [s["quotes"][code] for s in hist_snaps if code in s["quotes"]])})
     picks.sort(key=lambda x: -x["score"])
     picks = picks[:c["max_picks"]]
     for n, pk in enumerate(picks, 1):
         pk["rank"] = n
         del pk["score"]
-    shorts = run_screen_short(cfg, snaps, excl, sectors, trade_date) if short_cfg(cfg)["enabled"] else None
+    shorts = run_screen_short(cfg, snaps, excl, sectors, trade_date, ext) if short_cfg(cfg)["enabled"] else None
     return {"picks": picks, "funnel": funnel, "evals": evals, "latest_date": latest["date"],
             "universe": len(evals), "cluster": dict(cluster), "shorts": shorts}
 
 
-def explain(cfg, code, snaps, excl, sectors):
+def explain(cfg, code, snaps, excl, sectors, ext=None):
     """為什麼某檔沒入選？逐條列出數值與門檻。"""
     latest = snaps[-1]
     q = latest["quotes"].get(code)
     if not q:
         return f"{code} 不在 {latest['date']} 的快照裡（可能不是 4 碼普通股、當日沒成交，或快照缺這檔）"
     hist = [s["quotes"][code] for s in snaps[-(cfg["criteria"]["avg_days"] + 1):-1] if code in s["quotes"]]
-    e = evaluate(cfg, q, hist, excluded_by(excl, code))
+    x = (ext or {}).get(code)
+    e = evaluate(cfg, q, hist, excluded_by(excl, code), x)
     lines = [f"{code} {q['name']}（{q['market']}，資料日 {latest['date']}，族群 {sectors.get(code, '未知')}）"]
     for ch in e["checks"]:
         lines.append(f"  {'✅' if ch['ok'] else '❌'} {ch['name']}: {ch['value']}  （門檻 {ch['need']}）")
     lines.append("  → 入選" if all(ch["ok"] for ch in e["checks"]) else "  → 未入選（看上面第一個 ❌）")
-    es = evaluate_short(cfg, q, hist, excluded_by(excl, code))
+    es = evaluate_short(cfg, q, hist, excluded_by(excl, code), x)
     lines.append("  【做空】")
     for ch in es["checks"]:
         lines.append(f"  {'✅' if ch['ok'] else '❌'} {ch['name']}: {ch['value']}  （門檻 {ch['need']}）")
