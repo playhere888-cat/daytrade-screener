@@ -6,7 +6,7 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：live</h1><p>2026-12-09 14:14:09（台灣時間）　✅2 ⚠️0 ❌1</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48242113119">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<body><main><h1>除錯報告：live</h1><p>2026-12-09 14:21:01（台灣時間）　✅3 ⚠️0 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48243026312">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
 
 <table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>load_targets <b>(關鍵)</b></td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;監控檔數&quot;: 9,
@@ -21,11 +21,63 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;6944&quot;: &quot;long&quot;,
   &quot;3617&quot;: &quot;short&quot;
  }
-}</pre></details></td></tr><tr class='error'><td>❌</td><td>mis_probe <b>(關鍵)</b></td><td>714 ms</td><td><details open><summary>細節</summary><pre class='err'>連不上 MIS：&lt;HTTPError 404: &#x27;&#x27;&gt;</pre><div class='h'>💡 GitHub 的機器可能被證交所擋；看 debug/raw；改用 diagnose 確認其他來源是否正常</div></details></td></tr><tr class='ok'><td>✅</td><td>summary</td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>mis_probe <b>(關鍵)</b></td><td>2411 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;連線過程&quot;: [
+  &quot;cookie OK: https://mis.twse.com.tw/stock/index?lang=zhHant&quot;
+ ],
+ &quot;回傳筆數&quot;: 9,
+ &quot;第一筆（欄位）&quot;: {
+  &quot;@&quot;: &quot;7689.tw&quot;,
+  &quot;tv&quot;: &quot;10&quot;,
+  &quot;ps&quot;: &quot;10&quot;,
+  &quot;pid&quot;: &quot;20.tse.tw|2244735&quot;,
+  &quot;pz&quot;: &quot;139.0000&quot;,
+  &quot;bp&quot;: &quot;0&quot;,
+  &quot;dy&quot;: &quot;5,2&quot;,
+  &quot;m%&quot;: &quot;000000&quot;,
+  &quot;^&quot;: &quot;20261209&quot;,
+  &quot;key&quot;: &quot;tse_7689.tw_20261209&quot;,
+  &quot;a&quot;: &quot;139.5000_140.0000_140.5000_141.0000_142.0000_&quot;,
+  &quot;b&quot;: &quot;138.0000_137.0000_136.5000_136.0000_135.5000_&quot;,
+  &quot;#&quot;: &quot;20.tse.tw|2246145&quot;,
+  &quot;c&quot;: &quot;7689&quot;,
+  &quot;d&quot;: &quot;20261209&quot;,
+  &quot;ch&quot;: &quot;7689.tw&quot;,
+  &quot;%&quot;: &quot;13:30:00&quot;,
+  &quot;tlong&quot;: &quot;1796794200000&quot;,
+  &quot;f&quot;: &quot;3_14_1_2_8_&quot;,
+  &quot;g&quot;: &quot;3_3_8_2_8_&quot;,
+  &quot;ip&quot;: &quot;0&quot;,
+  &quot;mt&quot;: &quot;000000&quot;,
+  &quot;h&quot;: &quot;143.0000&quot;,
+  &quot;i&quot;: &quot;27&quot;,
+  &quot;it&quot;: &quot;12&quot;,
+  &quot;l&quot;: &quot;137.0000&quot;,
+  &quot;n&quot;: &quot;大鵬科CLMX&quot;,
+  &quot;o&quot;: &quot;139.5000&quot;,
+  &quot;p&quot;: &quot;0&quot;,
+  &quot;ex&quot;: &quot;tse&quot;,
+  &quot;s&quot;: &quot;10&quot;,
+  &quot;trade&quot;: {
+   &quot;t&quot;: &quot;13:30:00&quot;,
+   &quot;v&quot;: 10,
+   &quot;z&quot;: &quot;139.0000&quot;,
+   &quot;ft&quot;: 20
+  },
+  &quot;t&quot;: &quot;13:30:00&quot;,
+  &quot;u&quot;: &quot;152.0000&quot;,
+  &quot;v&quot;: &quot;65&quot;,
+  &quot;w&quot;: &quot;125.0000&quot;,
+  &quot;nf&quot;: &quot;大鵬科技股份有限公司&quot;,
+  &quot;y&quot;: &quot;138.5000&quot;,
+  &quot;z&quot;: &quot;139.0000&quot;,
+  &quot;ts&quot;: &quot;0&quot;
+ }
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>summary</td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;polls&quot;: 0,
  &quot;fail&quot;: 0,
  &quot;alerts&quot;: 0,
- &quot;sent&quot;: 1,
+ &quot;sent&quot;: 2,
  &quot;tg_fail&quot;: 0,
  &quot;tg_skipped&quot;: 0,
  &quot;last_error&quot;: null,
