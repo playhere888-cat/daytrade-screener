@@ -1,103 +1,654 @@
 {
  "run": "backfill",
- "run_id": "20261209-153931",
- "started": "2026-12-09T15:39:31.618558+08:00",
- "summary": "✅1 ⚠️5 ❌0",
+ "run_id": "20261209-170810",
+ "started": "2026-12-09T17:08:10.853880+08:00",
+ "summary": "✅37 ⚠️2 ❌0",
  "notes": [
-  "最近 60 個交易日已齊，本次新補 0 天（法人資料不回補，只影響加分）"
+  "最近 20 個交易日已齊，本次新補 0 天",
+  "法人資料回補 19 天（最近 20 個交易日）"
  ],
  "funnel": [],
  "steps": [
   {
-   "name": "backfill_twse_2026-10-26",
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2888,
+   "infos": {
+    "http": "2433684B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261111&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 18945
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-11",
+   "status": "ok",
+   "critical": false,
+   "ms": 4811,
+   "infos": {
+    "http": "144309B application/json;charset=UTF-8",
+    "筆數": 905
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2199,
+   "infos": {
+    "http": "2541451B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261112&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 19765
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-12",
+   "status": "ok",
+   "critical": false,
+   "ms": 1958,
+   "infos": {
+    "http": "145427B application/json;charset=UTF-8",
+    "筆數": 898
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 3044,
+   "infos": {
+    "http": "2446459B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261113&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 19024
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-13",
+   "status": "ok",
+   "critical": false,
+   "ms": 2589,
+   "infos": {
+    "http": "143705B application/json;charset=UTF-8",
+    "筆數": 896
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 1964,
+   "infos": {
+    "http": "2240909B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261116&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 17416
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-16",
+   "status": "ok",
+   "critical": false,
+   "ms": 2498,
+   "infos": {
+    "http": "149654B application/json;charset=UTF-8",
+    "筆數": 908
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2116,
+   "infos": {
+    "http": "2131520B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261117&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 16454
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-17",
+   "status": "ok",
+   "critical": false,
+   "ms": 4687,
+   "infos": {
+    "http": "148320B application/json;charset=UTF-8",
+    "筆數": 902
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2294,
+   "infos": {
+    "http": "2102572B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261118&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 16294
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-18",
+   "status": "ok",
+   "critical": false,
+   "ms": 13796,
+   "infos": {
+    "http": "147608B application/json;charset=UTF-8",
+    "筆數": 899
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2322,
+   "infos": {
+    "http": "1956370B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261119&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 15155
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-19",
+   "status": "ok",
+   "critical": false,
+   "ms": 1940,
+   "infos": {
+    "http": "152694B application/json;charset=UTF-8",
+    "筆數": 925
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2025,
+   "infos": {
+    "http": "1648265B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261120&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 12728
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-20",
+   "status": "ok",
+   "critical": false,
+   "ms": 6927,
+   "infos": {
+    "http": "152625B application/json;charset=UTF-8",
+    "筆數": 927
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2540,
+   "infos": {
+    "http": "1718306B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261123&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 13255
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-23",
+   "status": "ok",
+   "critical": false,
+   "ms": 4281,
+   "infos": {
+    "http": "150888B application/json;charset=UTF-8",
+    "筆數": 922
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 1879,
+   "infos": {
+    "http": "1031872B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261124&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 8116
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-24",
+   "status": "ok",
+   "critical": false,
+   "ms": 1738,
+   "infos": {
+    "http": "144232B application/json;charset=UTF-8",
+    "筆數": 925
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 3277,
+   "infos": {
+    "http": "1716971B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261125&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 13299
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-25",
+   "status": "ok",
+   "critical": false,
+   "ms": 2510,
+   "infos": {
+    "http": "145553B application/json;charset=UTF-8",
+    "筆數": 900
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2029,
+   "infos": {
+    "http": "1665481B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261126&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 12962
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-26",
+   "status": "ok",
+   "critical": false,
+   "ms": 2635,
+   "infos": {
+    "http": "142804B application/json;charset=UTF-8",
+    "筆數": 894
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2442,
+   "infos": {
+    "http": "1571178B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261127&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 12246
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-27",
+   "status": "ok",
+   "critical": false,
+   "ms": 1237,
+   "infos": {
+    "http": "138191B application/json;charset=UTF-8",
+    "筆數": 872
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2788,
+   "infos": {
+    "http": "1927573B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261130&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 15046
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-11-30",
+   "status": "ok",
+   "critical": false,
+   "ms": 909,
+   "infos": {
+    "http": "143388B application/json;charset=UTF-8",
+    "筆數": 906
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 3162,
+   "infos": {
+    "http": "2220042B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261201&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 17346
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-12-01",
+   "status": "ok",
+   "critical": false,
+   "ms": 5163,
+   "infos": {
+    "http": "144974B application/json;charset=UTF-8",
+    "筆數": 900
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 2094,
+   "infos": {
+    "http": "2072016B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261202&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 16174
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-12-02",
+   "status": "ok",
+   "critical": false,
+   "ms": 2101,
+   "infos": {
+    "http": "144784B application/json;charset=UTF-8",
+    "筆數": 894
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 3545,
+   "infos": {
+    "http": "2103484B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261203&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 16356
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst_2026-12-03",
    "status": "warn",
    "critical": false,
-   "ms": 1011,
+   "ms": 16141,
    "infos": {
-    "http": "71B application/json;charset=UTF-8",
-    "結果": "沒有資料（可能休市）"
+    "http": "140236B application/json;charset=UTF-8",
+    "筆數": 878
    },
    "warnings": [
-    "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261026&type=ALLBUT0999&response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)"
+    "第1次失敗 https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=2026/12/03&response=json → HTTP 525 b'{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/\",\"title\":\"Error 525: SSL handshake failed\",\"status\":525,\"detail\":\"The SSL/TLS hand'"
    ],
    "error": null,
    "hints": [
-    "0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版"
+    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
    ]
   },
   {
-   "name": "backfill_twse_2026-10-23",
-   "status": "warn",
+   "name": "twse_inst",
+   "status": "ok",
    "critical": false,
-   "ms": 1678,
+   "ms": 2581,
    "infos": {
-    "http": "71B application/json;charset=UTF-8",
-    "結果": "沒有資料（可能休市）"
+    "http": "2057470B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261204&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 16060
    },
-   "warnings": [
-    "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261023&type=ALLBUT0999&response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版"
-   ]
+   "hints": []
   },
   {
-   "name": "backfill_twse_2026-10-09",
-   "status": "warn",
+   "name": "tpex_inst_2026-12-04",
+   "status": "ok",
    "critical": false,
-   "ms": 2483,
+   "ms": 980,
    "infos": {
-    "http": "71B application/json;charset=UTF-8",
-    "結果": "沒有資料（可能休市）"
+    "http": "142931B application/json;charset=UTF-8",
+    "筆數": 889
    },
-   "warnings": [
-    "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261009&type=ALLBUT0999&response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版"
-   ]
+   "hints": []
   },
   {
-   "name": "backfill_twse_2026-09-28",
-   "status": "warn",
+   "name": "twse_inst",
+   "status": "ok",
    "critical": false,
-   "ms": 1859,
+   "ms": 3012,
    "infos": {
-    "http": "71B application/json;charset=UTF-8",
-    "結果": "沒有資料（可能休市）"
+    "http": "1723738B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261207&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 13373
    },
-   "warnings": [
-    "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260928&type=ALLBUT0999&response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版"
-   ]
+   "hints": []
   },
   {
-   "name": "backfill_twse_2026-09-25",
+   "name": "tpex_inst_2026-12-07",
    "status": "warn",
    "critical": false,
-   "ms": 2168,
+   "ms": 27693,
    "infos": {
-    "http": "71B application/json;charset=UTF-8",
-    "結果": "沒有資料（可能休市）"
+    "http": "141151B application/json;charset=UTF-8",
+    "筆數": 872
    },
    "warnings": [
-    "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20260925&type=ALLBUT0999&response=json → 0 筆 (stat=很抱歉，沒有符合條件的資料!)"
+    "第1次失敗 https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date=2026/12/07&response=json → HTTP 525 b'{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/\",\"title\":\"Error 525: SSL handshake failed\",\"status\":525,\"detail\":\"The SSL/TLS hand'"
    ],
    "error": null,
    "hints": [
-    "0 筆：可能資料尚未公布（法人約 16:00 後）、非交易日，或格式改版"
+    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
    ]
   },
   {
    "name": "web",
    "status": "ok",
    "critical": false,
-   "ms": 1058,
+   "ms": 1884,
    "infos": {
     "K線資料": "442 檔 × 130 天（2026-06-01～2026-12-08），2.1 MB"
    },
