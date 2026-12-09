@@ -90,8 +90,8 @@ EXPLORE_HTML = r'''<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>當沖 K線與條件查詢</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66}}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
 #app{max-width:980px;margin:0 auto;padding:14px 12px 60px}
@@ -103,7 +103,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
 .row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
-.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .chip.btn{font-size:13px;padding:5px 11px}.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -450,7 +450,7 @@ function renderPicks() {
     return h("div", {class: "card", onclick: function () { openDetail(x.symbol, side); }},
       h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
       h("div", {class: "nums"},
-        h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
+        h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
       h("div", {class: "sub"}, x.reason),
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
@@ -773,7 +773,7 @@ function drawChart(cv, S) {
     S.lv.sup.forEach(function (l) { hline(l.price, "#0b7285", "撐", [5, 4]); });
   }
   if (S.show.plan && S.plan) {
-    hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, "#e8590c", "進"); hline(S.plan.stop, "#2b8a3e", "損");
+    hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, css("--en", "#1971c2"), "進"); hline(S.plan.stop, "#2b8a3e", "損");
   }
   // 右側標籤：由上往下排開，避免互相遮住
   labels.sort(function (a, b) { return a.y - b.y; });
@@ -806,7 +806,7 @@ function detailTables() {
   var dist = function (v) { return v == null ? "—" : fp((v / m.close - 1) * 100); };
   var isS = CH.side === "short", rrMin = isS ? MARKET.short.rr_min : pr.rr_min;
   box.appendChild(kv((isS ? "做空" : "做多") + (CH.pick ? "進場條件（今日候選）" : "進場條件（依昨日K線試算，非今日候選）"), [
-    [isS ? "進場價（昨低下方一檔，先賣）" : "進場價（昨高上方一檔）", f2(pl.entry)], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
+    [isS ? "進場價（昨低下方一檔，先賣）" : "進場價（昨高上方一檔）", f2(pl.entry), "en"], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
     ["風報比", f2(pl.rr) + (pl.rr != null && pl.rr >= rrMin ? "　達標" : "　未達 " + rrMin)],
     ["量能倍數", f2(m.volRatio) + " 倍"], ["成交金額", f2(m.turnover) + " 億"], ["前5日平均振幅", f2(m.amp5) + " %"],
     ["外資 / 投信買賣超", (p.f == null ? "—" : fi(p.f)) + " / " + (p.i == null ? "—" : fi(p.i)) + " 張"]]));
