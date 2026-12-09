@@ -550,7 +550,7 @@ function buildOverlay() {
   overlay.appendChild(top);
   var ctr = h("div", {class: "chips"});
   [60, 90, 120].forEach(function (n) {
-    if (n <= p.c.length || n === 60) ctr.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); buildOverlay(); }));
+    if (n <= p.c.length || n === 60) ctr.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
   });
   MA_PERIODS.forEach(function (n) {
     var b = chip("MA" + n, CH.show["ma" + n], function () { CH.show["ma" + n] = !CH.show["ma" + n]; buildOverlay(); });
@@ -559,6 +559,9 @@ function buildOverlay() {
   });
   ctr.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
   ctr.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
+  ctr.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
+  ctr.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
+  ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(120, p.c.length); redrawChart(); }));
   overlay.appendChild(ctr);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
@@ -566,24 +569,68 @@ function buildOverlay() {
   overlay.appendChild(detailTables());
   document.body.appendChild(overlay);
   document.body.style.overflow = "hidden";
-  var onMove = function (e) {
-    var r = cv.getBoundingClientRect(), n = p.c.length, N = CH.N, s0 = n - N;
-    var plotW = r.width - 4 - 54, bw = plotW / N;
-    var i = s0 + Math.floor((e.clientX - r.left - 4) / bw);
-    CH.cross = Math.max(s0, Math.min(n - 1, i));
-    redrawChart();
+  var pts = {}, g0 = null;
+  var idxAt = function (clientX) {
+    var r = cv.getBoundingClientRect(), n = chartEnd(), N = CH.N, bw = (r.width - 4 - 54) / N;
+    return Math.max(n - N, Math.min(n - 1, n - N + Math.floor((clientX - r.left - 4) / bw)));
   };
-  cv.addEventListener("pointerdown", onMove);
-  cv.addEventListener("pointermove", onMove);
+  var count = function () { return Object.keys(pts).length; };
+  var startGesture = function () {
+    var ids = Object.keys(pts), r = cv.getBoundingClientRect();
+    g0 = {N: CH.N, e: chartEnd(), bw: (r.width - 58) / CH.N, moved: false};
+    if (ids.length === 1) g0.x = pts[ids[0]];
+    else g0.d = Math.max(10, Math.abs(pts[ids[0]] - pts[ids[1]]));
+  };
+  cv.addEventListener("pointerdown", function (e) {
+    pts[e.pointerId] = e.clientX;
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    startGesture();
+    if (count() === 1) { CH.cross = idxAt(e.clientX); redrawChart(); }
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!(e.pointerId in pts)) { if (e.pointerType === "mouse") { CH.cross = idxAt(e.clientX); redrawChart(); } return; }
+    pts[e.pointerId] = e.clientX;
+    var ids = Object.keys(pts), len = p.c.length;
+    if (ids.length >= 2 && g0 && g0.d) {
+      var d = Math.max(10, Math.abs(pts[ids[0]] - pts[ids[1]]));
+      CH.N = Math.max(15, Math.min(len, Math.round(g0.N * g0.d / d)));
+      CH.e = Math.max(CH.N, Math.min(len, g0.e));
+      CH.cross = Math.max(CH.e - CH.N, Math.min(CH.e - 1, CH.cross == null ? CH.e - 1 : CH.cross));
+      redrawChart();
+    } else if (g0 && g0.x != null) {
+      var dx = e.clientX - g0.x;
+      if (Math.abs(dx) > 8) g0.moved = true;
+      if (g0.moved) {
+        CH.e = Math.max(CH.N, Math.min(len, g0.e - Math.round(dx / g0.bw)));
+        if (CH.e >= len) CH.e = null;
+      }
+      CH.cross = idxAt(e.clientX);
+      redrawChart();
+    }
+  });
+  var up = function (e) { delete pts[e.pointerId]; if (count()) startGesture(); else g0 = null; };
+  cv.addEventListener("pointerup", up);
+  cv.addEventListener("pointercancel", up);
+  cv.addEventListener("wheel", function (e) { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, {passive: false});
   CH.cross = p.c.length - 1;
   requestAnimationFrame(redrawChart);
+}
+
+function chartEnd() { var len = CH.s.p.c.length; return CH.e == null ? len : Math.min(CH.e, len); }
+
+function zoomBy(f) {
+  var len = CH.s.p.c.length, e = chartEnd();
+  CH.N = Math.max(15, Math.min(len, Math.round(CH.N * f)));
+  CH.e = Math.max(CH.N, Math.min(len, e));
+  if (CH.e >= len) CH.e = null;
+  redrawChart();
 }
 
 function redrawChart() {
   var cv = document.getElementById("chart");
   if (!cv || !CH) return;
   drawChart(cv, CH);
-  var p = CH.s.p, i = CH.cross == null ? p.c.length - 1 : CH.cross;
+  var p = CH.s.p, i = CH.cross == null ? chartEnd() - 1 : Math.max(0, Math.min(CH.cross, p.c.length - 1));
   var ma = MA_PERIODS.map(function (n) { return "MA" + n + " " + f2(p.ma[n][i]); }).join("　");
   document.getElementById("info").textContent = p.dates[i] + "　開" + f2(p.o[i]) + " 高" + f2(p.h[i]) + " 低" + f2(p.l[i]) + " 收" + f2(p.c[i]) + "　量" + fi(p.v[i]) + "張　" + ma;
 }
@@ -600,7 +647,8 @@ function drawChart(cv, S) {
   var g = cv.getContext("2d");
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   var fg = css("--fg", "#222"), mute = css("--mute", "#888"), line = css("--grid", "#8884"), up = css("--up", "#e03131"), down = css("--down", "#2b8a3e");
-  var p = S.s.p, n = p.c.length, N = Math.min(S.N, n), s0 = n - N, i;
+  var p = S.s.p, nAll = p.c.length, N = Math.min(S.N, nAll), n = Math.min(S.e == null ? nAll : S.e, nAll), s0 = Math.max(0, n - N), i;
+  N = n - s0;
   var padL = 4, padR = 54, padT = 8, padB = 18, gap = 6;
   var plotW = W - padL - padR, volH = Math.round((H - padT - padB) * 0.2), priceH = H - padT - padB - volH - gap;
   var lo = Infinity, hi = -Infinity;
@@ -662,11 +710,9 @@ function drawChart(cv, S) {
     var yy = Math.round(y(val)) + 0.5;
     g.save(); g.strokeStyle = color; g.lineWidth = 1.2; g.setLineDash(dash || []);
     g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke(); g.restore();
-    g.fillStyle = color; g.textAlign = "left";
-    var txt = label + " " + val.toFixed(val < 100 ? 2 : 1), tw = g.measureText(txt).width + 4;
-    g.fillRect(W - padR + 1, yy - 7, Math.min(tw, padR - 1), 14);
-    g.fillStyle = "#fff"; g.fillText(txt, W - padR + 3, yy);
+    labels.push({y: yy, color: color, txt: label + " " + val.toFixed(val < 100 ? 2 : 1)});
   };
+  var labels = [];
   if (S.show.lv) {
     S.lv.res.forEach(function (l) { hline(l.price, "#c2255c", "壓", [5, 4]); });
     S.lv.sup.forEach(function (l) { hline(l.price, "#0b7285", "撐", [5, 4]); });
@@ -674,8 +720,21 @@ function drawChart(cv, S) {
   if (S.show.plan && S.plan) {
     hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, "#e8590c", "進"); hline(S.plan.stop, "#2b8a3e", "損");
   }
+  // 右側標籤：由上往下排開，避免互相遮住
+  labels.sort(function (a, b) { return a.y - b.y; });
+  var minGap = 15, ly = -1e9;
+  labels.forEach(function (l) { l.ly = Math.max(l.y, ly + minGap); ly = l.ly; });
+  var over = ly - (padT + priceH);
+  if (over > 0) { for (var q = labels.length - 1, lim = padT + priceH; q >= 0; q--) { if (labels[q].ly > lim) labels[q].ly = lim; lim = labels[q].ly - minGap; } }
+  g.textAlign = "left";
+  labels.forEach(function (l) {
+    var tw = g.measureText(l.txt).width + 4;
+    if (Math.abs(l.ly - l.y) > 1) { g.save(); g.strokeStyle = l.color; g.lineWidth = 1; g.beginPath(); g.moveTo(W - padR - 6, l.y); g.lineTo(W - padR + 1, l.ly); g.stroke(); g.restore(); }
+    g.fillStyle = l.color; g.fillRect(W - padR + 1, l.ly - 7, Math.min(tw, padR - 1), 14);
+    g.fillStyle = "#fff"; g.fillText(l.txt, W - padR + 3, l.ly);
+  });
   // 十字線
-  if (S.cross != null) {
+  if (S.cross != null && S.cross >= s0 && S.cross < n) {
     var cxl = Math.round(x(S.cross)) + 0.5;
     g.save(); g.strokeStyle = mute; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cxl, padT); g.lineTo(cxl, vy0); g.stroke(); g.restore();
   }
