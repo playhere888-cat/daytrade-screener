@@ -1,6 +1,8 @@
 """輸出：候選網頁、picks.json、Telegram 通知。"""
 import html
 import json
+
+from . import review
 import os
 import urllib.parse
 import urllib.request
@@ -27,6 +29,7 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
         json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts},
                   f, ensure_ascii=False, indent=1)
+    review.archive_picks(trade_date, picks, shorts)  # 留存，收盤後拿來對帳
     e = html.escape
     if picks:
         rows = "".join(

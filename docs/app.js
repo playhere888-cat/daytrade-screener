@@ -657,10 +657,73 @@ function ovPicks(box) {
   box.appendChild(c);
 }
 
+
+// ---------- 收盤檢討 ----------
+var RES = {target: ["達標", "up"], stop: ["停損", "down"], close: ["收盤出", ""], both: ["順序未知", ""], void: ["作廢", "mute"], miss: ["沒觸價", "mute"], na: ["無資料", "mute"]};
+function ovReview(box, O) {
+  var list = O.reviews || [];
+  if (!list.length) return;
+  var k = Math.min(state.revIdx || 0, list.length - 1), R = list[k], S = R.stats, C = R.coord;
+  var c = ovCard("收盤檢討", md(R.date) + (R.source !== "screen" ? "・" + R.source : ""));
+  if (list.length > 1) c.appendChild(h("div", {class: "chips"}, list.slice(0, 10).map(function (x, i) {
+    return h("button", {class: "chip btn" + (i === k ? " on" : ""), onclick: function () { state.revIdx = i; render(); }}, md(x.date)); })));
+  c.appendChild(h("p", {class: "big"}, "候選 " + S.n + " 檔：進場 " + S.entered + "、達標 " + S.target + "、停損 " + S.stop + "、作廢 " + S.void + "、沒觸價 " + S.miss + "。"));
+  // 一、大盤座標
+  c.appendChild(h("h4", {}, "一、當天的大盤"));
+  if (C.idx) c.appendChild(h("p", {}, "加權指數收 ", h("b", {class: cls(C.idx.chg)}, fi(C.idx.close)), "，" + (C.idx.chg >= 0 ? "上漲 " : "下跌 "),
+    h("b", {class: cls(C.idx.chg)}, fmt1(Math.abs(C.idx.chg)) + " 點（" + fp(C.idx.pct) + "）"), "，上市成交 " + fi(C.idx.value) + " 億。"));
+  c.appendChild(h("p", {}, "上市櫃上漲 ", h("b", {class: "up"}, C.up), " 家、下跌 ", h("b", {class: "down"}, C.dn), " 家、平盤 " + C.flat + " 家；漲停 ",
+    h("b", {class: "up"}, C.lu), "、跌停 ", h("b", {class: "down"}, C.ld), "。"));
+  var secChips = function (arr) { return h("span", {}, arr.map(function (x) { return h("span", {class: "chip"}, x[0] + " ", h("b", {class: cls(x[1])}, fp(x[1]))); })); };
+  c.appendChild(h("div", {class: "kvs"}, h("span", {class: "meta"}, "領漲"), secChips(C.lead)));
+  c.appendChild(h("div", {class: "kvs"}, h("span", {class: "meta"}, "落後"), secChips(C.lag)));
+  // 二、逐檔對帳
+  c.appendChild(h("h4", {}, "二、候選逐檔對帳"));
+  R.rows.forEach(function (r) {
+    var res = RES[r.res] || ["", ""], chg = r.pc ? (r.c / r.pc - 1) * 100 : null;
+    c.appendChild(h("div", {class: "rv", onclick: BY_CODE[r.code] ? function () { openDetail(r.code); } : null},
+      h("div", {class: "rvh"}, h("b", {}, r.code + " " + r.name), r.side === "short" ? h("span", {class: "badge"}, "做空") : null,
+        h("span", {class: "tag"}, r.sec), h("span", {class: "rres " + res[1]}, res[0])),
+      h("div", {class: "rvg"},
+        h("div", {}, h("span", {class: "meta"}, r.side === "short" ? "空進" : "進場"), h("b", {class: "en"}, f2(r.e))),
+        h("div", {}, h("span", {class: "meta"}, "停損"), h("b", {}, f2(r.s))),
+        h("div", {}, h("span", {class: "meta"}, "目標"), h("b", {}, f2(r.t))),
+        h("div", {}, h("span", {class: "meta"}, "收盤"), h("b", {class: cls(chg)}, f2(r.c) + (chg == null ? "" : "（" + fp(chg) + "）")))),
+      h("div", {class: "small meta"}, "開 " + f2(r.o) + "／高 " + f2(r.h) + "／低 " + f2(r.l) + "／收 " + f2(r.c) + "　" + fi(r.v) + " 張"),
+      h("div", {class: "small"}, r.note + (r.ret != null ? "，" : ""), r.ret != null ? h("b", {class: cls(r.ret)}, fp(r.ret)) : null,
+        r.px != null && r.px !== r.e ? h("span", {class: "meta"}, "（開盤價 " + f2(r.px) + " 進場）") : null)));
+  });
+  // 三、統計
+  c.appendChild(h("h4", {}, "三、統計"));
+  var tile = function (label, val, sub, sc) { return h("div", {class: "tile"}, h("div", {class: "meta"}, label), h("div", {class: "tv " + (sc || "")}, val), h("div", {class: "small meta"}, sub)); };
+  c.appendChild(h("div", {class: "tiles"},
+    tile("條件成立", S.entered + " / " + S.n, R.rows.filter(function (r) { return r.px != null; }).map(function (r) { return r.code; }).join("、") || "—"),
+    tile("達目標", S.target + " 檔", R.rows.filter(function (r) { return r.res === "target"; }).map(function (r) { return r.name; }).join("、") || "—"),
+    tile("命中率", S.hit == null ? "—" : S.hit + "%", "以已進場算；以全部算 " + (S.n ? Math.round(S.target / S.n * 100) : 0) + "%"),
+    tile("平均風報比", S.avgRR == null ? "—" : "1 : " + S.avgRR, "候選設定值平均"),
+    tile("已進場報酬", S.avgRet == null ? "—" : fp(S.avgRet), "達標／停損以設定價計，其餘以收盤計", cls(S.avgRet))));
+  // 四、當天在動的股票
+  if (R.movers) {
+    c.appendChild(h("h4", {}, "四、當天真正在動的股票"));
+    c.appendChild(h("p", {}, "量能 4 倍以上、同時收盤創 20 日新高：", h("b", {}, R.movers.length + " 檔"),
+      R.moversAvg != null ? "（近 " + R.moversDays + " 個交易日平均每天 " + R.moversAvg + " 檔）" : ""));
+    c.appendChild(h("div", {class: "chips"}, R.movers.map(function (m) {
+      return h("button", {class: "chip btn", onclick: BY_CODE[m[0]] ? function () { openDetail(m[0]); } : null},
+        m[0] + " " + m[1] + " ", h("span", {class: "meta"}, m[2] + "倍"), m[3] != null ? h("b", {class: cls(m[3])}, " " + fp(m[3])) : null); })));
+  }
+  if (R.notes.length) {
+    c.appendChild(h("h4", {}, "觀察"));
+    c.appendChild(h("ul", {class: "rnotes"}, R.notes.map(function (n) { return h("li", {}, n); })));
+  }
+  c.appendChild(h("p", {class: "note"}, "規則：做多開盤低於停損＝作廢；最高沒到進場價＝沒觸價；開盤已高於進場價以開盤價計。只有日K，目標和停損同一天都碰到時無法判斷先後。上市櫃家數含上櫃，與只算上市的數字會不同。"));
+  box.appendChild(c);
+}
+
 function renderOverview() {
   var box = h("section", {class: "ovp"}), O = MARKET.ov;
   if (!O) { box.appendChild(h("p", {class: "note"}, "總覽資料還沒產生。")); return box; }
   ovMarket(box, O);
+  ovReview(box, O);
   ovMoney(box, O);
   ovSectors(box, O);
   ovTdcc(box, O);

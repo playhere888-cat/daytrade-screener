@@ -1,0 +1,61 @@
+{
+ "tradeDate": "2026-12-08",
+ "source": "手動匯入（12/08 收盤檢討）",
+ "picks": [
+  {
+   "symbol": "3704",
+   "name": "合勤控",
+   "sector": "通信網路",
+   "entryPrice": 41.7,
+   "stopPrice": 40.4,
+   "targetPrice": 43.5,
+   "riskReward": 1.38
+  },
+  {
+   "symbol": "3029",
+   "name": "零壹",
+   "sector": "資訊服務",
+   "entryPrice": 158.5,
+   "stopPrice": 153.5,
+   "targetPrice": 166,
+   "riskReward": 1.5
+  },
+  {
+   "symbol": "2466",
+   "name": "冠西電",
+   "sector": "光電",
+   "entryPrice": 420,
+   "stopPrice": 407,
+   "targetPrice": 440,
+   "riskReward": 1.54
+  },
+  {
+   "symbol": "3689",
+   "name": "湧德",
+   "sector": "電子零組件",
+   "entryPrice": 97.5,
+   "stopPrice": 94.5,
+   "targetPrice": 102,
+   "riskReward": 1.5
+  },
+  {
+   "symbol": "6416",
+   "name": "瑞祺電通",
+   "sector": "通信網路",
+   "entryPrice": 126.5,
+   "stopPrice": 122,
+   "targetPrice": 133,
+   "riskReward": 1.44
+  },
+  {
+   "symbol": "6829",
+   "name": "千附精密",
+   "sector": "半導體",
+   "entryPrice": 168,
+   "stopPrice": 163,
+   "targetPrice": 175,
+   "riskReward": 1.4
+  }
+ ],
+ "shorts": []
+}
