@@ -266,8 +266,8 @@ def fetch_quotes(run, cfg, market, td):
         return out
     out = fetch_by_date(run, cfg, market, date.fromisoformat(td))
     if out:
-        st0.error, st0.status = None, "warn"       # 備援成功：主來源只算警告
-        st0.info("備援", f"主來源還沒更新，改用指定日期的資料（{len(out)} 檔）")
+        st0.error, st0.status, st0.fallback = None, "warn", True    # 備援成功：主來源只算警告、不推播
+        st0.warn(f"主來源還沒更新，改用指定日期的資料（{len(out)} 檔）")
     return out
 
 

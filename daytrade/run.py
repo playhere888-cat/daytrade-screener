@@ -27,7 +27,8 @@ def finish(run, notify_text=None):
     run.write()
     print(f"\n=== {run.name}: {run.summary()} ===")
     for s in run.problems():
-        print(f" {s.status.upper():5} {s.name}: {(s.error or (s.warnings[0] if s.warnings else '')).splitlines()[0][:160]}")
+        msg = (s.error or (s.warnings[0] if s.warnings else "")).splitlines()
+        print(f" {s.status.upper():5} {s.name}: {(msg[0] if msg else '')[:160]}")
     return 1 if run.failed_critical() else 0
 
 
@@ -71,7 +72,7 @@ def cmd_snapshot(cfg, args):
         if not tpex:
             st.warn("上櫃資料缺失：快照只含上市", "看 tpex_quotes 步驟")
     web.build_web(run, cfg)
-    probs = [s for s in run.problems() if s.name != "save_snapshot" or s.status == "error"]
+    probs = [s for s in run.problems() if (s.name != "save_snapshot" or s.status == "error") and not getattr(s, "fallback", False)]
     return finish(run, f"⚠️ 收盤快照 {td} 有問題：{run.summary()}\n" + "、".join(s.name for s in probs[:6]) if probs else None)
 
 
