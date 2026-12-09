@@ -198,6 +198,24 @@ function metrics(p, crit, pr, sc) {
 }
 
 // 壓力／支撐：近 look 根 K 線的轉折高低點（左右各 k 根都較低／較高），1.2% 內的合併成一個價位
+// 隔日樞紐價位（收盤後用當日高低收計算）：P＝(高+低+收)/3，R1＝2P−低，S1＝2P−高，R2＝P+(高−低)，S2＝P−(高−低)
+function pivots(p) {
+  var n = p.c.length;
+  if (!n) return null;
+  var H = p.h[n - 1], L = p.l[n - 1], C = p.c[n - 1], P = (H + L + C) / 3;
+  return {date: p.dates[n - 1], P: r2(P), R1: r2(2 * P - L), S1: r2(2 * P - H), R2: r2(P + (H - L)), S2: r2(P - (H - L))};
+}
+// 進場價之外最近的一個壓力（做多）／支撐（做空）：樞紐 R1/R2/S1/S2 與近 60 日轉折高低點一起比
+function nearestLevel(pl, pv, lv, short) {
+  if (!pl || !pl.entry) return null;
+  var c = [];
+  if (pv) c = short ? [["S1", pv.S1], ["S2", pv.S2]] : [["R1", pv.R1], ["R2", pv.R2]];
+  (short ? lv.sup : lv.res).forEach(function (l) { c.push([short ? "支撐" : "壓力", l.price]); });
+  c = c.filter(function (x) { return short ? x[1] < pl.entry * 0.995 : x[1] > pl.entry * 1.005; });
+  c.sort(function (a, b) { return short ? b[1] - a[1] : a[1] - b[1]; });
+  return c[0] || null;
+}
+
 function levels(p, look, k, tol) {
   look = look || 60; k = k || 3; tol = tol || 0.012;
   var n = p.c.length, c = p.c[n - 1], hi = [], lo = [], i, j;
@@ -1312,8 +1330,8 @@ function openDetail(code, side) {
   var pickL = PICK_BY_CODE[code], pickS = SHORT_BY_CODE[code];
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
-  CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
-        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true}};
+  CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), pv: pivots(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
+        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false}};
   setSide(side || (pickS && !pickL ? "short" : "long"));
 }
 
@@ -1348,6 +1366,7 @@ function buildOverlay() {
     ctr.appendChild(b);
   });
   ctr.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
+  ctr.appendChild(chip("隔日樞紐", CH.show.pv, function () { CH.show.pv = !CH.show.pv; buildOverlay(); }));
   ctr.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
   ctr.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
   ctr.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
@@ -1509,6 +1528,10 @@ function drawChart(cv, S) {
     S.lv.res.forEach(function (l) { hline(l.price, "#c2255c", "壓", [5, 4]); });
     S.lv.sup.forEach(function (l) { hline(l.price, "#0b7285", "撐", [5, 4]); });
   }
+  if (S.show.pv && S.pv) {
+    hline(S.pv.R2, "#e8590c", "R2", [2, 3]); hline(S.pv.R1, "#e8590c", "R1", [2, 3]); hline(S.pv.P, "#868e96", "P", [2, 3]);
+    hline(S.pv.S1, "#1098ad", "S1", [2, 3]); hline(S.pv.S2, "#1098ad", "S2", [2, 3]);
+  }
   if (S.show.plan && S.plan) {
     hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, css("--en", "#1971c2"), "進"); hline(S.plan.stop, "#2b8a3e", "損");
   }
@@ -1541,9 +1564,17 @@ function detailTables() {
     return h("div", {class: "blk"}, h("h3", {}, title), t);
   };
   var dist = function (v) { return v == null ? "—" : fp((v / m.close - 1) * 100); };
-  var isS = CH.side === "short", rrMin = isS ? MARKET.short.rr_min : pr.rr_min;
-  box.appendChild(kv((isS ? "做空" : "做多") + (CH.pick ? "進場條件（今日候選）" : "進場條件（依昨日K線試算，非今日候選）"), [
-    [isS ? "進場價（昨低下方一檔，先賣）" : "進場價（昨高上方一檔）", f2(pl.entry), "en"], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
+  var isS = CH.side === "short", rrMin = isS ? MARKET.short.rr_min : pr.rr_min, pv = CH.pv;
+  var dd = md(p.dates[p.dates.length - 1]), nl = nearestLevel(pl, pv, lv, isS);
+  var nxt = (MARKET.dates && PICKS && PICKS.tradeDate && PICKS.tradeDate > p.dates[p.dates.length - 1]) ? md(PICKS.tradeDate) : "下一交易日";
+  // 隔日關鍵價位（樞紐）：收盤後就重算
+  if (pv) box.appendChild(kv("隔日關鍵價位（" + dd + " 收盤後計算，" + nxt + " 用）", [
+    ["R2 第二壓力", f2(pv.R2) + "　" + dist(pv.R2), "up"], ["R1 第一壓力", f2(pv.R1) + "　" + dist(pv.R1), "up"],
+    ["P 樞紐（多空分界）", f2(pv.P) + "　" + dist(pv.P)],
+    ["S1 第一支撐", f2(pv.S1) + "　" + dist(pv.S1), "down"], ["S2 第二支撐", f2(pv.S2) + "　" + dist(pv.S2), "down"]]));
+  box.appendChild(kv((isS ? "做空" : "做多") + (CH.pick ? "進場條件（今日候選）" : "進場條件（依 " + dd + " 收盤試算，非候選）"), [
+    [isS ? "進場價（" + dd + " 低點下方一檔，先賣）" : "進場價（" + dd + " 高點上方一檔）", f2(pl.entry), "en"], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
+    [isS ? "參考目標（進場下方最近支撐）" : "參考目標（進場上方最近壓力）", nl ? f2(nl[1]) + "（" + nl[0] + "，距進場 " + fp((nl[1] / pl.entry - 1) * 100) + "）" : "—", isS ? "down" : "up"],
     ["風報比", f2(pl.rr) + (pl.rr != null && pl.rr >= rrMin ? "　達標" : "　未達 " + rrMin)],
     ["量能倍數", f2(m.volRatio) + " 倍"], ["成交金額", f2(m.turnover) + " 億"], ["前5日平均振幅", f2(m.amp5) + " %"],
     ["外資 / 投信買賣超", (p.f == null ? "—" : fi(p.f)) + " / " + (p.i == null ? "—" : fi(p.i)) + " 張"]]));
@@ -1574,7 +1605,7 @@ function detailTables() {
     "% 內才採用），否則進場價 +" + (MARKET.short.stop_pct * 100) + "%；目標＝前波低點，限制在進場價 -" + (MARKET.short.target_min_pct * 100) + "%～-" + (MARKET.short.target_max_pct * 100) + "%。請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券），這裡沒有檢查。"));
   box.appendChild(h("p", {class: "note"}, "進場＝昨高上方一檔；停損＝昨低下方一檔（落在進場價 -" + Math.round((1 - pr.low_stop_band[1]) * 100) + "%～-" + Math.round((1 - pr.low_stop_band[0]) * 100) +
     "% 內才採用），否則進場價 -" + (pr.stop_pct * 100) + "%；目標＝前波高點，限制在進場價 +" + (pr.target_min_pct * 100) + "%～+" + (pr.target_max_pct * 100) +
-    "%。壓力／支撐＝近60日轉折高低點（左右各3根K線）合併 1.2% 內的價位。僅依公開資料與固定規則計算，不是投資建議，未使用今日試撮價。"));
+    "%。壓力／支撐＝近60日轉折高低點（左右各3根K線）合併 1.2% 內的價位。隔日樞紐用最新一日高低收計算（P＝(高+低+收)/3，R1＝2P−低，S1＝2P−高，R2／S2＝P±(高−低)），每天收盤資料進來後自動重算。僅依公開資料與固定規則計算，不是投資建議，未使用今日試撮價。"));
   return box;
 }
 
