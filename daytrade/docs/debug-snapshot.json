@@ -1,0 +1,26 @@
+{
+ "run": "snapshot",
+ "run_id": "20261209-133239",
+ "started": "2026-12-09T13:32:39.649886+08:00",
+ "summary": "✅1 ⚠️0 ❌0",
+ "notes": [
+  "2026-12-08 快照已存在且含法人資料，略過"
+ ],
+ "funnel": [],
+ "steps": [
+  {
+   "name": "trading_date",
+   "status": "ok",
+   "critical": true,
+   "ms": 1214,
+   "infos": {
+    "http": "1040B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
+    "最近交易日": "2026-12-08"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  }
+ ]
+}
