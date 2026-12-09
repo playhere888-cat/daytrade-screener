@@ -1,7 +1,7 @@
 {
  "run": "screen",
- "run_id": "20261209-133941",
- "started": "2026-12-09T13:39:41.711364+08:00",
+ "run_id": "20261209-135145",
+ "started": "2026-12-09T13:51:45.687208+08:00",
  "summary": "✅10 ⚠️1 ❌0",
  "notes": [],
  "funnel": [
@@ -40,6 +40,54 @@
   [
    "通過：風報比",
    2
+  ],
+  [
+   "—— 以下是做空 ——",
+   ""
+  ],
+  [
+   "【空】全市場（普通股）",
+   1946
+  ],
+  [
+   "【空】通過：歷史天數",
+   1875
+  ],
+  [
+   "【空】通過：成交金額",
+   221
+  ],
+  [
+   "【空】通過：量能倍數",
+   6
+  ],
+  [
+   "【空】通過：5日平均振幅%",
+   5
+  ],
+  [
+   "【空】通過：非處置/注意",
+   2
+  ],
+  [
+   "【空】通過：昨日收弱",
+   0
+  ],
+  [
+   "【空】通過：昨日收在低檔",
+   0
+  ],
+  [
+   "【空】通過：昨日未跌停",
+   0
+  ],
+  [
+   "【空】通過：三條價格可計算",
+   0
+  ],
+  [
+   "【空】通過：風報比",
+   0
   ]
  ],
  "steps": [
@@ -47,7 +95,7 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 769,
+   "ms": 1451,
    "infos": {
     "http": "1040B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
@@ -80,7 +128,7 @@
    "name": "twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 2112,
+   "ms": 1730,
    "infos": {
     "http": "13223B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
@@ -104,7 +152,7 @@
    "name": "twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 1677,
+   "ms": 1524,
    "infos": {
     "http": "463B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json",
@@ -119,7 +167,7 @@
    "name": "tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 4587,
+   "ms": 2848,
    "infos": {
     "http": "17003B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
@@ -143,7 +191,7 @@
    "name": "tpex_warning",
    "status": "ok",
    "critical": false,
-   "ms": 1467,
+   "ms": 683,
    "infos": {
     "http": "16581B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
@@ -193,8 +241,9 @@
    "name": "screen",
    "status": "ok",
    "critical": true,
-   "ms": 37,
+   "ms": 111,
    "infos": {
+    "做空候選": [],
     "候選": [
      "3051力特",
      "3689湧德"
@@ -208,7 +257,7 @@
    "name": "web",
    "status": "ok",
    "critical": false,
-   "ms": 920,
+   "ms": 1247,
    "infos": {
     "K線資料": "423 檔 × 130 天（2026-06-01～2026-12-08），1.8 MB"
    },
@@ -220,7 +269,7 @@
    "name": "telegram",
    "status": "ok",
    "critical": false,
-   "ms": 623,
+   "ms": 552,
    "infos": {
     "結果": "已送出"
    },
