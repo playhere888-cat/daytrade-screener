@@ -65,6 +65,24 @@ class TLive(unittest.TestCase):
         out = mon.feed(live.parse_msg(msg("AAA", "101.5", 10 + 1000 + 600)), 615)  # 15 秒 600 張×101.5 ≈ 6 千萬
         self.assertTrue(any("💰" in t for t in out))
 
+    def test_threshold_scales_with_average_value(self):
+        T = {"AAA": {"name": "A", "side": None, "ex": "tse", "avgVal": 2e8},      # 均量 2 億 → 下限 1000 萬
+             "BBB": {"name": "B", "side": None, "ex": "tse", "avgVal": 1e11},     # 均量 1000 億 → 上限 5 億
+             "CCC": {"name": "C", "side": None, "ex": "tse"}}                     # 沒均量 → 固定 5000 萬
+        mon = live.Monitor(T, LC)
+        self.assertEqual(mon.thr("AAA", "big"), 1e7)
+        self.assertEqual(mon.thr("BBB", "big"), 5e8)
+        self.assertEqual(mon.thr("CCC", "big"), 5e7)
+
+    def test_bid_wall_alert_once(self):
+        T = {"AAA": {"name": "A", "side": None, "ex": "tse", "avgVal": 2e8}}
+        mon = live.Monitor(T, LC)
+        m = dict(msg("AAA", "100", 10), b="99.5_99_", g="300_5_", a="100.5_", f="3_")   # 300 張 × 99.5 ≈ 2985 萬 ≥ 2000 萬
+        out = mon.feed(live.parse_msg(m), 1000)
+        self.assertTrue(any("委買大單" in x for x in out))
+        self.assertFalse(any("委買大單" in x for x in mon.feed(live.parse_msg(m), 1015)))   # 同價位 10 分鐘內不重複
+        self.assertEqual(mon.events[-1]["type"], "wall")
+
     def test_run_live_after_close_exits_quietly(self):
         clock = FakeClock(datetime(2026, 12, 9, 14, 21, tzinfo=TZ))
         stats_mis = FakeMis(clock, lambda t: [])

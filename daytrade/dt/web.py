@@ -180,7 +180,7 @@ def build_overview(snaps, sectors, ext, dmap, universe):
             srt = sorted((r for r in rows if r[4][k]), key=lambda r: -r[4][k])
             fmt = lambda r: [r[0], r[1], r[2], r[4][k], round(r[4][k] * r[3] / 1e5, 2) if r[3] else None]
             rank[k] = {"buy": [fmt(r) for r in srt[:10] if r[4][k] > 0], "sell": [fmt(r) for r in srt[::-1][:10] if r[4][k] < 0]}
-    return {"idx": idx, "insti": ins, "margin": raw.get("margin"), "breadth": breadth, "sectors": sectors_out, "instRank": rank,
+    return {"idx": idx, "insti": ins, "margin": raw.get("margin"), "fut": raw.get("fut"), "breadth": breadth, "sectors": sectors_out, "instRank": rank,
             "secDays": len(inst_days), "tdcc": ext.get("asof", {}).get("tdcc"), "tdccPrev": ext.get("asof", {}).get("tdccPrev")}
 
 
@@ -224,6 +224,9 @@ table.irk td{padding:6px;border-top:1px solid var(--line);text-align:right;white
 table.irk tr.clk{cursor:pointer}
 .chip.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}#pickerTop{scroll-margin-top:12px}.rule .rl{flex:1 1 auto;font-size:13px;font-weight:600}.grp .rule{margin:6px 0;background:var(--bg)}
 .ptitle{font-size:1.15rem!important;font-weight:700;margin:2px 0 10px!important}
+.lvc{width:100%;height:auto;display:block;margin:4px 0 10px}.lvc .gl{stroke:var(--line);stroke-width:.6}.lvc .bl{stroke:var(--mute);stroke-width:.8}
+.lvc .ax{fill:var(--mute);font-size:10px}.lvc .pl{fill:none;stroke:#4c6fbf;stroke-width:1.6;stroke-linejoin:round}.lvc .vu{fill:var(--up)}.lvc .vd{fill:var(--down)}
+.chd{margin:12px 0 0}.chd b{font-size:1.05rem;color:var(--accent)}.chv{font-size:1.15rem;font-weight:700;margin:2px 0}
 .search.big{font-size:16px;padding:12px 14px;border-radius:12px}.search-page h2{font-size:1.1rem;margin:4px 0 8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}
 .srow .sr{text-align:right;white-space:nowrap}.small{font-size:12px}.sh{display:flex;justify-content:space-between;align-items:center}
@@ -671,7 +674,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DT;
 // ====================== 以下為畫面（只在瀏覽器執行） ======================
 if (typeof document === "undefined" || !document.getElementById("app")) return;
 
-var MARKET = null, PICKS = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
+var MARKET = null, PICKS = null, LIVE = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
 var state = {tab: "picks", rules: [], sortKey: "turnover", sortDir: -1, text: "", picker: false, open: {}};
 
 function h(tag, attrs) {
@@ -718,10 +721,12 @@ async function init() {
   var app = document.getElementById("app");
   try {
     var res = await Promise.all([fetch("data/market.json", {cache: "no-cache"}),
-                                 fetch("picks.json", {cache: "no-cache"}).catch(function () { return null; })]);
+                                 fetch("picks.json", {cache: "no-cache"}).catch(function () { return null; }),
+                                 fetch("data/live_events.json", {cache: "no-cache"}).catch(function () { return null; })]);
     if (!res[0].ok) throw new Error("data/market.json HTTP " + res[0].status);
     MARKET = await res[0].json();
     PICKS = res[1] && res[1].ok ? await res[1].json() : null;
+    try { LIVE = res[2] && res[2].ok ? await res[2].json() : null; } catch (e) { LIVE = null; }
   } catch (e) {
     app.textContent = "資料載入失敗：" + e.message + "。請到 GitHub Actions 執行 backfill 或 snapshot 產生資料。";
     return;
@@ -788,7 +793,10 @@ function goTab(t) {
   if (t === "search") setTimeout(function () { var el = document.getElementById("q"); if (el) el.focus(); }, 0);
 }
 function bottomNav() {
-  var nd = MARKET.disp ? (MARKET.disp.active || []).length : 0;
+  // 紅點＝還沒看過的「新進處置」檔數；打開處置頁後就算看過，紅點消失，有新的股票進處置才會再亮
+  var seen = lsGet("dt_disp_seen"), act = MARKET.disp ? (MARKET.disp.active || []).map(function (d) { return d.code + "@" + d.start; }) : [];
+  if (state.tab === "disp") { lsSet("dt_disp_seen", act); seen = act; }
+  var nd = act.filter(function (k) { return seen.indexOf(k) < 0; }).length;
   return h("nav", {class: "bnav"}, [["picks", "候選"], ["ov", "總覽"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"]].map(function (x) {
     var on = state.tab === x[0];
     return h("button", {class: on ? "on" : "", "aria-current": on ? "page" : null, onclick: function () { goTab(x[0]); }},
@@ -830,6 +838,50 @@ function codeLink(c, extra) {
   return h("span", {class: "cl", onclick: function () { openDetail(c); }}, h("b", {}, nameOf(c)), " ", h("span", {class: "meta"}, c), extra ? " " : null, extra || null);
 }
 
+function fmt2c(x) { return x == null ? "—" : Number(x).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+// 線圖＋下方量柱（仿看盤軟體）：pts＝[{x 標籤, c 收盤, v 量, up 紅綠}]
+function lineVolChart(pts, opt) {
+  opt = opt || {};
+  var ns = "http://www.w3.org/2000/svg", W = 360, H1 = 150, H2 = 60, GAP = 22, R = 52, L = 6, H = H1 + GAP + H2 + 4;
+  var svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "lvc");
+  var el = function (tag, at, txt) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; svg.appendChild(e); return e; };
+  var cs = pts.map(function (p) { return p.c; }), vs = pts.map(function (p) { return p.v || 0; });
+  var mn = Math.min.apply(null, cs), mx = Math.max.apply(null, cs), pad = (mx - mn) * 0.08 || 1; mn -= pad; mx += pad;
+  var vmx = Math.max.apply(null, vs) || 1, n = pts.length, pw = (W - R - L) / n;
+  var X = function (i) { return L + pw * (i + 0.5); }, Y = function (v) { return 6 + (1 - (v - mn) / (mx - mn)) * (H1 - 12); };
+  // 價格格線與右側刻度
+  var step = niceStep((mx - mn) / 4);
+  for (var t = Math.ceil(mn / step) * step; t <= mx; t += step) {
+    el("line", {x1: L, x2: W - R + 4, y1: Y(t), y2: Y(t), class: "gl"});
+    el("text", {x: W - R + 8, y: Y(t) + 4, class: "ax"}, opt.intY || step >= 1 ? Math.round(t).toLocaleString() : t.toFixed(2));
+  }
+  el("polyline", {points: pts.map(function (p, i) { return X(i).toFixed(1) + "," + Y(p.c).toFixed(1); }).join(" "), class: "pl"});
+  // x 軸標籤
+  var xn = opt.xn || 6, ev = Math.max(1, Math.floor(n / xn));
+  el("line", {x1: L, x2: W - R + 4, y1: H1, y2: H1, class: "bl"});
+  for (var i = 0; i < n; i += ev) {
+    el("line", {x1: X(i), x2: X(i), y1: H1, y2: H1 + 4, class: "bl"});
+    el("text", {x: X(i), y: H1 + 16, class: "ax", "text-anchor": i === 0 ? "start" : "middle"}, pts[i].x);
+  }
+  // 量柱
+  var vb = H1 + GAP, vstep = niceStep(vmx / 3);
+  for (var vt = vstep; vt <= vmx; vt += vstep) {
+    var yy = vb + H2 - vt / vmx * H2;
+    el("line", {x1: L, x2: W - R + 4, y1: yy, y2: yy, class: "gl"});
+    el("text", {x: W - R + 8, y: yy + 4, class: "ax"}, Math.round(vt).toLocaleString());
+  }
+  pts.forEach(function (p, i) {
+    var bh = (p.v || 0) / vmx * H2;
+    el("rect", {x: X(i) - Math.max(0.6, pw * 0.35), y: vb + H2 - bh, width: Math.max(1.2, pw * 0.7), height: bh, class: p.up ? "vu" : "vd"});
+  });
+  el("line", {x1: L, x2: W - R + 4, y1: vb + H2, y2: vb + H2, class: "bl"});
+  return svg;
+}
+function niceStep(x) {
+  var p = Math.pow(10, Math.floor(Math.log10(x || 1))), f = x / p;
+  return (f < 1.5 ? 1 : f < 3.5 ? 2.5 : f < 7.5 ? 5 : 10) * p;
+}
 function ovMarket(box, O) {
   var ix = O.idx.TWSE || [];
   if (ix.length < 2) { box.appendChild(h("p", {class: "note"}, "大盤資料還沒抓到（執行 extra 後會出現）。")); return; }
@@ -848,14 +900,23 @@ function ovMarket(box, O) {
     grid.appendChild(tile("上櫃成交值", fi(TL[3]) + " 億", "平常的 " + (TL[3] / tavg).toFixed(1) + " 倍"));
   }
   c.appendChild(grid);
-  var b = O.breadth || [];
-  if (b.length > 5) {
-    var bl = b[b.length - 1], bh = b[0], bL = b[0];
-    b.forEach(function (r) { if (r[1] > bh[1]) bh = r; if (r[1] < bL[1]) bL = r; });
-    c.appendChild(h("h4", {}, "站上月線的股票比例（近三個月）"));
-    c.appendChild(h("p", {}, md(bl[0]) + " 是 ", hl(fmt1(bl[1]) + "%"), "，期間最高 " + md(bh[0]) + " 的 " + fmt1(bh[1]) + "%、最低 " + md(bL[0]) + " 的 " + fmt1(bL[1]) + "%。"));
-    c.appendChild(spark(b.map(function (r) { return r[1]; }), 320, 70));
-    c.appendChild(h("div", {class: "sx meta"}, h("span", {}, md(b[0][0]) + " " + fmt1(b[0][1]) + "%"), h("span", {}, md(bl[0]) + " " + fmt1(bl[1]) + "%")));
+  // 加權指數近三個月走勢＋成交值（紅＝上漲日、綠＝下跌日）
+  var last = ix.slice(-60);
+  c.appendChild(h("div", {class: "chd"}, h("b", {}, "加權指數"), h("span", {class: "meta"}, " " + d.replace(/-/g, "/")),
+    h("div", {class: "chv " + cls(chg)}, fmt2c(close) + " " + (chg >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(chgPt)) + "（" + fp(chg) + "）")));
+  c.appendChild(lineVolChart(last.map(function (r) { return {x: md(r[0]), c: r[1], v: r[3], up: r[2] >= 0}; }), {xn: 7}));
+  // 台指期：最新的一盤（夜盤或日盤）1 分 K
+  var F = O.fut || {}, fs = ["night", "day"].filter(function (k) { return F[k] && F[k].ticks && F[k].ticks.length; });
+  fs.sort(function (a, b) { return (F[b].date + (b === "night" ? "1" : "0")).localeCompare(F[a].date + (a === "night" ? "1" : "0")); });
+  if (fs.length) {
+    var f = F[fs[0]], prevC = f.ref;
+    var ds = f.date.slice(0, 4) + "/" + f.date.slice(4, 6) + "/" + f.date.slice(6, 8), tm = (f.time || "").replace(/^(\d\d)(\d\d)(\d\d)$/, "$1:$2:$3");
+    c.appendChild(h("div", {class: "chd"}, h("b", {}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")), h("span", {class: "meta"}, " " + ds + " " + tm),
+      h("div", {class: "chv " + cls(f.diff)}, fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）")));
+    c.appendChild(lineVolChart(f.ticks.map(function (t) {
+      var up = t[1] >= prevC; prevC = t[1];
+      return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true}));
+    c.appendChild(h("p", {class: "note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。網站在 18:30、21:40、08:20 更新，不是即時報價。"));
   }
   box.appendChild(c);
 }
@@ -936,10 +997,42 @@ function ovPicks(box) {
   box.appendChild(c);
 }
 
+// 盤中監控記下的大額成交／委買賣大單（只有監控名單：今日候選＋自訂）
+function ovLive(box) {
+  if (!LIVE || !LIVE.events || !LIVE.events.length) return;
+  var c = ovCard("盤中大單", md(LIVE.date) + "・監控名單");
+  var by = {};
+  LIVE.events.forEach(function (e) {
+    var g = by[e.code] = by[e.code] || {code: e.code, name: e.name, n: 0, buy: 0, sell: 0, val: 0, walls: [], last: e};
+    if (e.type === "big") { g.n++; g.val += e.val; g.buy += e.buy || 0; g.sell += e.sell || 0; }
+    else g.walls.push(e);
+    g.last = e;
+  });
+  var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.val - a.val; });
+  rows.forEach(function (g) {
+    var lean = g.buy > g.sell * 1.3 ? ["偏買", "up"] : g.sell > g.buy * 1.3 ? ["偏賣", "down"] : ["均衡", ""];
+    var wb = g.walls.filter(function (w) { return w.side === "bid"; }).length, wa = g.walls.length - wb;
+    c.appendChild(h("div", {class: "lr", onclick: BY_CODE[g.code] ? function () { openDetail(g.code); } : null},
+      h("span", {class: "cl"}, h("b", {}, g.name || g.code), " ", h("span", {class: "meta"}, g.code)),
+      h("span", {class: "small"}, g.n ? "大額成交 " + g.n + " 次・" + fmt1(g.val / 1e8) + " 億 " : "", g.n ? h("b", {class: lean[1]}, lean[0]) : null,
+        g.walls.length ? h("span", {class: "meta"}, "　大掛單 買" + wb + "／賣" + wa) : null)));
+  });
+  c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + LIVE.events.length + "）")),
+    h("div", {}, LIVE.events.slice().reverse().map(function (e) {
+      return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
+        e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: e.lean === "偏買" ? "up" : e.lean === "偏賣" ? "down" : ""}, e.lean))
+          : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
+        h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
+    }))));
+  c.appendChild(h("p", {class: "note"}, "門檻依各檔近5日均成交值調整（大額成交：60 秒內約均值 5%；大掛單：單一價位約均值 3%）。偏買／偏賣是用成交價漲跌粗估，看不到是誰下單。盤中每 30 分鐘、收盤後更新。"));
+  box.appendChild(c);
+}
+
 function renderOverview() {
   var box = h("section", {class: "ovp"}), O = MARKET.ov;
   if (!O) { box.appendChild(h("p", {class: "note"}, "總覽資料還沒產生。")); return box; }
   ovMarket(box, O);
+  ovLive(box);
   ovMoney(box, O);
   ovSectors(box, O);
   ovTdcc(box, O);
