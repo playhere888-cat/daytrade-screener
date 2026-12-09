@@ -7,44 +7,196 @@
  "picks": [
   {
    "market": "TWSE",
-   "symbol": "3051",
-   "name": "力特",
+   "symbol": "7689",
+   "name": "大鵬科CLMX",
    "tradeDate": "2026-12-09",
-   "entryPrice": 22.45,
-   "stopPrice": 22.0,
-   "targetPrice": 23.1,
-   "riskReward": 1.44,
-   "volumeRatio": 6.26,
-   "changePct": 9.8,
-   "turnoverYi": 3.04,
-   "amp5": 5.24,
-   "sector": "光電",
+   "entryPrice": 139.0,
+   "stopPrice": 136.0,
+   "targetPrice": 143.0,
+   "riskReward": 1.33,
+   "volumeRatio": 17.12,
+   "changePct": 9.92,
+   "turnoverYi": 2.26,
+   "amp5": 5.32,
+   "sector": "通信網路",
    "tags": [
+    "族群帶頭",
+    "外資買超",
     "爆量"
    ],
-   "reason": "量6.3倍、成交3.0億、5日振幅5.2%",
+   "reason": "量17.1倍、成交2.3億、5日振幅5.3%、通信網路同族群2檔發動、外資買超",
    "rank": 1
   },
   {
-   "market": "TPEX",
-   "symbol": "3689",
-   "name": "湧德",
+   "market": "TWSE",
+   "symbol": "6166",
+   "name": "凌華",
    "tradeDate": "2026-12-09",
-   "entryPrice": 102.5,
-   "stopPrice": 100.0,
-   "targetPrice": 105.5,
+   "entryPrice": 103.0,
+   "stopPrice": 100.5,
+   "targetPrice": 106.0,
    "riskReward": 1.2,
-   "volumeRatio": 5.53,
-   "changePct": -0.1,
-   "turnoverYi": 4.32,
-   "amp5": 5.08,
-   "sector": "電子零組件",
+   "volumeRatio": 2.23,
+   "changePct": 9.51,
+   "turnoverYi": 2.53,
+   "amp5": 7.46,
+   "sector": "電腦及週邊",
    "tags": [
-    "爆量"
+    "族群帶頭",
+    "外資買超"
    ],
-   "reason": "量5.5倍、成交4.3億、5日振幅5.1%",
+   "reason": "量2.2倍、成交2.5億、5日振幅7.5%、電腦及週邊同族群4檔發動、外資買超",
    "rank": 2
+  },
+  {
+   "market": "TWSE",
+   "symbol": "8422",
+   "name": "可寧衛*",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 23.45,
+   "stopPrice": 22.95,
+   "targetPrice": 24.15,
+   "riskReward": 1.4,
+   "volumeRatio": 4.19,
+   "changePct": 8.92,
+   "turnoverYi": 2.54,
+   "amp5": 3.02,
+   "sector": "綠能環保",
+   "tags": [
+    "族群帶頭",
+    "外資買超"
+   ],
+   "reason": "量4.2倍、成交2.5億、5日振幅3.0%、綠能環保同族群2檔發動、外資買超",
+   "rank": 3
+  },
+  {
+   "market": "TWSE",
+   "symbol": "3022",
+   "name": "威強電",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 80.7,
+   "stopPrice": 79.0,
+   "targetPrice": 83.1,
+   "riskReward": 1.41,
+   "volumeRatio": 2.59,
+   "changePct": 9.96,
+   "turnoverYi": 3.01,
+   "amp5": 5.0,
+   "sector": "電腦及週邊",
+   "tags": [
+    "族群帶頭",
+    "外資買超"
+   ],
+   "reason": "量2.6倍、成交3.0億、5日振幅5.0%、電腦及週邊同族群4檔發動、外資買超",
+   "rank": 4
+  },
+  {
+   "market": "TWSE",
+   "symbol": "6691",
+   "name": "洋基工程",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 589.0,
+   "stopPrice": 577.0,
+   "targetPrice": 606.0,
+   "riskReward": 1.42,
+   "volumeRatio": 2.63,
+   "changePct": 9.91,
+   "turnoverYi": 5.72,
+   "amp5": 4.65,
+   "sector": "其他電子",
+   "tags": [
+    "族群帶頭",
+    "外資買超",
+    "投信買超"
+   ],
+   "reason": "量2.6倍、成交5.7億、5日振幅4.7%、其他電子同族群2檔發動、外資買超、投信買超",
+   "rank": 5
+  },
+  {
+   "market": "TWSE",
+   "symbol": "8016",
+   "name": "矽創",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 258.0,
+   "stopPrice": 252.5,
+   "targetPrice": 265.5,
+   "riskReward": 1.36,
+   "volumeRatio": 2.49,
+   "changePct": 9.81,
+   "turnoverYi": 2.47,
+   "amp5": 4.05,
+   "sector": "半導體",
+   "tags": [
+    "族群帶頭",
+    "外資買超"
+   ],
+   "reason": "量2.5倍、成交2.5億、5日振幅4.0%、半導體同族群4檔發動、外資買超",
+   "rank": 6
+  },
+  {
+   "market": "TWSE",
+   "symbol": "4961",
+   "name": "天鈺",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 184.5,
+   "stopPrice": 180.5,
+   "targetPrice": 190.0,
+   "riskReward": 1.38,
+   "volumeRatio": 2.13,
+   "changePct": 4.0,
+   "turnoverYi": 2.23,
+   "amp5": 3.97,
+   "sector": "半導體",
+   "tags": [
+    "族群帶頭",
+    "外資買超",
+    "投信買超"
+   ],
+   "reason": "量2.1倍、成交2.2億、5日振幅4.0%、半導體同族群4檔發動、外資買超、投信買超",
+   "rank": 7
+  },
+  {
+   "market": "TWSE",
+   "symbol": "6944",
+   "name": "兆聯實業",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 582.0,
+   "stopPrice": 570.0,
+   "targetPrice": 611.0,
+   "riskReward": 2.42,
+   "volumeRatio": 2.04,
+   "changePct": 3.99,
+   "turnoverYi": 5.0,
+   "amp5": 5.96,
+   "sector": "綠能環保",
+   "tags": [
+    "族群帶頭"
+   ],
+   "reason": "量2.0倍、成交5.0億、5日振幅6.0%、綠能環保同族群2檔發動",
+   "rank": 8
   }
  ],
- "shorts": []
+ "shorts": [
+  {
+   "side": "short",
+   "market": "TWSE",
+   "symbol": "3617",
+   "name": "碩天",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 212.5,
+   "stopPrice": 217.0,
+   "targetPrice": 206.5,
+   "riskReward": 1.33,
+   "volumeRatio": 2.99,
+   "changePct": -7.79,
+   "turnoverYi": 2.48,
+   "amp5": 5.0,
+   "sector": "其他電子",
+   "tags": [
+    "外資賣超"
+   ],
+   "reason": "收跌7.8%、量3.0倍、成交2.5億、外資賣超",
+   "rank": 1
+  }
+ ]
 }
