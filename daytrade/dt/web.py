@@ -3,6 +3,7 @@
 產生 docs/explore.html、docs/app.js、docs/data/market.json。
 所有指標（均線、壓力支撐、條件篩選、進場條件試算）在瀏覽器計算，這裡只負責整理資料。
 """
+import hashlib
 import json
 import os
 from datetime import datetime
@@ -99,7 +100,9 @@ def build_web(run, cfg, out_dir="docs"):
         with open(os.path.join(out_dir, "data", "market.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(out_dir, "explore.html"), "w", encoding="utf-8") as f:
-            f.write(EXPLORE_HTML)
+            # app.js 加上內容雜湊當版本號：程式一改網址就變，手機／Telegram 內建瀏覽器不會一直用舊的快取
+            ver = hashlib.sha1(APP_JS.encode("utf-8")).hexdigest()[:10]
+            f.write(EXPLORE_HTML.replace('src="app.js"', f'src="app.js?v={ver}"'))
         with open(os.path.join(out_dir, "app.js"), "w", encoding="utf-8") as f:
             f.write(APP_JS)
         idx = os.path.join(out_dir, "index.html")
