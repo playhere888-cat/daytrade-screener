@@ -125,7 +125,7 @@ def build_overview(snaps, sectors, ext, dmap, universe):
     raw = overview.load()
     idx = {mk: [[d] + v for d, v in sorted((raw.get("idx") or {}).get(mk, {}).items())] for mk in ("TWSE", "TPEX")}
     ins = {mk: [dict(v, dt=d) for d, v in sorted((raw.get("insti") or {}).get(mk, {}).items())][-5:] for mk in ("TWSE", "TPEX")}
-    stock = lambda c: len(c) == 4 and c.isdigit()  # 只算普通股（排除 ETF、權證）
+    stock = lambda c: len(c) == 4 and c.isdigit() and not c.startswith("00")  # 只算普通股（排除 ETF、權證）
     # 市場寬度：每天站在月線（20MA）上的股票比例
     closes = {}
     for i, s in enumerate(snaps):
