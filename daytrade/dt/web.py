@@ -230,6 +230,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .pbl{color:var(--mute)}.pbt{height:7px;background:var(--line);border-radius:4px;overflow:hidden}.pbt i{display:block;height:100%;border-radius:4px}
 .pbt i.up{background:var(--up)}.pbt i.down{background:var(--down)}.pbt i.mgu{background:#e8a33d}.pbt i.mgd{background:var(--accent)}.pbv{text-align:right;font-weight:600}
 .go{display:flex;justify-content:space-between;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.src{font-size:11px;color:var(--mute);line-height:1.5;margin:4px 0 0}.src a{color:var(--mute)}
 .search.big{font-size:16px;padding:12px 14px;border-radius:12px}.search-page h2{font-size:1.1rem;margin:4px 0 8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}
 .srow .sr{text-align:right;white-space:nowrap}.small{font-size:12px}.sh{display:flex;justify-content:space-between;align-items:center}
@@ -762,6 +763,19 @@ function render() {
   app.appendChild(view());
   app.appendChild(bottomNav());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
+  app.appendChild(sourceLine());
+}
+// 頁面最下方的資料來源
+function sourceLine() {
+  var A = MARKET.asof || {}, parts = [["行情", MARKET.dataDate], ["法人", A.inst], ["融資", A.margin], ["本益比", A.val],
+    ["營收", A.revenue], ["EPS", A.eps], ["千張大戶", A.tdcc], ["處置／注意", MARKET.dispDate]];
+  var ov = MARKET.ov && MARKET.ov.idx && MARKET.ov.idx.TWSE;
+  if (ov && ov.length) parts.splice(1, 0, ["大盤", ov[ov.length - 1][0]]);
+  var link = function (t, u) { return h("a", {href: u, target: "_blank", rel: "noopener"}, t); };
+  return h("p", {class: "src"}, "資料來源：", link("臺灣證券交易所", "https://www.twse.com.tw/"), "、",
+    link("證券櫃檯買賣中心", "https://www.tpex.org.tw/"), "、", link("臺灣集中保管結算所", "https://www.tdcc.com.tw/"),
+    "（公開資料）。資料日：" + parts.filter(function (x) { return x[1]; }).map(function (x) {
+      return x[0] + " " + (x[1].length === 10 ? md(x[1]) : x[1]); }).join("、") + "。");
 }
 
 // ---------- 下方導覽列 ----------
@@ -1018,7 +1032,7 @@ function renderOverview() {
   ovTdcc(box, O);
   ovMargin(box, O);
   ovPicks(box);
-  box.appendChild(h("p", {class: "note"}, "為規則式整理，非投資建議。資料：證交所、櫃買中心、集保。"));
+  box.appendChild(h("p", {class: "note"}, "為規則式整理，非投資建議。"));
   return box;
 }
 

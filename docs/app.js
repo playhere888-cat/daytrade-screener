@@ -477,6 +477,19 @@ function render() {
   app.appendChild(view());
   app.appendChild(bottomNav());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
+  app.appendChild(sourceLine());
+}
+// 頁面最下方的資料來源
+function sourceLine() {
+  var A = MARKET.asof || {}, parts = [["行情", MARKET.dataDate], ["法人", A.inst], ["融資", A.margin], ["本益比", A.val],
+    ["營收", A.revenue], ["EPS", A.eps], ["千張大戶", A.tdcc], ["處置／注意", MARKET.dispDate]];
+  var ov = MARKET.ov && MARKET.ov.idx && MARKET.ov.idx.TWSE;
+  if (ov && ov.length) parts.splice(1, 0, ["大盤", ov[ov.length - 1][0]]);
+  var link = function (t, u) { return h("a", {href: u, target: "_blank", rel: "noopener"}, t); };
+  return h("p", {class: "src"}, "資料來源：", link("臺灣證券交易所", "https://www.twse.com.tw/"), "、",
+    link("證券櫃檯買賣中心", "https://www.tpex.org.tw/"), "、", link("臺灣集中保管結算所", "https://www.tdcc.com.tw/"),
+    "（公開資料）。資料日：" + parts.filter(function (x) { return x[1]; }).map(function (x) {
+      return x[0] + " " + (x[1].length === 10 ? md(x[1]) : x[1]); }).join("、") + "。");
 }
 
 // ---------- 下方導覽列 ----------
@@ -733,7 +746,7 @@ function renderOverview() {
   ovTdcc(box, O);
   ovMargin(box, O);
   ovPicks(box);
-  box.appendChild(h("p", {class: "note"}, "為規則式整理，非投資建議。資料：證交所、櫃買中心、集保。"));
+  box.appendChild(h("p", {class: "note"}, "為規則式整理，非投資建議。"));
   return box;
 }
 
