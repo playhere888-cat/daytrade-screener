@@ -1,0 +1,542 @@
+{
+ "run": "backfill",
+ "run_id": "20261209-114909",
+ "started": "2026-12-09T11:49:09.202320+08:00",
+ "summary": "✅20 ⚠️0 ❌0",
+ "notes": [
+  "2026-11-11 已回補：上市1088 上櫃872",
+  "2026-11-12 已回補：上市1088 上櫃869",
+  "2026-11-13 已回補：上市1089 上櫃876",
+  "2026-11-16 已回補：上市1088 上櫃878",
+  "2026-11-17 已回補：上市1089 上櫃867",
+  "2026-11-18 已回補：上市1090 上櫃871",
+  "2026-11-19 已回補：上市1090 上櫃876",
+  "2026-11-20 已回補：上市1090 上櫃883",
+  "2026-11-23 已回補：上市1091 上櫃873",
+  "2026-11-24 已回補：上市1091 上櫃889",
+  "共回補 10 天（法人資料不回補，只影響加分）"
+ ],
+ "funnel": [],
+ "steps": [
+  {
+   "name": "backfill_twse_2026-11-11",
+   "status": "ok",
+   "critical": false,
+   "ms": 1918,
+   "infos": {
+    "http": "247875B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261111&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1088 檔（略過 302）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-11",
+   "status": "ok",
+   "critical": false,
+   "ms": 1614,
+   "infos": {
+    "http": "147001B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/11&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "872 檔（略過 148）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-12",
+   "status": "ok",
+   "critical": false,
+   "ms": 1681,
+   "infos": {
+    "http": "249578B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261112&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1088 檔（略過 301）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-12",
+   "status": "ok",
+   "critical": false,
+   "ms": 2022,
+   "infos": {
+    "http": "147243B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/12&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "869 檔（略過 151）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-13",
+   "status": "ok",
+   "critical": false,
+   "ms": 1825,
+   "infos": {
+    "http": "247681B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261113&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1089 檔（略過 300）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-13",
+   "status": "ok",
+   "critical": false,
+   "ms": 1535,
+   "infos": {
+    "http": "147263B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/13&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "876 檔（略過 144）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-16",
+   "status": "ok",
+   "critical": false,
+   "ms": 2427,
+   "infos": {
+    "http": "251372B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261116&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1088 檔（略過 302）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-16",
+   "status": "ok",
+   "critical": false,
+   "ms": 1839,
+   "infos": {
+    "http": "147636B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/16&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "878 檔（略過 144）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-17",
+   "status": "ok",
+   "critical": false,
+   "ms": 2612,
+   "infos": {
+    "http": "250226B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261117&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1089 檔（略過 302）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-17",
+   "status": "ok",
+   "critical": false,
+   "ms": 2953,
+   "infos": {
+    "http": "147032B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/17&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "867 檔（略過 155）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-18",
+   "status": "ok",
+   "critical": false,
+   "ms": 1407,
+   "infos": {
+    "http": "248640B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261118&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1090 檔（略過 301）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-18",
+   "status": "ok",
+   "critical": false,
+   "ms": 1019,
+   "infos": {
+    "http": "146915B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/18&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "871 檔（略過 150）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-19",
+   "status": "ok",
+   "critical": false,
+   "ms": 2907,
+   "infos": {
+    "http": "252082B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261119&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1090 檔（略過 303）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-19",
+   "status": "ok",
+   "critical": false,
+   "ms": 1159,
+   "infos": {
+    "http": "147300B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/19&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "876 檔（略過 144）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-20",
+   "status": "ok",
+   "critical": false,
+   "ms": 2801,
+   "infos": {
+    "http": "252883B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261120&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1090 檔（略過 303）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-20",
+   "status": "ok",
+   "critical": false,
+   "ms": 4468,
+   "infos": {
+    "http": "147315B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/20&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "883 檔（略過 137）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-23",
+   "status": "ok",
+   "critical": false,
+   "ms": 2911,
+   "infos": {
+    "http": "249022B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261123&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1091 檔（略過 303）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-23",
+   "status": "ok",
+   "critical": false,
+   "ms": 4599,
+   "infos": {
+    "http": "146673B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/23&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "873 檔（略過 147）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_twse_2026-11-24",
+   "status": "ok",
+   "critical": false,
+   "ms": 1085,
+   "infos": {
+    "http": "247770B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261124&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1091 檔（略過 303）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "backfill_tpex_2026-11-24",
+   "status": "ok",
+   "critical": false,
+   "ms": 2286,
+   "infos": {
+    "http": "146412B application/json;charset=UTF-8",
+    "url": "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date=2026/11/24&type=EW&response=json",
+    "欄位對應": {
+     "code": "代號",
+     "name": "名稱",
+     "open": "開盤",
+     "high": "最高",
+     "low": "最低",
+     "close": "收盤",
+     "change": "漲跌",
+     "volume": "成交股數",
+     "value": "成交金額(元)",
+     "date": null
+    },
+    "筆數": "889 檔（略過 131）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  }
+ ]
+}
