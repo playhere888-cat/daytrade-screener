@@ -672,7 +672,6 @@ function renderOverview() {
 // ---------- 法人買賣超 ----------
 function renderInst() {
   var box = h("section", {class: "instp"}), R = MARKET.ov && MARKET.ov.instRank;
-  box.appendChild(h("h2", {}, "三大法人買賣超"));
   if (!R) { box.appendChild(h("p", {class: "note"}, "個股法人資料還沒抓到（執行 extra 後會出現）。")); return box; }
   var who = state.instWho || "f", names = {f: "外資", i: "投信", d: "自營商", t: "三大合計"};
   box.appendChild(h("div", {class: "seg2"}, ["f", "i", "d", "t"].map(function (k) {
@@ -758,7 +757,6 @@ function renderSearch() {
     placeholder: "代碼或公司名稱（如 2330 或 台積電）", value: state.q || "",
     oninput: function (e) { state.q = e.target.value; draw(); },
     onkeydown: function (e) { if (e.key === "Enter") { var hits = searchHits(state.q || ""); if (hits.length) openDetail(hits[0].p.code); } }});
-  box.appendChild(h("h2", {}, "查詢個股"));
   box.appendChild(input);
   box.appendChild(results);
   draw();
@@ -769,7 +767,7 @@ function renderSearch() {
 function renderPicks() {
   var box = h("section", {});
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
-  box.appendChild(h("p", {class: "note"}, "交易日 " + PICKS.tradeDate + "　" + (PICKS.reason || "")));
+  if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });
   if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
   var view = "compact";
