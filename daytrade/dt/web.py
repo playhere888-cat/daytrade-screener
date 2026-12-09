@@ -9,7 +9,7 @@ from datetime import datetime
 
 from . import store
 from .debug import TZ, die
-from .screen import short_cfg
+from .screen import LONG_DEFAULT, short_cfg
 
 
 def _load(path, default):
@@ -60,7 +60,7 @@ def build_web(run, cfg, out_dir="docs"):
         doc = {"updated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), "dataDate": latest["date"], "dates": ds,
                "universe_min_turnover": umin,
                "criteria": {k: c[k] for k in ("avg_days", "vol_ratio_min", "turnover_min", "amp5_min", "limit_down_pct", "max_picks")},
-               "price": cfg["price"], "short": short_cfg(cfg), "stocks": stocks}
+               "price": cfg["price"], "short": short_cfg(cfg), "long": {**LONG_DEFAULT, **cfg.get("long", {})}, "stocks": stocks}
         os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
         with open(os.path.join(out_dir, "data", "market.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
@@ -326,13 +326,14 @@ function matchRule(m, r) {
 }
 function matchAll(m, rules) { return rules.every(function (r) { return matchRule(m, r); }); }
 
-function presets(crit, sc) {
+function presets(crit, sc, lc) {
   sc = sc || {chg_max: -2, close_pos_max: 0.33};
+  lc = lc || {chg_min: 2, close_pos_min: 0.67};
   return [
     {name: "今日候選規則", rules: [
       {k: "turnover", op: ">=", val: crit.turnover_min_yi}, {k: "volRatio", op: ">=", val: crit.vol_ratio_min},
       {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "limitDown", val: false},
-      {k: "planOk", val: true}]},
+      {k: "chg", op: ">=", val: lc.chg_min}, {k: "closePos", op: ">=", val: lc.close_pos_min}, {k: "planOk", val: true}]},
     {name: "做空候選規則", rules: [
       {k: "turnover", op: ">=", val: crit.turnover_min_yi}, {k: "volRatio", op: ">=", val: crit.vol_ratio_min},
       {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "chg", op: "<=", val: sc.chg_max},
@@ -420,7 +421,7 @@ async function init() {
   if (PICKS && PICKS.picks) PICKS.picks.forEach(function (x) { PICK_BY_CODE[x.symbol] = x; });
   if (PICKS && PICKS.shorts) PICKS.shorts.forEach(function (x) { SHORT_BY_CODE[x.symbol] = x; });
   try { var saved = JSON.parse(localStorage.getItem("dt_rules") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
-  if (!state.rules.length) state.rules = presets(crit, MARKET.short)[4].rules.map(function (r) { return Object.assign({}, r); });
+  if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[4].rules.map(function (r) { return Object.assign({}, r); });
   render();
   window.addEventListener("resize", function () { if (overlay) redrawChart(); });
 }
@@ -514,7 +515,7 @@ function renderQuery() {
   box.appendChild(h("input", {class: "search", placeholder: "搜尋代號或名稱（和下面條件一起生效）", value: state.text,
     oninput: function (e) { state.text = e.target.value.trim(); runQuery(); }}));
   var pr = h("div", {class: "chips"});
-  presets(crit, MARKET.short).forEach(function (ps) {
+  presets(crit, MARKET.short, MARKET.long).forEach(function (ps) {
     pr.appendChild(h("button", {class: "chip btn", onclick: function () {
       state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); saveRules(); render(); }}, ps.name));
   });
