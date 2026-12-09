@@ -137,6 +137,60 @@ class TLive(unittest.TestCase):
         out = mon.feed(self._q(108, 20, 108, 100), 15)
         self.assertTrue(any("進場價到了" in x and "接近漲停" in x for x in out), out)
 
+    # ---- 做空訊號 ----
+    def _sq(self, z, v, h=None, l=None, o=100.0, y=100.0, b="", g="", a="", f=""):
+        return live.parse_msg({"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": str(y), "o": str(o), "h": str(h or max(z, o)),
+                               "l": str(l or min(z, o)), "b": b, "g": g, "a": a, "f": f})
+
+    def _smon(self):
+        return live.Monitor({"AAA": {"name": "A", "side": "short", "entry": 95.0, "stop": 99.0, "target": 92.0, "ex": "tse", "avgVal": 2e8}}, LC)
+
+    def test_short_no_signal_before_0915(self):
+        mon = self._smon()
+        out = mon.feed(self._sq(99, 1000, b="98.9_98.8_98.7_", g="5_5_5_", a="99_99.1_99.2_", f="500_500_500_"), self._ts(9, 5))
+        self.assertEqual([x for x in out if "賣壓" in x], [])
+
+    def test_short_ask_pressure(self):
+        mon = self._smon()
+        out = mon.feed(self._sq(99, 1000, b="98.9_98.8_98.7_", g="50_40_30_", a="99_99.1_99.2_", f="500_400_300_"), self._ts(9, 20))
+        self.assertTrue(any("五檔賣壓" in x for x in out), out)
+
+    def test_short_vwap_reject(self):
+        mon = self._smon()
+        mon.feed(self._sq(99, 1000), self._ts(9, 20))
+        mon.feed(self._sq(99.9, 1010), self._ts(9, 21))
+        out = mon.feed(self._sq(99.1, 1020), self._ts(9, 22))
+        self.assertTrue(any("過不去" in x for x in out), out)
+
+    def test_short_exhaustion(self):
+        mon = self._smon()
+        mon.feed(self._sq(103, 1000, h=104), self._ts(9, 20))
+        mon.feed(self._sq(103.5, 1100, h=104), self._ts(9, 21))
+        out = mon.feed(self._sq(103.2, 3000, h=104), self._ts(9, 22))
+        self.assertTrue(any("爆量漲不動" in x for x in out), out)
+
+    def test_short_entry_market_open_low_and_crash(self):
+        mon = self._smon()
+        mon.index = {"z": 99.0, "y": 100.0, "o": 99.2}          # 大盤開低 0.8%
+        mon.feed(self._sq(96, 1000, o=96), self._ts(9, 20))
+        out = mon.feed(self._sq(95, 1100, o=96), self._ts(9, 21))
+        self.assertTrue(any("進場價到了" in x and "大盤開低" in x for x in out), out)
+        mon.feed(self._sq(96, 1200, o=96), self._ts(9, 22))
+        out = mon.feed(self._sq(94.4, 1300, o=96), self._ts(9, 23))
+        self.assertTrue(any("急殺" in x and "不追空" not in x for x in out), out)
+
+    def test_short_pm_fade_bounce(self):
+        mon = self._smon()
+        mon.index = {"z": 100.5, "y": 100.0, "o": 101.0}        # 大盤開高走低
+        mon.feed(self._sq(97, 1000, o=99), self._ts(12, 1))
+        mon.feed(self._sq(97.9, 1010, o=99), self._ts(12, 2))
+        out = mon.feed(self._sq(97.4, 1020, o=99), self._ts(12, 3))
+        self.assertTrue(any("午盤" in x for x in out), out)
+        self.assertFalse(any("午盤" in x for x in mon.feed(self._sq(97.0, 1030, o=99), self._ts(12, 4))))
+
+    def test_index_message_sets_market(self):
+        self.assertIn("tse_t00.tw", live.resolve_ex({"AAA": {"ex": "tse"}}))
+
     def test_run_live_after_close_exits_quietly(self):
         clock = FakeClock(datetime(2026, 12, 9, 14, 21, tzinfo=TZ))
         stats_mis = FakeMis(clock, lambda t: [])

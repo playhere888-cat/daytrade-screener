@@ -157,6 +157,20 @@ class T(unittest.TestCase):
         self.assertEqual(screen.dt_check({"dt": True, "dts": True}, short=True), ("暫停先賣後買", False))
         self.assertEqual(screen.dt_check({"dt": True, "dts": True}), ("可", True))
 
+    def test_short_weak_patterns(self):
+        sc = screen.short_cfg({})
+        Q = lambda c, h, l, v, pc: {"close": c, "high": h, "low": l, "volume": v, "prev_close": pc}
+        # 收弱
+        self.assertEqual(screen.weak_pattern(Q(97, 100, 96.5, 10, 100), [], -3.0, 0.14, sc), "收弱")
+        # 放量不漲：前一天 +7%，昨天量更大、+0.5%、收在下半
+        prev = Q(107, 107, 101, 100, 100)
+        self.assertEqual(screen.weak_pattern(Q(107.5, 110, 106, 150, 107), [prev], 0.47, 0.375, sc), "放量不漲")
+        self.assertIsNone(screen.weak_pattern(Q(107.5, 110, 106, 80, 107), [prev], 0.47, 0.375, sc))   # 量沒放大
+        # 假突破：前 20 日高 105，盤中 108 收 103
+        look = [Q(100, 105 if i == 10 else 102, 98, 10, 100) for i in range(20)]
+        self.assertEqual(screen.weak_pattern(Q(103, 108, 102, 30, 102), look[-5:], 0.98, 0.17, sc, look), "假突破")
+        self.assertIsNone(screen.weak_pattern(Q(106, 108, 102, 30, 102), look[-5:], 3.9, 0.67, sc, look))    # 收在高點上方＝真突破
+
     def test_outputs_and_notify_text(self):
         snaps = make_snaps()
         res = screen.run_screen(CFG, snaps, {}, {"AAA": "半導體"}, "2026-12-08")

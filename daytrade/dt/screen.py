@@ -95,9 +95,31 @@ def round_up(p):
 SHORT_DEFAULT = {"enabled": True, "chg_max": -2.0, "close_pos_max": 0.33, "stop_pct": 0.02,
                  "high_stop_band": [1.02, 1.03], "target_min_pct": 0.03, "target_max_pct": 0.05,
                  "rr_min": 1.2, "max_picks": 5}
-SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可先賣後買當沖", "昨日收弱", "昨日收在低檔",
-                "昨日未跌停", "三條價格可計算", "進場離跌停夠遠", "風報比"]
-SHORT_BASE = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "昨日收弱"]
+SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可先賣後買當沖", "轉弱型態",
+                "昨日漲幅未逾8%", "昨日未跌停", "三條價格可計算", "進場離跌停夠遠", "風報比"]
+SHORT_BASE = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "轉弱型態"]
+SHORT_LOOK = 20      # 假突破看前 20 日高點
+SHORT_PAT = {"big_up": 5.0, "flat_max": 1.5, "flat_pos": 0.5, "fake_pos": 0.4, "chase_max": 8.0}
+
+
+def weak_pattern(q, hist, chg, pos, sc, look=None):
+    """做空的三種轉弱型態，回傳名稱（沒有就 None）：
+    收弱＝收跌 ≥2% 且收在低檔；放量不漲＝前一天大漲 ≥5%、昨天量更大卻漲不到 1.5% 且收在下半段；
+    假突破＝盤中過前 20 日高點、收盤又跌回高點下方且收在下段（上影線長）。"""
+    if chg is not None and chg <= sc["chg_max"] and pos is not None and pos <= sc["close_pos_max"]:
+        return "收弱"
+    if hist and chg is not None and pos is not None:
+        p = hist[-1]
+        pchg = (p["close"] - p["prev_close"]) / p["prev_close"] * 100 if p.get("prev_close") else None
+        if pchg is not None and pchg >= SHORT_PAT["big_up"] and q["volume"] >= p["volume"] \
+                and chg <= SHORT_PAT["flat_max"] and pos <= SHORT_PAT["flat_pos"]:
+            return "放量不漲"
+    look = look if look is not None else hist
+    if len(look) >= SHORT_LOOK and pos is not None:
+        h20 = max(h["high"] for h in look[-SHORT_LOOK:])
+        if q["high"] > h20 and q["close"] < h20 and pos <= SHORT_PAT["fake_pos"]:
+            return "假突破"
+    return None
 
 
 def short_cfg(cfg):
@@ -117,7 +139,7 @@ def short_plan(q, hist, sc):
     return entry, stop, target, valid, rr
 
 
-def evaluate_short(cfg, q, hist, excl_by, ext=None):
+def evaluate_short(cfg, q, hist, excl_by, ext=None, look=None):
     c, sc = cfg["criteria"], short_cfg(cfg)
     checks = []
 
@@ -141,8 +163,10 @@ def evaluate_short(cfg, q, hist, excl_by, ext=None):
     chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
     dv, dok = dt_check(ext, short=True)
     chk("可先賣後買當沖", dv, "可", dok)
-    chk("昨日收弱", None if chg is None else round(chg, 2), f"<={sc['chg_max']}", chg is not None and chg <= sc["chg_max"])
-    chk("昨日收在低檔", None if pos is None else round(pos, 2), f"<={sc['close_pos_max']}", pos is not None and pos <= sc["close_pos_max"])
+    pat = weak_pattern(q, hist, chg, pos, sc, look)
+    chk("轉弱型態", pat or f"漲跌{chg if chg is None else round(chg, 2)}%／收盤位置{pos if pos is None else round(pos, 2)}",
+        "收弱／放量不漲／假突破", pat)
+    chk("昨日漲幅未逾8%", None if chg is None else round(chg, 2), f"<{SHORT_PAT['chase_max']}", chg is None or chg < SHORT_PAT["chase_max"])
     chk("昨日未跌停", None if chg is None else round(chg, 2), f">{c['limit_down_pct']}",
         chg is None or chg > c["limit_down_pct"])
     entry, stop, target, valid, rr = short_plan(q, hist, sc)
@@ -152,7 +176,7 @@ def evaluate_short(cfg, q, hist, excl_by, ext=None):
     chk("風報比", None if rr is None else round(rr, 2), f">={sc['rr_min']}", rr is not None and rr >= sc["rr_min"])
     return {"code": q["code"], "name": q["name"], "market": q["market"], "checks": checks,
             "m": {"ratio": ratio, "amp5": amp5, "chg": chg, "entry": entry, "stop": stop, "target": target,
-                  "rr": rr, "value": q["value"], "close": q["close"]}}
+                  "rr": rr, "value": q["value"], "close": q["close"], "pat": pat}}
 
 
 def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
@@ -161,7 +185,8 @@ def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
     evals = {}
     for code, q in latest["quotes"].items():
         hist = [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]
-        evals[code] = evaluate_short(cfg, q, hist, excluded_by(excl, code), (ext or {}).get(code))
+        look = [s["quotes"][code] for s in snaps[-(SHORT_LOOK + 1):-1] if code in s["quotes"]]
+        evals[code] = evaluate_short(cfg, q, hist, excluded_by(excl, code), (ext or {}).get(code), look)
     cluster = Counter(sectors.get(code) for code, e in evals.items()
                       if all(ch["ok"] for ch in e["checks"] if ch["name"] in SHORT_BASE) and sectors.get(code))
     funnel = [("全市場（普通股）", len(evals))]
@@ -184,9 +209,16 @@ def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
             tags.append("投信賣超")
         if m["ratio"] >= 5:
             tags.append("爆量")
+        tags.insert(0, m["pat"])
+        cl = [s["quotes"][code]["close"] for s in snaps[-10:] if code in s["quotes"]]
+        if len(cl) >= 10 and cl[-1] < sum(cl[-5:]) / 5 < sum(cl) / 10:
+            tags.append("均線轉弱")                                   # 收盤 < 5 日線 < 10 日線
         score = (2.0 if "族群同弱" in tags else 0) + (1.5 if ("外資賣超" in tags or "投信賣超" in tags) else 0) \
+            + (1.0 if m["pat"] in ("放量不漲", "假突破") else 0) + (0.5 if "均線轉弱" in tags else 0) \
             + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
-        reason = f"收跌{abs(m['chg']):.1f}%、量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億" + \
+        word = {"收弱": f"收跌{abs(m['chg']):.1f}%", "放量不漲": f"前日大漲後放量不漲（{m['chg']:+.1f}%）",
+                "假突破": f"假突破 20 日高後收回（{m['chg']:+.1f}%）"}[m["pat"]]
+        reason = f"{word}、量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億" + \
                  (f"、{sec}同族群{cluster[sec]}檔轉弱" if "族群同弱" in tags else "") + \
                  ("、外資賣超" if "外資賣超" in tags else "") + ("、投信賣超" if "投信賣超" in tags else "")
         picks.append({"score": score, "side": "short", "market": q["market"], "symbol": code, "name": q["name"],
@@ -284,7 +316,8 @@ def explain(cfg, code, snaps, excl, sectors, ext=None):
     for ch in e["checks"]:
         lines.append(f"  {'✅' if ch['ok'] else '❌'} {ch['name']}: {ch['value']}  （門檻 {ch['need']}）")
     lines.append("  → 入選" if all(ch["ok"] for ch in e["checks"]) else "  → 未入選（看上面第一個 ❌）")
-    es = evaluate_short(cfg, q, hist, excluded_by(excl, code), x)
+    look = [s["quotes"][code] for s in snaps[-(SHORT_LOOK + 1):-1] if code in s["quotes"]]
+    es = evaluate_short(cfg, q, hist, excluded_by(excl, code), x, look)
     lines.append("  【做空】")
     for ch in es["checks"]:
         lines.append(f"  {'✅' if ch['ok'] else '❌'} {ch['name']}: {ch['value']}  （門檻 {ch['need']}）")
