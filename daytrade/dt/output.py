@@ -31,7 +31,7 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     if picks:
         rows = "".join(
             f"<tr><td>{p['rank']}</td><td>{e(p['symbol'])}</td><td>{e(p['name'])}</td><td>{e(p['market'])}</td>"
-            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
+            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td class='en'>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
             f"<td>{p['targetPrice']}</td><td>{p['riskReward']}</td><td>{e(p['reason'])}</td></tr>" for p in picks)
         body = ("<div class='wrap'><table><tr><th>#</th><th>代號</th><th>名稱</th><th>市場</th><th>族群</th><th>量能倍數</th>"
                 f"<th>進場</th><th>停損</th><th>目標</th><th>風報比</th><th>理由</th></tr>{rows}</table></div>")
@@ -40,19 +40,21 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     if shorts:
         srows = "".join(
             f"<tr><td>{p['rank']}</td><td>{e(p['symbol'])}</td><td>{e(p['name'])}</td><td>{e(p['market'])}</td>"
-            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
+            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td class='en'>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
             f"<td>{p['targetPrice']}</td><td>{p['riskReward']}</td><td>{e(p['reason'])}</td></tr>" for p in shorts)
         body += ("<h2>做空候選（先賣後買）</h2><div class='wrap'><table><tr><th>#</th><th>代號</th><th>名稱</th><th>市場</th><th>族群</th>"
                  f"<th>量能倍數</th><th>空進</th><th>停損</th><th>目標</th><th>風報比</th><th>理由</th></tr>{srows}</table></div>")
     warn = "".join(f"<li>{e(w)}</li>" for w in warnings)
     page = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>當沖候選 {e(trade_date)}</title>
-<style>:root{{--bg:#f6f7f9;--c:#fff;--t:#1c1e21;--m:#7a808a}}
-@media(prefers-color-scheme:dark){{:root{{--bg:#111318;--c:#1a1d24;--t:#e8eaee;--m:#8b919c}}}}
-body{{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}}
-main{{max-width:1000px;margin:0 auto;padding:20px 14px 40px}}.wrap{{overflow-x:auto}}table{{border-collapse:collapse;background:var(--c);width:100%}}
-th,td{{padding:6px 10px;border-bottom:1px solid #8883;white-space:nowrap;text-align:left}}td:last-child{{white-space:normal;min-width:240px}}
-.big{{font-size:1.2rem}}.m{{color:var(--m);font-size:13px}}.w{{background:#faad1422;padding:8px 14px;border-radius:8px}}</style></head>
+<style>:root{{--bg:#f6f7f9;--c:#fff;--t:#1c1e21;--m:#7a808a;--en:#1971c2}}
+@media(prefers-color-scheme:dark){{:root{{--bg:#111318;--c:#1a1d24;--t:#e8eaee;--m:#8b919c;--en:#4dabf7}}}}
+body{{margin:0;background:var(--bg);color:var(--t);font:13px/1.35 system-ui,"Noto Sans TC",sans-serif}}
+main{{max-width:1000px;margin:0 auto;padding:12px 8px 28px}}h1{{font-size:1.25rem;margin:4px 0}}h2{{font-size:1.05rem;margin:14px 0 6px}}
+.wrap{{overflow-x:auto}}table{{border-collapse:collapse;background:var(--c);width:100%}}
+th,td{{padding:4px 6px;border-bottom:1px solid #8883;white-space:nowrap;text-align:left}}td:last-child{{white-space:normal;min-width:300px;font-size:12px;color:var(--m)}}
+td.en{{color:var(--en);font-weight:600}}
+.big{{font-size:1.1rem}}.m{{color:var(--m);font-size:12px;margin:4px 0}}.w{{background:#faad1422;padding:6px 10px 6px 24px;border-radius:8px;margin:6px 0}}</style></head>
 <body><main><h1>當沖候選　{e(trade_date)}</h1>
 <p class="m">資料日：{e(result['latest_date']) if result else '—'}　<a href="debug.html">除錯報告</a></p>
 {('<ul class="w">' + warn + '</ul>') if warn else ''}{body}<p class="m">{e(DISCLAIMER)}</p></main></body></html>"""
