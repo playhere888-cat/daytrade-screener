@@ -54,8 +54,7 @@
       "https://www.twse.com.tw/announcement/punish?response=json"
     ],
     "twse_notice": [
-      "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json",
-      "https://www.twse.com.tw/announcement/notice?response=json"
+      "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate={yyyymmdd}&endDate={yyyymmdd}"
     ],
     "tpex_disposal": [
       "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information"
@@ -109,6 +108,24 @@
     ],
     "tdcc": [
       "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"
+    ],
+    "twse_punish_hist": [
+      "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json&startDate={start8}&endDate={end8}"
+    ],
+    "tpex_disposal_hist": [
+      "https://www.tpex.org.tw/www/zh-tw/bulletin/disposal?startDate={start_slash}&endDate={end_slash}&response=json"
+    ],
+    "twse_notice_hist": [
+      "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate={start8}&endDate={end8}"
+    ],
+    "tpex_notice_hist": [
+      "https://www.tpex.org.tw/www/zh-tw/bulletin/attention?startDate={start_slash}&endDate={end_slash}&response=json"
+    ],
+    "twse_risk": [
+      "https://www.twse.com.tw/rwd/zh/announcement/notetrans?response=json&startDate={end8}&endDate={end8}"
+    ],
+    "tpex_risk": [
+      "https://www.tpex.org.tw/www/zh-tw/bulletin/warning?date={end_slash}&response=json"
     ]
   },
   "swagger": {

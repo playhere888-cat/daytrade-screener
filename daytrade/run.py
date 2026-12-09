@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import datetime, timedelta
 
-from dt import extra, live, output, screen, sources as S, store, web
+from dt import disposal, extra, live, output, screen, sources as S, store, web
 from dt.debug import Run, StepError, TZ, die
 
 
@@ -106,8 +106,9 @@ def cmd_screen(cfg, args):
                 store.save(latest, keep_n(cfg))
             else:
                 warnings.append("法人資料未取得，法人加分停用")
+        ymd = latest["date"].replace("-", "")  # 注意股公告是「最近交易日」的，不是今天的（早上還沒公布）
         for key in ("twse_punish", "twse_notice", "tpex_disposal", "tpex_warning", "full_delivery"):
-            excl[key] = S.fetch_list(run, cfg, key)
+            excl[key] = S.fetch_list(run, cfg, key, on_date=trade_date, yyyymmdd=ymd)
         missing_req = [k for k in cfg["required_exclusions"] if excl.get(k) is None]
         if missing_req:
             reason = f"必要的排除名單沒取得：{', '.join(missing_req)}（處置股不能漏），暫不出候選"
@@ -132,6 +133,12 @@ def cmd_screen(cfg, args):
             st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
             if not result["picks"]:
                 st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
+    if not reason:
+        try:  # 處置／注意追蹤：失敗只影響查詢頁與風險標記
+            disp = disposal.build(run, cfg, trade_date, latest["date"], store.dates())
+            tag_risk(result, disp)
+        except Exception as ex:  # noqa: BLE001
+            run.note(f"處置追蹤失敗：{ex!r}"[:300])
     output.write_outputs(trade_date, result, reason, warnings)
     try:  # 條件查詢用的附加資料；失敗只影響查詢頁，不影響候選與推播
         extra.fetch_extra(run, cfg)
@@ -143,6 +150,16 @@ def cmd_screen(cfg, args):
         text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}explore.html">K線圖與條件查詢</a>\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text)
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
+
+
+def tag_risk(result, disp):
+    """候選若在「可能處置」名單：加標籤與說明（今天仍可交易，但明天起可能分盤撮合，不宜留倉）。"""
+    risk = {r["code"]: r for r in disp.get("risk", []) if r["need"] <= 1}
+    for p in (result or {}).get("picks", []) + ((result or {}).get("shorts") or {}).get("picks", []):
+        r = risk.get(p["symbol"])
+        if r:
+            p["tags"].append("可能進處置")
+            p["reason"] += "、⚠️再被注意一次就進處置" + ("（第二次）" if r.get("second") else "")
 
 
 # ---------- explain ----------

@@ -43,8 +43,8 @@ def num(x):
 
 
 def roc_date(s):
-    """'115/12/07'、'1151207'、'20261207'、'2026/12/07' → '2026-12-07'；看不懂回 None。"""
-    s = str(s).strip().replace("-", "/")
+    """'115/12/07'、'115.12.07'、'1151207'、'20261207'、'2026/12/07' → '2026-12-07'；看不懂回 None。"""
+    s = str(s).strip().replace("-", "/").replace(".", "/")
     for pat, roc in ((r"^(\d{2,3})/(\d{1,2})/(\d{1,2})$", True), (r"^(\d{4})/(\d{1,2})/(\d{1,2})$", False),
                      (r"^(\d{3})(\d{2})(\d{2})$", True), (r"^(\d{4})(\d{2})(\d{2})$", False)):
         m = re.match(pat, s)
@@ -272,18 +272,32 @@ def fetch_inst(run, cfg, market, td):
     return out
 
 
-def fetch_list(run, cfg, key, required=False):
-    """處置／注意／全額交割名單 → set(代號)；失敗回 None（呼叫端據此標示未檢查）。"""
+PERIOD_KEYS = ["處置起迄時間", "處置起訖時間", "DispositionPeriod"]
+
+
+def fetch_list(run, cfg, key, required=False, on_date=None, **fmt):
+    """處置／注意／全額交割名單 → set(代號)；失敗回 None（呼叫端據此標示未檢查）。
+    on_date：名單有處置期間欄位時，只留期間涵蓋這天的（已出關的不排除）。"""
     res = None
     with run.step(key, critical=False) as st:
         if not cfg["endpoints"].get(key):
             st.warn("尚未設定端點，這份名單不會被排除", "到 swagger 搜尋後填進 config.endpoints." + key)
             return None
-        rows, _, _ = fetch_first(st, cfg, key, allow_empty=True)
+        rows, _, _ = fetch_first(st, cfg, key, allow_empty=True, **fmt)
         if rows:
             c = resolve(st, list(rows[0].keys()), cfg["field_aliases"]["list"]["code"], "code")
             if not c:
                 die(st, f"找不到代號欄位；實際欄位: {list(rows[0].keys())}", FIELD_HINT)
+            pk = next((k for k in PERIOD_KEYS if k in rows[0]), None)
+            if on_date and pk:
+                from .disposal import parse_period
+                keep, gone = [], []
+                for r in rows:
+                    s0, e0 = parse_period(r.get(pk))
+                    (gone if s0 and e0 and not (s0 <= on_date <= e0) else keep).append(r)
+                if gone:
+                    st.info("期間不含今天（已出關或尚未開始）", sorted({str(r.get(c, "")).strip() for r in gone}))
+                rows = keep
             res = {str(r.get(c, "")).strip() for r in rows} - {""}
             st.info("樣本", sorted(res)[:8])
         else:

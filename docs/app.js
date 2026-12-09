@@ -178,6 +178,15 @@ function metrics(p, crit, pr, sc) {
   var e = p.e || {};
   ["cap", "dt", "dts", "big", "bigChg", "holders", "holdersChg", "f5", "i5", "fDays", "iDays", "mg", "mgChg", "ss", "ssChg", "msr",
    "pe", "pb", "dy", "eps", "rev", "revYoY", "revMoM", "revCumYoY"].forEach(function (k) { m[k] = e[k] == null ? null : e[k]; });
+  m.turnoverRate = e.sh ? p.v[L] / e.sh * 100 : null;  // 週轉率＝成交張數／發行張數
+  // 處置／注意（p.dispOn＝有處置追蹤資料；沒有記錄的股票就是 0 次／否）
+  var ds = e.disp || {};
+  if (p.dispOn || e.disp) {
+    m.inDisp = ds.st === "in"; m.riskDisp = ds.st === "risk"; m.exitedDisp = ds.st === "exited";
+    m.noticeToday = !!ds.today; m.noticeCons = ds.cons || 0; m.notice10 = ds.c10 || 0; m.notice30 = ds.c30 || 0;
+    m.dispMin = ds.st === "in" ? ds.min : null;
+  }
+  m.disp = ds;
   return m;
 }
 
@@ -220,6 +229,7 @@ var GROUPS = [
   {g: "big", name: "千張大戶（集保股權分散）", src: "tdcc", note: "集保每週更新（週五資料）"},
   {g: "chip", name: "籌碼面（法人／資券）", src: "inst"},
   {g: "fund", name: "基本面（估值／營收／EPS）", src: "val"},
+  {g: "disp", name: "處置／注意", src: "disp"},
   {g: "plan", name: "當沖試算", src: "k"}
 ];
 var FIELDS = [
@@ -239,6 +249,7 @@ var FIELDS = [
   {g: "volume", k: "volRatio", label: "量能倍數（對前5日均量）", t: "num", u: "倍"},
   {g: "volume", k: "volRatio20", label: "量能倍數（對前20日均量）", t: "num", u: "倍"},
   {g: "volume", k: "volUpDays", label: "連續量增天數", t: "num", u: "天"},
+  {g: "volume", k: "turnoverRate", label: "週轉率", t: "num", u: "%"},
   {g: "change", k: "chg", label: "漲跌幅", t: "num", u: "%"},
   {g: "change", k: "gap", label: "開盤跳空", t: "num", u: "%"},
   {g: "change", k: "amp", label: "當日振幅", t: "num", u: "%"},
@@ -301,6 +312,13 @@ var FIELDS = [
   {g: "fund", k: "revYoY", label: "月營收年增率", t: "num", u: "%"},
   {g: "fund", k: "revMoM", label: "月營收月增率", t: "num", u: "%"},
   {g: "fund", k: "revCumYoY", label: "累計營收年增率", t: "num", u: "%"},
+  {g: "disp", k: "inDisp", label: "處置中（分盤撮合）", t: "bool"},
+  {g: "disp", k: "riskDisp", label: "再被注意一次就處置（官方名單）", t: "bool"},
+  {g: "disp", k: "noticeToday", label: "最近交易日被公布注意", t: "bool"},
+  {g: "disp", k: "noticeCons", label: "連續注意天數", t: "num", u: "天"},
+  {g: "disp", k: "notice10", label: "近10個交易日注意次數", t: "num", u: "次"},
+  {g: "disp", k: "notice30", label: "近30個交易日注意次數", t: "num", u: "次"},
+  {g: "disp", k: "exitedDisp", label: "近期剛出關（10天內）", t: "bool"},
   {g: "plan", k: "rr", label: "做多風報比（試算）", t: "num", u: ""},
   {g: "plan", k: "planOk", label: "做多試算達標（風報比）", t: "bool"},
   {g: "plan", k: "rrShort", label: "做空風報比（試算）", t: "num", u: ""},
@@ -400,6 +418,16 @@ function fp(x) { return x == null ? "—" : (x >= 0 ? "+" : "") + Number(x).toFi
 function fi(x) { return x == null ? "—" : Math.round(x).toLocaleString(); }
 function cls(x) { return x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : ""; }
 function mktName(m) { return m === "TWSE" ? "上市" : m === "TPEX" ? "上櫃" : m; }
+function md(d) { return d ? d.slice(5).replace("-", "/") : "—"; }
+// 處置／注意狀態標籤
+function dispBadge(m) {
+  var d = (m && m.disp) || {};
+  if (d.st === "in") return h("span", {class: "badge bad"}, "處置中" + (d.min ? " " + d.min + "分盤" : "") + (d.lv === 2 ? "（二次）" : ""));
+  if (d.st === "risk") return h("span", {class: "badge"}, "再注意就處置" + (d.second ? "（二次）" : ""));
+  if (d.today) return h("span", {class: "badge warn"}, "注意" + (d.cons > 1 ? " 連" + d.cons : "") + "｜10日" + d.c10 + "次");
+  if (d.st === "exited") return h("span", {class: "badge ok"}, md(d.end) + " 出關");
+  return null;
+}
 
 function critOf() {
   var c = MARKET.criteria;
@@ -423,6 +451,7 @@ async function init() {
   MARKET.stocks.forEach(function (s) {
     var p = prep(s, MARKET.dates);
     if (p.c.length < 2) return;
+    p.dispOn = !!MARKET.disp;
     var m = metrics(p, crit, MARKET.price, MARKET.short);
     STOCKS.push({p: p, m: m}); BY_CODE[p.code] = STOCKS[STOCKS.length - 1];
   });
@@ -443,9 +472,10 @@ function render() {
     h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated)));
   var tabs = h("nav", {class: "tabs"},
     h("button", {class: state.tab === "picks" ? "on" : "", onclick: function () { state.tab = "picks"; render(); }}, "今日候選"),
-    h("button", {class: state.tab === "query" ? "on" : "", onclick: function () { state.tab = "query"; render(); }}, "條件查詢"));
+    h("button", {class: state.tab === "query" ? "on" : "", onclick: function () { state.tab = "query"; render(); }}, "條件查詢"),
+    h("button", {class: state.tab === "disp" ? "on" : "", onclick: function () { state.tab = "disp"; render(); }}, "處置／注意"));
   app.appendChild(tabs);
-  app.appendChild(state.tab === "picks" ? renderPicks() : renderQuery());
+  app.appendChild(state.tab === "picks" ? renderPicks() : state.tab === "disp" ? renderDisp() : renderQuery());
 }
 
 // ---------- 今日候選 ----------
@@ -457,7 +487,7 @@ function renderPicks() {
   if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
   var pickCard = function (x, side) {
     return h("div", {class: "card", onclick: function () { openDetail(x.symbol, side); }},
-      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
+      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name, dispBadge(BY_CODE[x.symbol] && BY_CODE[x.symbol].m)), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
       h("div", {class: "nums"},
         h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
@@ -471,6 +501,36 @@ function renderPicks() {
   if (!shorts.length) box.appendChild(h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
   shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
   if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券）；名單沒有檢查這項。"));
+  return box;
+}
+
+// ---------- 處置／注意 ----------
+function renderDisp() {
+  var box = h("section", {}), D = MARKET.disp;
+  if (!D) { box.appendChild(h("p", {class: "note"}, "還沒有處置／注意資料（等下一次 screen 執行後產生）。")); return box; }
+  var sub = state.dispTab || "in";
+  var lists = {in: D.active || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
+  var names = {in: "處置中", risk: "再注意就處置", noticed: "最新注意", exited: "近期出關"};
+  box.appendChild(h("p", {class: "note"}, "公告資料至 " + md(MARKET.dispDate) + "（盤後公告）。處置中的股票分盤撮合、大額需預收款券，當沖幾乎做不了；「再注意就處置」是交易所公布的名單，明天起可能進處置。"));
+  box.appendChild(h("div", {class: "chips"}, Object.keys(names).map(function (k) {
+    return h("button", {class: "chip btn" + (sub === k ? " on" : ""), onclick: function () { state.dispTab = k; render(); }}, names[k] + " " + lists[k].length); })));
+  var rows = lists[sub];
+  if (!rows.length) box.appendChild(h("p", {class: "note"}, "目前沒有。"));
+  rows.forEach(function (r) {
+    var s = BY_CODE[r.code], m = s && s.m;
+    var line;
+    if (sub === "in") line = [h("span", {class: "pill bad"}, (r.minutes ? r.minutes + "分盤" : "分盤撮合") + (r.level === 2 ? "・第二次" : "")),
+      "處置期 " + md(r.start) + " - " + md(r.end) + "｜還剩 " + (r.daysLeft || "?") + " 個交易日（含今天）", r.reason ? "｜" + r.reason : ""];
+    else if (sub === "risk") line = [h("span", {class: "pill"}, "最快 " + md(r.earliest) + " 起處置" + (r.second ? "（第二次）" : "")), r.text || ""];
+    else if (sub === "noticed") line = ["連續注意 " + r.cons + " 天｜近10日 " + r.c10 + " 次｜近30日 " + r.c30 + " 次"];
+    else line = [h("span", {class: "pill ok"}, md(r.end) + " 出關"), "處置期 " + md(r.start) + " - " + md(r.end) + (r.minutes ? "｜" + r.minutes + "分盤" : "")];
+    box.appendChild(h("div", {class: "card" + (s ? "" : " flat"), onclick: s ? function () { openDetail(r.code); } : null},
+      h("div", {class: "row1"}, h("b", {}, r.code + " " + (r.name || (s && s.p.name) || "")), h("span", {class: "tag"}, s ? (s.p.sec || "") + " " + mktName(s.p.mkt) : mktName(r.mkt || ""))),
+      m ? h("div", {class: "nums"}, h("span", {}, h("b", {class: cls(m.chg)}, f2(m.close)), " ", h("span", {class: cls(m.chg)}, fp(m.chg))),
+        h("span", {}, "量 " + fi(m.vol) + " 張"), h("span", {}, "成交 " + f2(m.turnover) + " 億"), m.turnoverRate != null ? h("span", {}, "週轉 " + f2(m.turnoverRate) + "%") : null) : null,
+      h("div", {class: "sub"}, line)));
+  });
+  box.appendChild(h("p", {class: "note"}, "注意次數只算最近一次處置結束後的注意公告；不是每一款注意都納入處置計算，實際以交易所公告為準。"));
   return box;
 }
 
@@ -502,6 +562,7 @@ function asofText(g) {
   if (g.g === "basic") return "股本每日、當沖名單每日更新｜當沖" + k(a.daytrade);
   if (g.g === "big") return g.note + "｜" + k(a.tdcc) + (a.tdcc && !a.tdccPrev ? "（週增減下週起才有）" : "");
   if (g.g === "chip") return "法人" + k(a.inst) + (a.instDays != null && a.instDays < 5 ? "（連續法人資料 " + a.instDays + " 天，近5日／連買天數會逐日補齊）" : "") + "｜資券" + k(a.margin);
+  if (g.g === "disp") return MARKET.dispDate ? "每交易日盤後公告｜資料至 " + MARKET.dispDate.slice(5).replace("-", "/") + "（注意次數只算最近一次處置結束後）" : "尚無資料";
   if (g.g === "fund") return "估值" + k(a.val) + "｜營收 " + (a.revenue || "—") + "｜EPS " + (a.eps || "—");
   return "";
 }
@@ -610,7 +671,7 @@ function runQuery() {
   rows.slice(0, 100).forEach(function (s) {
     var m = s.m;
     tb.appendChild(h("tr", {onclick: function () { openDetail(s.p.code); }},
-      h("td", {}, h("b", {}, s.p.code), " " + s.p.name, m.excluded ? h("span", {class: "badge"}, "處置/注意") : null),
+      h("td", {}, h("b", {}, s.p.code), " " + s.p.name, dispBadge(m) || (m.excluded ? h("span", {class: "badge"}, "處置/注意") : null)),
       h("td", {class: cls(m.chg)}, f2(m.close)), h("td", {class: cls(m.chg)}, fp(m.chg)),
       h("td", {}, f2(m.turnover)), h("td", {}, f2(m.volRatio)), h("td", {}, f2(m.amp5)),
       ["close", "chg", "turnover", "volRatio", "amp5"].indexOf(k) < 0 && sf ? h("td", {}, f2(m[k])) : null));
@@ -649,7 +710,7 @@ function buildOverlay() {
     h("button", {class: "btn", onclick: function () { overlay.remove(); overlay = null; document.body.style.overflow = ""; }}, "← 返回"),
     h("b", {}, p.code + " " + p.name), h("span", {class: "tag"}, (p.sec || "") + " " + mktName(p.mkt)),
     CH.pick ? h("span", {class: "badge pick"}, (CH.side === "short" ? "今日做空候選 #" : "今日候選 #") + CH.pick.rank) : null,
-    m.excluded ? h("span", {class: "badge"}, "處置/注意：" + p.x.join("、")) : null);
+    dispBadge(m), m.excluded ? h("span", {class: "badge"}, "排除名單：" + p.x.join("、")) : null);
   overlay.appendChild(top);
   var ctr = h("div", {class: "chips"});
   [60, 90, 120].forEach(function (n) {

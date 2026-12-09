@@ -19,7 +19,7 @@ FAKE = {
     "tpex_revenue": [],
     "twse_eps": [{"年度": "115", "季別": "3", "公司代號": "2330", "基本每股盈餘(元)": "18.5"}],
     "tpex_eps": [{"Year": "115", "季別": "3", "SecuritiesCompanyCode": "6166", "基本每股盈餘": "-0.4"}],
-    "twse_sector": [{"公司代號": "2330", "實收資本額": "259324000000"}],
+    "twse_sector": [{"公司代號": "2330", "實收資本額": "259324000000", "普通股每股面額": "新台幣                 10.0000元"}],
     "tpex_sector": [{"SecuritiesCompanyCode": "6166", "Paidin.Capital.NTDollars": "2178000000"}],
 }
 TDCC = ("資料日期,證券代號,持股分級,人數,股數,占集保庫存數比例%\n"
@@ -56,7 +56,7 @@ class TExtra(unittest.TestCase):
         self.assertTrue(s["2330"]["dt"]); self.assertTrue(s["2330"]["dts"]); self.assertFalse(s["2317"]["dts"])
         self.assertFalse(s["1101"]["dt"])                                     # 不在當沖名單
         self.assertEqual(s["2330"]["rev"], 5868.9); self.assertEqual(s["2330"]["revYoY"], -5.5)
-        self.assertEqual(s["6166"]["eps"], -0.4); self.assertEqual(s["2330"]["cap"], 2593.24)
+        self.assertEqual(s["6166"]["eps"], -0.4); self.assertEqual(s["2330"]["cap"], 2593.24); self.assertEqual(s["2330"]["sh"], 25932400)
         self.assertEqual(s["2330"]["big"], 84.17); self.assertEqual(s["2330"]["holders"], 3343339)
         self.assertNotIn("00878", s); self.assertNotIn("bigChg", s["2330"])
         self.assertEqual(d["asof"]["revenue"], "2026-10"); self.assertEqual(d["asof"]["eps"], "2026Q3")

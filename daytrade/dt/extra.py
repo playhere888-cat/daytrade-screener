@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import os
+import re
 from datetime import datetime
 
 from .debug import TZ, StepError, die
@@ -33,7 +34,8 @@ SOURCES = {
                 for k in ("twse_revenue", "tpex_revenue")],
     "eps": [(k, {"code": ["公司代號", "SecuritiesCompanyCode"], "y": ["年度", "Year"], "q": ["季別"], "eps": ["基本每股盈餘(元)", "基本每股盈餘"]})
             for k in ("twse_eps", "tpex_eps")],
-    "capital": [(k, {"code": ["公司代號", "SecuritiesCompanyCode"], "cap": ["實收資本額", "Paidin.Capital.NTDollars"]})
+    "capital": [(k, {"code": ["公司代號", "SecuritiesCompanyCode"], "cap": ["實收資本額", "Paidin.Capital.NTDollars"],
+                     "par": ["普通股每股面額", "ParValueOfCommonStock"]})
                 for k in ("twse_sector", "tpex_sector")],
 }
 
@@ -159,7 +161,10 @@ def fetch_extra(run, cfg):
         rows = _rows(run, cfg, key, al)
         for r in rows or []:
             cap = num(r.get("cap"))
-            put(r["code"], cap=round(cap / 1e8, 2) if cap else None)  # 億元
+            m = re.search(r"([0-9.]+)\s*元", str(r.get("par") or ""))
+            par = float(m.group(1)) if m and float(m.group(1)) > 0 else 10.0
+            # 股本（億元）與發行張數（算週轉率用；實收資本額含特別股，週轉率會略為低估）
+            put(r["code"], cap=round(cap / 1e8, 2) if cap else None, sh=round(cap / par / 1000) if cap else None)
     td = fetch_tdcc(run, cfg)
     if td:
         hist = _load(TDCC_PATH, {"weeks": []})
