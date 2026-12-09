@@ -8,7 +8,7 @@ on:
       command:
         description: "要執行的指令"
         type: choice
-        options: [diagnose, backfill, snapshot, screen]
+        options: [diagnose, backfill, snapshot, screen, extra]
         default: diagnose
       days:
         description: "backfill 回補天數"
@@ -51,6 +51,7 @@ jobs:
             diagnose) python run.py diagnose --notify ;;
             snapshot) python run.py snapshot ;;
             screen) python run.py screen ;;
+            extra) python run.py extra ;;
           esac
       - name: Upload debug artifacts
         if: always()

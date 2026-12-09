@@ -8,6 +8,7 @@
 | 平日 18:30 | `python run.py snapshot` | 存當天全市場收盤＋三大法人到 `data/snapshots/` |
 | 平日 08:20 | `python run.py screen` | 讀最近 6 天快照 → 抓處置／注意名單 → 篩選 → 寫 `docs/index.html`、`docs/picks.json` → 推播 |
 | 平日 08:50 | `python run.py live` | 盤中即時監控候選（09:00 開盤後才判斷，試撮價不觸發）：接近進場／進場／停損／目標、漲跌幅跨階、大額成交 → Telegram；設定在 `config.json → live` |
+| 手動 | Actions → `extra` | 只重抓條件查詢用的附加資料（screen 每天早上會自動抓） |
 | 手動 | Actions → Tools → `diagnose` | 逐一探測每個資料來源、列出實際欄位、搜尋 swagger |
 | 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做） |
 
@@ -34,6 +35,13 @@
 | 歷史快照不足 | `check_history` | 跑 backfill |
 
 本機：`DEBUG=1 python run.py diagnose`（詳細 log）、`python -m unittest discover -s tests`（離線測試，不連網）。
+
+## 條件查詢的資料
+`explore.html` 的「＋ 新增條件（依分類）」分成：價格、成交量、漲跌幅、技術指標（均線／MACD／KD／RSI／布林／乖離）、基本資料（股本／當沖）、千張大戶（集保股權分散）、籌碼面（法人／資券）、基本面（本益比／淨值比／殖利率／月營收／EPS）、當沖試算。
+K 線類由快照在瀏覽器計算；其餘由 `screen` 每天早上抓進 `data/extra.json`（來源在 `config.json → endpoints`：`*_valuation`、`*_margin`、`*_daytrade`、`*_revenue`、`*_eps`、`tdcc`）。某個來源失敗只會讓那類條件沒資料（沒資料的股票不會被條件選中），不影響候選與推播。
+- 千張大戶＝集保分級 15（1,000 張以上）占集保庫存比例；週增減需要累積兩週（`data/tdcc.json` 保留 8 週）。
+- 外資／投信近 5 日與連買天數需要連續幾天含法人資料的快照（回補的快照沒有法人），會逐日補齊。
+- 沒有主力（券商分點）資料：官方沒有提供全市場公開下載。
 
 ## 已知限制
 - **全額交割名單尚未接**（`endpoints.full_delivery` 是空的）：用 diagnose 的 swagger 搜尋找到端點後填入；在那之前候選會標示「請人工確認」。

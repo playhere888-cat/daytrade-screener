@@ -76,6 +76,39 @@
     "tpex_quotes_by_date": [
       "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date={yyyy}/{mm}/{dd}&type=EW&response=json",
       "https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={roc_slash}&se=EW&o=json"
+    ],
+    "twse_valuation": [
+      "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL"
+    ],
+    "tpex_valuation": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis"
+    ],
+    "twse_margin": [
+      "https://openapi.twse.com.tw/v1/exchangeReport/MI_MARGN"
+    ],
+    "tpex_margin": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_margin_balance"
+    ],
+    "twse_daytrade": [
+      "https://openapi.twse.com.tw/v1/exchangeReport/TWTB4U"
+    ],
+    "tpex_daytrade": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_securities"
+    ],
+    "twse_revenue": [
+      "https://openapi.twse.com.tw/v1/opendata/t187ap05_L"
+    ],
+    "tpex_revenue": [
+      "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap05_O"
+    ],
+    "twse_eps": [
+      "https://openapi.twse.com.tw/v1/opendata/t187ap14_L"
+    ],
+    "tpex_eps": [
+      "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap14_O"
+    ],
+    "tdcc": [
+      "https://opendata.tdcc.com.tw/getOD.ashx?id=1-5"
     ]
   },
   "swagger": {

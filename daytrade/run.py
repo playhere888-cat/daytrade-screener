@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import datetime, timedelta
 
-from dt import live, output, screen, sources as S, store, web
+from dt import extra, live, output, screen, sources as S, store, web
 from dt.debug import Run, StepError, TZ, die
 
 
@@ -133,6 +133,10 @@ def cmd_screen(cfg, args):
             if not result["picks"]:
                 st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
     output.write_outputs(trade_date, result, reason, warnings)
+    try:  # 條件查詢用的附加資料；失敗只影響查詢頁，不影響候選與推播
+        extra.fetch_extra(run, cfg)
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"附加資料抓取失敗：{ex!r}"[:300])
     web.build_web(run, cfg)
     text = output.telegram_text(trade_date, result, reason, warnings, run)
     if output.pages_url():
@@ -256,6 +260,13 @@ def cmd_live(cfg, args):
     return live.run_live(cfg, args)
 
 
+def cmd_extra(cfg, args):
+    run = Run("extra")
+    extra.fetch_extra(run, cfg)
+    web.build_web(run, cfg)
+    return finish(run)
+
+
 def cmd_web(cfg, args):
     run = Run("web")
     web.build_web(run, cfg)
@@ -271,11 +282,12 @@ def main():
     p = sub.add_parser("backfill"); p.add_argument("--days", type=int, default=10)
     p = sub.add_parser("explain"); p.add_argument("codes", nargs="+")
     sub.add_parser("web")
+    sub.add_parser("extra")
     sub.add_parser("live")
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
-          "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "live": cmd_live}[args.cmd]
+          "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live}[args.cmd]
     sys.exit(fn(cfg, args))
 
 
