@@ -5,11 +5,14 @@
   "keep_snapshots": 15,
   "code_regex": "^[1-9][0-9]{3}$",
   "skip_dates": [],
-  "min_rows": {"twse": 800, "tpex": 500},
+  "min_rows": {
+    "twse": 800,
+    "tpex": 500
+  },
   "criteria": {
     "avg_days": 5,
-    "vol_ratio_min": 3.0,
-    "turnover_min": 300000000,
+    "vol_ratio_min": 2.0,
+    "turnover_min": 200000000,
     "amp5_min": 3.0,
     "limit_down_pct": -9.4,
     "cluster_min": 2,
@@ -17,21 +20,35 @@
   },
   "price": {
     "stop_pct": 0.02,
-    "low_stop_band": [0.97, 0.98],
+    "low_stop_band": [
+      0.97,
+      0.98
+    ],
     "target_min_pct": 0.03,
     "target_max_pct": 0.05,
     "rr_min": 1.2
   },
-  "required_exclusions": ["twse_punish", "tpex_disposal"],
+  "required_exclusions": [
+    "twse_punish",
+    "tpex_disposal"
+  ],
   "endpoints": {
-    "twse_calendar": ["https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={yyyymm}01&response=json"],
-    "twse_quotes": ["https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"],
-    "tpex_quotes": ["https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"],
+    "twse_calendar": [
+      "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date={yyyymm}01&response=json"
+    ],
+    "twse_quotes": [
+      "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL"
+    ],
+    "tpex_quotes": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes"
+    ],
     "twse_inst": [
       "https://www.twse.com.tw/rwd/zh/fund/T86?date={yyyymmdd}&selectType=ALL&response=json",
       "https://www.twse.com.tw/fund/T86?response=json&date={yyyymmdd}&selectType=ALL"
     ],
-    "tpex_inst": ["https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading"],
+    "tpex_inst": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading"
+    ],
     "twse_punish": [
       "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
       "https://www.twse.com.tw/announcement/punish?response=json"
@@ -40,12 +57,22 @@
       "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json",
       "https://www.twse.com.tw/announcement/notice?response=json"
     ],
-    "tpex_disposal": ["https://www.tpex.org.tw/openapi/v1/tpex_disposal_information"],
-    "tpex_warning": ["https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information"],
+    "tpex_disposal": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information"
+    ],
+    "tpex_warning": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information"
+    ],
     "full_delivery": [],
-    "twse_sector": ["https://openapi.twse.com.tw/v1/opendata/t187ap03_L"],
-    "tpex_sector": ["https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"],
-    "twse_quotes_by_date": ["https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={yyyymmdd}&type=ALLBUT0999&response=json"],
+    "twse_sector": [
+      "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
+    ],
+    "tpex_sector": [
+      "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O"
+    ],
+    "twse_quotes_by_date": [
+      "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={yyyymmdd}&type=ALLBUT0999&response=json"
+    ],
     "tpex_quotes_by_date": [
       "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc?date={yyyy}/{mm}/{dd}&type=EW&response=json",
       "https://www.tpex.org.tw/web/stock/aftertrading/daily_close_quotes/stk_quote_result.php?l=zh-tw&d={roc_slash}&se=EW&o=json"
@@ -57,27 +84,106 @@
   },
   "field_aliases": {
     "quotes": {
-      "code": ["Code", "SecuritiesCompanyCode", "證券代號", "代號"],
-      "name": ["Name", "CompanyName", "證券名稱", "名稱"],
-      "open": ["OpeningPrice", "Open", "開盤價", "開盤"],
-      "high": ["HighestPrice", "High", "最高價", "最高"],
-      "low": ["LowestPrice", "Low", "最低價", "最低"],
-      "close": ["ClosingPrice", "Close", "收盤價", "收盤"],
-      "change": ["Change", "漲跌價差", "漲跌"],
-      "volume": ["TradeVolume", "TradingShares", "成交股數"],
-      "value": ["TradeValue", "TransactionAmount", "成交金額"],
-      "date": ["Date", "資料日期"]
+      "code": [
+        "Code",
+        "SecuritiesCompanyCode",
+        "證券代號",
+        "代號"
+      ],
+      "name": [
+        "Name",
+        "CompanyName",
+        "證券名稱",
+        "名稱"
+      ],
+      "open": [
+        "OpeningPrice",
+        "Open",
+        "開盤價",
+        "開盤"
+      ],
+      "high": [
+        "HighestPrice",
+        "High",
+        "最高價",
+        "最高"
+      ],
+      "low": [
+        "LowestPrice",
+        "Low",
+        "最低價",
+        "最低"
+      ],
+      "close": [
+        "ClosingPrice",
+        "Close",
+        "收盤價",
+        "收盤"
+      ],
+      "change": [
+        "Change",
+        "漲跌價差",
+        "漲跌"
+      ],
+      "volume": [
+        "TradeVolume",
+        "TradingShares",
+        "成交股數"
+      ],
+      "value": [
+        "TradeValue",
+        "TransactionAmount",
+        "成交金額"
+      ],
+      "date": [
+        "Date",
+        "資料日期"
+      ]
     },
     "inst": {
-      "code": ["Code", "SecuritiesCompanyCode", "證券代號", "代號"],
-      "foreign": ["外陸資買賣超股數(不含外資自營商)", "外資及陸資買賣超股數", "外陸資買賣超", "Foreign+Difference+!Dealers-Diff"],
-      "trust": ["投信買賣超股數", "InvestmentTrust+Difference", "SecuritiesInvestmentTrust+Difference", "Trust+Difference"],
-      "date": ["Date", "資料日期"]
+      "code": [
+        "Code",
+        "SecuritiesCompanyCode",
+        "證券代號",
+        "代號"
+      ],
+      "foreign": [
+        "外陸資買賣超股數(不含外資自營商)",
+        "外資及陸資買賣超股數",
+        "外陸資買賣超",
+        "Foreign+Difference+!Dealers-Diff"
+      ],
+      "trust": [
+        "投信買賣超股數",
+        "InvestmentTrust+Difference",
+        "SecuritiesInvestmentTrust+Difference",
+        "Trust+Difference"
+      ],
+      "date": [
+        "Date",
+        "資料日期"
+      ]
     },
-    "list": {"code": ["證券代號", "SecuritiesCompanyCode", "Code", "代號", "公司代號"]},
+    "list": {
+      "code": [
+        "證券代號",
+        "SecuritiesCompanyCode",
+        "Code",
+        "代號",
+        "公司代號"
+      ]
+    },
     "sector": {
-      "code": ["公司代號", "SecuritiesCompanyCode", "Code"],
-      "industry": ["產業別", "SecuritiesIndustryCode", "Industry"]
+      "code": [
+        "公司代號",
+        "SecuritiesCompanyCode",
+        "Code"
+      ],
+      "industry": [
+        "產業別",
+        "SecuritiesIndustryCode",
+        "Industry"
+      ]
     }
   }
 }
