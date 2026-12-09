@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>debug live</title>
+<style>:root{--bg:#f6f7f9;--c:#fff;--t:#1c1e21;--m:#7a808a}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--c:#1a1d24;--t:#e8eaee;--m:#8b919c}}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
+td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
+<body><main><h1>除錯報告：live</h1><p>2026-12-09 14:14:09（台灣時間）　✅2 ⚠️0 ❌1</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48242113119">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>load_targets <b>(關鍵)</b></td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;監控檔數&quot;: 9,
+ &quot;名單&quot;: {
+  &quot;7689&quot;: &quot;long&quot;,
+  &quot;6166&quot;: &quot;long&quot;,
+  &quot;8422&quot;: &quot;long&quot;,
+  &quot;3022&quot;: &quot;long&quot;,
+  &quot;6691&quot;: &quot;long&quot;,
+  &quot;8016&quot;: &quot;long&quot;,
+  &quot;4961&quot;: &quot;long&quot;,
+  &quot;6944&quot;: &quot;long&quot;,
+  &quot;3617&quot;: &quot;short&quot;
+ }
+}</pre></details></td></tr><tr class='error'><td>❌</td><td>mis_probe <b>(關鍵)</b></td><td>714 ms</td><td><details open><summary>細節</summary><pre class='err'>連不上 MIS：&lt;HTTPError 404: &#x27;&#x27;&gt;</pre><div class='h'>💡 GitHub 的機器可能被證交所擋；看 debug/raw；改用 diagnose 確認其他來源是否正常</div></details></td></tr><tr class='ok'><td>✅</td><td>summary</td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;polls&quot;: 0,
+ &quot;fail&quot;: 0,
+ &quot;alerts&quot;: 0,
+ &quot;sent&quot;: 1,
+ &quot;tg_fail&quot;: 0,
+ &quot;tg_skipped&quot;: 0,
+ &quot;last_error&quot;: null,
+ &quot;last_tg_error&quot;: null
+}</pre></details></td></tr></table>
+<p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>

@@ -1,0 +1,64 @@
+{
+ "run": "live",
+ "run_id": "20261209-141409",
+ "started": "2026-12-09T14:14:09.539972+08:00",
+ "summary": "✅2 ⚠️0 ❌1",
+ "notes": [],
+ "funnel": [],
+ "steps": [
+  {
+   "name": "load_targets",
+   "status": "ok",
+   "critical": true,
+   "ms": 0,
+   "infos": {
+    "監控檔數": 9,
+    "名單": {
+     "7689": "long",
+     "6166": "long",
+     "8422": "long",
+     "3022": "long",
+     "6691": "long",
+     "8016": "long",
+     "4961": "long",
+     "6944": "long",
+     "3617": "short"
+    }
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "mis_probe",
+   "status": "error",
+   "critical": true,
+   "ms": 714,
+   "infos": {},
+   "warnings": [],
+   "error": "連不上 MIS：<HTTPError 404: ''>",
+   "hints": [
+    "GitHub 的機器可能被證交所擋；看 debug/raw；改用 diagnose 確認其他來源是否正常"
+   ]
+  },
+  {
+   "name": "summary",
+   "status": "ok",
+   "critical": false,
+   "ms": 0,
+   "infos": {
+    "polls": 0,
+    "fail": 0,
+    "alerts": 0,
+    "sent": 1,
+    "tg_fail": 0,
+    "tg_skipped": 0,
+    "last_error": null,
+    "last_tg_error": null
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  }
+ ]
+}
