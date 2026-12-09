@@ -2,10 +2,13 @@
 
 每類各自一個步驟，失敗只會讓總覽少那一塊；已抓過的日期存在 data/overview.json，不重抓。
 """
+import csv
+import io
 import json
 import os
 import re
 import time
+import urllib.parse
 import urllib.request
 from datetime import date
 
@@ -128,6 +131,9 @@ def _margin_twse(st, cfg, d, per_stock):
             if r and r[0] == "融資(交易單位)":
                 tot = tot or {}
                 tot.update(lots=num(r[5]), lots0=num(r[4]))
+            elif r and r[0] == "融券(交易單位)":
+                tot = tot or {}
+                tot.update(short=num(r[5]), short0=num(r[4]))
             elif r and r[0] == "融資金額(仟元)":
                 tot = tot or {}
                 tot.update(amt=round((num(r[5]) or 0) / 1e5, 1), amt0=round((num(r[4]) or 0) / 1e5, 1))
@@ -138,26 +144,47 @@ def _margin_twse(st, cfg, d, per_stock):
 
 def _margin_tpex(st, cfg, d):
     obj = get_json(st, f"{TPEX}/margin/balance?date={_slash(d)}&response=json", cfg)
-    per, lots, lots0 = {}, 0.0, 0.0
+    per, lots, lots0, sh, sh0 = {}, 0.0, 0.0, 0.0, 0.0
     for t in _tables(obj):
         f = t.get("fields") or []
         if "資餘額" not in f:
             continue
         i_bal, i_prev = f.index("資餘額"), f.index("前資餘額(張)") if "前資餘額(張)" in f else 2
+        i_s, i_s0 = (f.index("券餘額") if "券餘額" in f else None), (f.index("前券餘額(張)") if "前券餘額(張)" in f else None)
         for r in t.get("data") or []:
             b, p = num(r[i_bal]), num(r[i_prev])
             lots += b or 0
             lots0 += p or 0
+            if i_s is not None:
+                sh += num(r[i_s]) or 0
+            if i_s0 is not None:
+                sh0 += num(r[i_s0]) or 0
             if len(str(r[0]).strip()) == 4:
                 per[str(r[0]).strip()] = b
-    return ({"lots": lots, "lots0": lots0} if per else None), per
+    return ({"lots": lots, "lots0": lots0, "short": sh, "short0": sh0} if per else None), per
+
+
+MG_DAYS = 20  # 上市融資／融券走勢抓幾天
 
 
 def fetch_margin(run, cfg, ov, days):
-    """融資總額（最新一天）。"""
+    """融資融券總額（最新一天）＋上市近 20 日走勢 mgHist {日期: [融資金額億, 融資張, 融券張]}。"""
     td = days[-1]
     with run.step("overview:margin") as st:
         mg = ov.setdefault("margin", {})
+        hist = ov.setdefault("mgHist", {})
+        for d in days[-MG_DAYS:]:
+            if d in hist:
+                continue
+            try:
+                tot, _ = _margin_twse(st, cfg, d, False)
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"上市融資 {d}：{ex!r}"[:200])
+                continue
+            if tot and tot.get("amt") is not None:
+                hist[d] = [tot["amt"], tot.get("lots"), tot.get("short")]
+            time.sleep(1)
+        ov["mgHist"] = {k: hist[k] for k in sorted(hist)[-MG_DAYS:]}
         for mk in ("TWSE", "TPEX"):
             if (mg.get(mk) or {}).get("date") == td:
                 continue
@@ -265,13 +292,107 @@ def fetch_futures(run, cfg, ov, _days=None):
             st.info(sess, f"{near['SymbolID']} {len(ticks)} 根，最後 {near.get('CDate')} {near.get('CTime')}")
 
 
+def _roc7(s):
+    """'1151208' → '2026-12-08'"""
+    s = str(s or "").strip()
+    return f"{int(s[:-4]) + 1911:04d}-{s[-4:-2]}-{s[-2:]}" if len(s) >= 7 and s.isdigit() else None
+
+
+def _exr(d, code, name, mkt, kind, cash, stock):
+    d, code = _roc7(d), str(code or "").strip()
+    if not d or not (len(code) == 4 and code.isdigit()) or code.startswith("00"):
+        return None
+    kind = str(kind or "").replace("除", "")
+    return {"d": d, "code": code, "name": str(name or "").strip(), "mkt": mkt, "k": kind,
+            "cash": num(cash) or None, "stk": num(stock) or None}
+
+
+def fetch_exright(run, cfg, ov, days):
+    """除權息預告（上市＋上櫃，排除 ETF）：最新收盤日之後的。"""
+    td = days[-1]
+    with run.step("overview:exright") as st:
+        out, ok = [], 0
+        srcs = (("https://openapi.twse.com.tw/v1/exchangeReport/TWT48U_ALL", "TWSE",
+                 ("Date", "Code", "Name", "Exdividend", "CashDividend", "StockDividendRatio")),
+                ("https://www.tpex.org.tw/openapi/v1/tpex_exright_prepost", "TPEX",
+                 ("ExRrightsExDividendDate", "SecuritiesCompanyCode", "CompanyName", "ExRrightsExDividend", "CashDividend", "StockDividendRatio")))
+        for url, mkt, keys in srcs:
+            try:
+                rows = get_json(st, url, cfg)
+                ok += 1
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"{mkt} 除權息：{ex!r}"[:200])
+                continue
+            for r in rows if isinstance(rows, list) else []:
+                x = _exr(*(r.get(k) for k in keys[:3]), mkt, *(r.get(k) for k in keys[3:]))
+                if x and x["d"] > td:
+                    out.append(x)
+        if ok:
+            ov["exr"] = sorted(out, key=lambda x: (x["d"], x["code"]))
+            st.info("筆數", len(out))
+
+
+TAIFEX_WWW = "https://www.taifex.com.tw/cht/3"
+OI_DAYS = 30
+
+
+def _taifex_csv(url, form, cfg):
+    req = urllib.request.Request(url, data=urllib.parse.urlencode(form).encode(), method="POST",
+                                 headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/x-www-form-urlencoded"})
+    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 30)) as r:
+        text = r.read().decode("cp950", errors="replace")
+    if text.lstrip().startswith("<"):
+        raise ValueError("期交所回傳 HTML（可能查無資料）")
+    return list(csv.reader(io.StringIO(text)))
+
+
+def _oi_rows(rows):
+    """期交所三大法人（臺股期貨）CSV → {日期: [外資未平倉淨口, 外資交易淨口, 投信未平倉, 投信交易, 自營未平倉, 自營交易]}"""
+    who = {"外資及陸資": 0, "外資": 0, "投信": 2, "自營商": 4}
+    out = {}
+    for r in rows[1:]:
+        if len(r) < 14 or r[1].strip() != "臺股期貨" or r[2].strip() not in who:
+            continue
+        d = r[0].strip().replace("/", "-")
+        v = out.setdefault(d, [None] * 6)
+        k = who[r[2].strip()]
+        v[k], v[k + 1] = int(num(r[13]) or 0), int(num(r[7]) or 0)
+    return out
+
+
+def fetch_fut_oi(run, cfg, ov, days):
+    """台指期三大法人未平倉（近 30 日）＋選擇權 Put/Call 比。"""
+    with run.step("overview:fut_oi") as st:
+        oi = ov.setdefault("oi", {})
+        if days[-1] not in oi or len(oi) < 20:
+            start = days[-OI_DAYS] if len(days) >= OI_DAYS else days[0]
+            try:
+                got = _oi_rows(_taifex_csv(f"{TAIFEX_WWW}/futContractsDateDown",
+                                           {"queryStartDate": _slash(start), "queryEndDate": _slash(days[-1]), "commodityId": "TXF"}, cfg))
+                oi.update(got)
+                st.info("未平倉日期", f"{min(got) if got else '-'}～{max(got) if got else '-'}")
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"台指期法人未平倉：{ex!r}"[:200])
+        ov["oi"] = {k: oi[k] for k in sorted(oi)[-OI_DAYS:]}
+        pcr = ov.setdefault("pcr", {})
+        try:
+            for r in get_json(st, "https://openapi.taifex.com.tw/v1/PutCallRatio", cfg) or []:
+                d = str(r.get("Date", ""))
+                if len(d) == 8:
+                    pcr[f"{d[:4]}-{d[4:6]}-{d[6:]}"] = [num(r.get("PutCallVolumeRatio%")), num(r.get("PutCallOIRatio%"))]
+        except Exception as ex:  # noqa: BLE001
+            st.warn(f"Put/Call 比：{ex!r}"[:200])
+        ov["pcr"] = {k: pcr[k] for k in sorted(pcr)[-OI_DAYS:]}
+
+
 def build(run, cfg, days):
     """days＝已收盤交易日（舊→新）。更新並存 data/overview.json。"""
     if not days:
         return {}
     ov = load()
     ov.pop("mgPast", None)
-    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days), (fetch_inst_rank, days), (fetch_futures, days)):
+    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days), (fetch_inst_rank, days), (fetch_futures, days),
+                    (fetch_exright, days), (fetch_fut_oi, days)):
         try:
             fn(run, cfg, ov, arg)
         except Exception as ex:  # noqa: BLE001  單一區塊失敗不影響其他
