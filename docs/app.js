@@ -122,6 +122,13 @@ function metrics(p, crit, pr, sc) {
   m.distHigh20 = (c / m.high20 - 1) * 100;
   m.distHigh60 = m.high60 ? (c / m.high60 - 1) * 100 : null;
   m.breakout20 = n >= 21 ? c > maxOf(p.h.slice(n - 21, n - 1)) : null;
+  // 平台整理：前 10 日（不含今天）收盤價的高低差；突破＝收盤站上前 10 日最高價（boxBreak 另要求高低差 ≤ 10%）
+  if (n >= 11) {
+    var bc = p.c.slice(n - 11, n - 1), bh = maxOf(p.h.slice(n - 11, n - 1));
+    m.boxWidth = minOf(bc) > 0 ? (maxOf(bc) / minOf(bc) - 1) * 100 : null;
+    m.boxAbove = c > bh;
+    m.boxBreak = m.boxWidth != null && m.boxWidth <= 10 && m.boxAbove;
+  } else { m.boxWidth = null; m.boxAbove = null; m.boxBreak = null; }
   var ret = function (k) { return n > k ? (c / p.c[L - k] - 1) * 100 : null; };
   m.ret5 = ret(5); m.ret20 = ret(20); m.ret60 = ret(60);
   m.bias20 = m.ma20 != null ? (c / m.ma20 - 1) * 100 : null;
@@ -242,6 +249,9 @@ var FIELDS = [
   {g: "price", k: "distLow60", label: "距60日低點", t: "num", u: "%"},
   {g: "price", k: "closePos", label: "收盤位置（0=最低、1=最高）", t: "num", u: ""},
   {g: "price", k: "breakout20", label: "突破前20日高點", t: "bool"},
+  {g: "price", k: "boxWidth", label: "前10日收盤整理幅度（越小越像平台）", t: "num", u: "%"},
+  {g: "price", k: "boxAbove", label: "收盤突破前10日高點", t: "bool"},
+  {g: "price", k: "boxBreak", label: "突破平台整理區（整理幅度≤10%＋突破高點）", t: "bool"},
   {g: "price", k: "breakdown20", label: "跌破前20日低點", t: "bool"},
   {g: "volume", k: "vol", label: "成交量", t: "num", u: "張"},
   {g: "volume", k: "avgVol5", label: "前5日均量", t: "num", u: "張"},
@@ -358,6 +368,11 @@ function presets(crit, sc, lc) {
       {k: "turnover", op: ">=", val: 1}, {k: "bear", val: true}, {k: "aboveMa5", val: false}, {k: "excluded", val: false}]},
     {name: "外資投信同賣", rules: [
       {k: "foreign", op: "<=", val: -100}, {k: "trust", op: "<=", val: -100}, {k: "turnover", op: ">=", val: 1}, {k: "excluded", val: false}]},
+    {name: "外資連買", rules: [
+      {k: "fDays", op: ">=", val: 3}, {k: "turnover", op: ">=", val: 0.5}, {k: "excluded", val: false}]},
+    {name: "突破平台整理", rules: [
+      {k: "boxWidth", op: "<=", val: 10}, {k: "boxAbove", val: true}, {k: "volRatio", op: ">=", val: 1.5},
+      {k: "turnover", op: ">=", val: 0.5}, {k: "excluded", val: false}]},
     {name: "爆量突破", rules: [
       {k: "turnover", op: ">=", val: 1}, {k: "volRatio", op: ">=", val: 2}, {k: "breakout20", val: true}, {k: "excluded", val: false}]},
     {name: "多頭排列", rules: [
@@ -874,6 +889,7 @@ function briefOf(m) {
   if (m.volRatio != null && m.volRatio >= 2) add("🔊", "爆量 " + m.volRatio.toFixed(1) + " 倍", "up");
   else if (m.volRatio != null && m.volRatio < 0.7) add("🔈", "量縮 " + m.volRatio.toFixed(2) + " 倍", "");
   if (m.limitUp) add("🚀", "漲停", "up");
+  else if (m.boxBreak) add("🚀", "突破平台整理（" + m.boxWidth.toFixed(0) + "%）", "up");
   else if (m.breakout20) add("🚀", "突破 20 日高", "up");
   if (m.breakdown20) add("🕳️", "跌破 20 日低", "down");
   if (m.bull) add("📈", "均線多頭排列", "up"); else if (m.bear) add("📉", "均線空頭排列", "down");
