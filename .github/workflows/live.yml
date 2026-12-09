@@ -1,0 +1,49 @@
+name: Daytrade Live
+on:
+  schedule:
+    - cron: "50 0 * * 1-5"   # 台灣 08:50 啟動，盤中輪詢到 13:32
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dt-live
+  cancel-in-progress: false
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Live monitor
+        working-directory: daytrade
+        run: python run.py live
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-live-raw
+          path: daytrade/debug/
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Commit debug report
+        if: always()
+        run: |
+          mkdir -p docs daytrade/docs
+          cp -r daytrade/docs/. docs/ || true
+          git config user.name "dt-bot"
+          git config user.email "dt-bot@users.noreply.github.com"
+          git add docs daytrade/docs
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "dt live report"
+          for i in 1 2 3; do
+            if git pull --rebase -X theirs && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep 3
+          done
+          exit 1
