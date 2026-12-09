@@ -672,6 +672,7 @@ function renderOverview() {
 // ---------- 法人買賣超 ----------
 function renderInst() {
   var box = h("section", {class: "instp"}), R = MARKET.ov && MARKET.ov.instRank;
+  box.appendChild(h("h2", {class: "ptitle"}, "三大法人買賣超"));
   if (!R) { box.appendChild(h("p", {class: "note"}, "個股法人資料還沒抓到（執行 extra 後會出現）。")); return box; }
   var who = state.instWho || "f", names = {f: "外資", i: "投信", d: "自營商", t: "三大合計"};
   box.appendChild(h("div", {class: "seg2"}, ["f", "i", "d", "t"].map(function (k) {
@@ -766,6 +767,7 @@ function renderSearch() {
 // ---------- 今日候選 ----------
 function renderPicks() {
   var box = h("section", {});
+  box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
   if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });
@@ -821,6 +823,7 @@ function renderPicks() {
 // ---------- 處置／注意 ----------
 function renderDisp() {
   var box = h("section", {}), D = MARKET.disp;
+  box.appendChild(h("h2", {class: "ptitle"}, "注意／處置"));
   if (!D) { box.appendChild(h("p", {class: "note"}, "還沒有處置／注意資料（等下一次 screen 執行後產生）。")); return box; }
   var sub = state.dispTab || "in";
   var lists = {in: D.active || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
