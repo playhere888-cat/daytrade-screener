@@ -1,4 +1,4 @@
-"""總覽頁用的大盤資料：加權／櫃買指數與成交值、三大法人買賣金額、融資餘額、20 日前個股融資。
+"""總覽頁用的大盤資料：加權／櫃買指數與成交值、三大法人買賣金額、融資餘額；法人頁的個股三大法人買賣超。
 
 每類各自一個步驟，失敗只會讓總覽少那一塊；已抓過的日期存在 data/overview.json，不重抓。
 """
@@ -13,7 +13,6 @@ TWSE = "https://www.twse.com.tw/rwd/zh"
 TPEX = "https://www.tpex.org.tw/www/zh-tw"
 MONTHS = 4       # 指數抓近幾個月（月線、近期高點、成交值均量）
 INST_DAYS = 5    # 三大法人近幾天
-MG_BACK = 20     # 融資和幾個交易日前比
 
 
 def load():
@@ -152,7 +151,7 @@ def _margin_tpex(st, cfg, d):
 
 
 def fetch_margin(run, cfg, ov, days):
-    """融資總額（最新一天）與 MG_BACK 個交易日前的個股融資餘額（張）。"""
+    """融資總額（最新一天）。"""
     td = days[-1]
     with run.step("overview:margin") as st:
         mg = ov.setdefault("margin", {})
@@ -165,21 +164,57 @@ def fetch_margin(run, cfg, ov, days):
             else:
                 st.warn(f"{mk} {td} 融資總額沒有資料（可能還沒公布）")
         st.info("融資", mg)
-    if len(days) <= MG_BACK:
-        return
-    past = days[-1 - MG_BACK]
-    with run.step("overview:margin_past") as st:
-        old = ov.get("mgPast") or {}
-        if old.get("date") == past and old.get("mg"):
-            st.info("已有", past)
-            return
-        _, a = _margin_twse(st, cfg, past, True)
-        _, b = _margin_tpex(st, cfg, past)
-        if not (a or b):
-            st.warn(f"{past} 個股融資沒有資料")
-            return
-        ov["mgPast"] = {"date": past, "mg": {**a, **b}}
-        st.info(f"{past} 個股融資", len(a) + len(b))
+
+
+def _inst_rows_twse(st, cfg, d):
+    obj = get_json(st, f"{TWSE}/fund/T86?date={_d8(d)}&selectType=ALLBUT0999&response=json", cfg)
+    f, rows = obj.get("fields") or [], obj.get("data") or []
+    if not rows:
+        return {}
+    cf = next((i for i, x in enumerate(f) if "外陸資買賣超" in x and "不含" in x), None)
+    ci = next((i for i, x in enumerate(f) if x.startswith("投信買賣超")), None)
+    cd = [i for i, x in enumerate(f) if x == "自營商買賣超股數"] or \
+         [i for i, x in enumerate(f) if x.startswith("自營商買賣超股數(")]  # 沒有合計欄就加總自行買賣＋避險
+    if cf is None or ci is None or not cd:
+        raise ValueError(f"T86 欄位不符：{f}")
+    return {str(r[0]).strip(): [str(r[1]).strip(), "TWSE", num(r[cf]) or 0, num(r[ci]) or 0, sum(num(r[i]) or 0 for i in cd)]
+            for r in rows}
+
+
+def _inst_rows_tpex(st, cfg, d):
+    obj = get_json(st, f"{TPEX}/insti/dailyTrade?type=Daily&sect=EW&date={_slash(d)}&response=json", cfg)
+    out = {}
+    for t in _tables(obj):
+        for r in t.get("data") or []:
+            if len(r) >= 23:  # 外資(不含自營) 第4欄、投信 第13欄、自營商合計 第22欄
+                out[str(r[0]).strip()] = [str(r[1]).strip(), "TPEX", num(r[4]) or 0, num(r[13]) or 0, num(r[22]) or 0]
+    return out
+
+
+def fetch_inst_rank(run, cfg, ov, days):
+    """最新一日個股三大法人買賣超（張）：{"date", "rows": {代號: [名稱, 市場, 外資, 投信, 自營]}}"""
+    with run.step("overview:inst_rank") as st:
+        old = ov.get("instRank") or {}
+        for d in reversed(days[-2:]):  # 最新一天還沒公布就用前一天
+            if old.get("date") == d and old.get("full"):
+                st.info("已有", d)
+                return
+            rows, ok = {}, 0
+            for fn in (_inst_rows_twse, _inst_rows_tpex):
+                try:
+                    got = fn(st, cfg, d)
+                    rows.update(got)
+                    ok += bool(got)
+                except Exception as ex:  # noqa: BLE001
+                    st.warn(f"{fn.__name__} {d}：{ex!r}"[:200])
+            rows = {c: [v[0], v[1]] + [round(x / 1000) for x in v[2:]] for c, v in rows.items() if len(c) == 4 and c.isdigit()}
+            if rows:
+                if ok < 2 and old.get("full") and old.get("date", "") >= d:
+                    continue  # 只抓到一個市場：保留舊的完整資料
+                ov["instRank"] = {"date": d, "rows": rows, "full": ok == 2}  # 不完整下次會重抓
+                st.info(f"{d} 檔數", len(rows))
+                return
+        st.warn("個股三大法人沒有資料")
 
 
 def build(run, cfg, days):
@@ -187,7 +222,8 @@ def build(run, cfg, days):
     if not days:
         return {}
     ov = load()
-    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days)):
+    ov.pop("mgPast", None)
+    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days), (fetch_inst_rank, days)):
         try:
             fn(run, cfg, ov, arg)
         except Exception as ex:  # noqa: BLE001  單一區塊失敗不影響其他
