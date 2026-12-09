@@ -2,7 +2,8 @@
 import math
 from collections import Counter
 
-CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "昨日未跌停", "三條價格可計算", "風報比"]
+CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "昨日未跌停", "昨日收強", "昨日收在高檔", "三條價格可計算", "風報比"]
+LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67}
 BASE_CHECKS = CHECK_ORDER[:4]
 
 
@@ -41,6 +42,11 @@ def evaluate(cfg, q, hist, excl_by):
     chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
     chk("昨日未跌停", None if chg is None else round(chg, 2), f">{c['limit_down_pct']}",
         chg is None or chg > c["limit_down_pct"])
+    lc = {**LONG_DEFAULT, **cfg.get("long", {})}
+    rng = q["high"] - q["low"]
+    pos = (q["close"] - q["low"]) / rng if rng > 0 else None
+    chk("昨日收強", None if chg is None else round(chg, 2), f">={lc['chg_min']}", chg is not None and chg >= lc["chg_min"])
+    chk("昨日收在高檔", None if pos is None else round(pos, 2), f">={lc['close_pos_min']}", pos is not None and pos >= lc["close_pos_min"])
     entry = round(q["high"] + tick(q["high"]), 2)                      # 昨高上方一檔
     low_stop = round_down(q["low"] - tick(q["low"]))                    # 昨低下方一檔
     lo, hi = p["low_stop_band"]
