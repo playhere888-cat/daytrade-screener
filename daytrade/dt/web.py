@@ -211,7 +211,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .spark{width:100%;height:70px}.spark polyline{fill:none;stroke:var(--accent);stroke-width:2}.spark circle{fill:var(--fg)}.sx{display:flex;justify-content:space-between}
 .irow{display:flex;align-items:center;gap:10px;margin:10px 0 4px}.irow .iv{margin-left:auto;font-size:1.1rem}
 .mbars{display:inline-flex;align-items:flex-end;gap:4px;height:28px}.mbars i{width:9px;border-radius:4px}.mbars i.up{background:var(--up)}.mbars i.down{background:var(--down)}
-.kv{display:flex;justify-content:space-between;margin:4px 0}
+.kvr{display:flex;justify-content:space-between;margin:4px 0}
 .secr{display:grid;grid-template-columns:1fr auto auto 90px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}.secr .sv{text-align:right}
 .lr{display:flex;align-items:center;gap:8px;padding:5px 0;flex-wrap:wrap}.lr>:nth-child(2){margin-left:auto}.cl{cursor:pointer}
 .btn.wide{display:block;width:100%;margin:8px 0;padding:8px}
@@ -221,13 +221,13 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .seg2 button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 2px #0002}.instp h2{font-size:1.1rem;margin:4px 0 8px}
 table.irk{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;font-size:13px}table.irk th{font-weight:400;color:var(--mute);text-align:right;padding:6px}
 table.irk td{padding:6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}table.irk td:nth-child(2),table.irk th:nth-child(2){text-align:left;white-space:normal}
-table.irk tr.link{cursor:pointer}
-.chip.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}#rulesTop{scroll-margin-top:12px}
+table.irk tr.clk{cursor:pointer}
+.chip.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}#pickerTop{scroll-margin-top:12px}.rule .rl{flex:1 1 auto;font-size:13px;font-weight:600}.grp .rule{margin:6px 0;background:var(--bg)}
 .ptitle{font-size:1.15rem!important;font-weight:700;margin:2px 0 10px!important}
 .search.big{font-size:16px;padding:12px 14px;border-radius:12px}.search-page h2{font-size:1.1rem;margin:4px 0 8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}
 .srow .sr{text-align:right;white-space:nowrap}.small{font-size:12px}.sh{display:flex;justify-content:space-between;align-items:center}
-.link{border:0;background:none;color:var(--accent);font-size:13px}.btn.watch.on{color:#f59f00;border-color:#f59f00}
+.lnk{border:0;background:none;color:var(--accent);font-size:13px}.btn.watch.on{color:#f59f00;border-color:#f59f00}
 h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .meta,.note{color:var(--mute);font-size:13px}.note{margin:8px 0}.warn{background:#faad1422;padding:6px 10px;border-radius:8px;font-size:13px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
@@ -876,8 +876,8 @@ function ovMoney(box, O) {
   var mg = O.margin || {};
   if (mg.TWSE || mg.TPEX) {
     c.appendChild(h("h4", {}, "融資"));
-    if (mg.TWSE && mg.TWSE.amt != null) c.appendChild(h("div", {class: "kv"}, h("span", {}, "上市融資餘額"), h("span", {}, h("b", {}, fmt1(mg.TWSE.amt) + " 億 "), h("b", {class: cls(mg.TWSE.amt - mg.TWSE.amt0)}, sgn1(mg.TWSE.amt - mg.TWSE.amt0, " 億")))));
-    if (mg.TPEX) c.appendChild(h("div", {class: "kv"}, h("span", {}, "上櫃融資餘額"), h("span", {}, h("b", {}, fi(mg.TPEX.lots) + " 張 "), h("b", {class: cls(mg.TPEX.lots - mg.TPEX.lots0)}, (mg.TPEX.lots >= mg.TPEX.lots0 ? "+" : "") + fi(mg.TPEX.lots - mg.TPEX.lots0) + " 張"))));
+    if (mg.TWSE && mg.TWSE.amt != null) c.appendChild(h("div", {class: "kvr"}, h("span", {}, "上市融資餘額"), h("span", {}, h("b", {}, fmt1(mg.TWSE.amt) + " 億 "), h("b", {class: cls(mg.TWSE.amt - mg.TWSE.amt0)}, sgn1(mg.TWSE.amt - mg.TWSE.amt0, " 億")))));
+    if (mg.TPEX) c.appendChild(h("div", {class: "kvr"}, h("span", {}, "上櫃融資餘額"), h("span", {}, h("b", {}, fi(mg.TPEX.lots) + " 張 "), h("b", {class: cls(mg.TPEX.lots - mg.TPEX.lots0)}, (mg.TPEX.lots >= mg.TPEX.lots0 ? "+" : "") + fi(mg.TPEX.lots - mg.TPEX.lots0) + " 張"))));
     c.appendChild(h("p", {class: "note"}, "融資資料日 " + md((mg.TWSE || mg.TPEX).date) + "。融資增加＝借錢買股票的人變多。"));
   }
   if (any || mg.TWSE) box.appendChild(c);
@@ -965,7 +965,7 @@ function renderInst() {
     var t = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "#"), h("th", {}, "股票"), h("th", {}, "張數"), h("th", {}, "金額(億)"), streak ? h("th", {}, "連續") : null));
     rows.forEach(function (r, n) {
       var s = BY_CODE[r[0]], days = s && streak ? s.p.e[streak] : null;
-      t.appendChild(h("tr", {class: s ? "link" : "", onclick: s ? function () { openDetail(r[0]); } : null},
+      t.appendChild(h("tr", {class: s ? "clk" : "", onclick: s ? function () { openDetail(r[0]); } : null},
         h("td", {class: "meta"}, n + 1),
         h("td", {}, h("b", {}, r[0]), " " + r[1], h("div", {class: "tag"}, mktName(r[2]) + (s && s.p.sec ? "　" + s.p.sec : ""))),
         h("td", {class: dir > 0 ? "up" : "down"}, (r[3] > 0 ? "+" : "") + fi(r[3])),
@@ -1021,7 +1021,7 @@ function renderSearch() {
       return;
     }
     var rec = lsGet("dt_recent").filter(function (c) { return BY_CODE[c]; });
-    results.appendChild(h("div", {class: "sh"}, h("h3", {}, "最近查詢"), rec.length ? h("button", {class: "link", onclick: function () { lsSet("dt_recent", []); draw(); }}, "清除") : null));
+    results.appendChild(h("div", {class: "sh"}, h("h3", {}, "最近查詢"), rec.length ? h("button", {class: "lnk", onclick: function () { lsSet("dt_recent", []); draw(); }}, "清除") : null));
     if (!rec.length) results.appendChild(h("p", {class: "note"}, "還沒有查詢紀錄"));
     else results.appendChild(h("div", {class: "chips"}, rec.map(function (c) {
       return h("button", {class: "chip btn", onclick: function () { openDetail(c); }}, c + " " + BY_CODE[c].p.name); })));
@@ -1163,22 +1163,26 @@ function asofText(g) {
   return "";
 }
 function renderPicker() {
-  var box = h("div", {class: "picker"});
+  var box = h("div", {class: "picker", id: "pickerTop"});
   box.appendChild(h("div", {class: "pk-head"}, h("b", {}, "選股條件"), h("span", {class: "unit"}, "　已選 " + state.rules.length + " 項"),
     h("button", {class: "x", onclick: function () { state.picker = false; render(); }}, "✕")));
   GROUPS.forEach(function (g) {
     var fs = FIELDS.filter(function (f) { return f.g === g.g; });
     var used = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k] && FIELD_BY_KEY[r.k].g === g.g; }).length;
     var d = h("details", {class: "grp"});
-    if (state.open[g.g]) d.open = true;
+    if (state.open[g.g] || used) d.open = true;
     d.ontoggle = function () { state.open[g.g] = d.open; };
     d.appendChild(h("summary", {}, h("span", {class: "gname"}, g.name, used ? h("span", {class: "badge pick"}, "已選 " + used) : null),
       h("span", {class: "gsub"}, asofText(g))));
     d.appendChild(h("div", {class: "chips"}, fs.map(function (f) {
       var on = state.rules.some(function (r) { return r.k === f.k; });
-      return h("button", {class: "chip btn" + (on ? " on" : ""), onclick: function () {
-        state.rules.push(defaultRule(f.k)); saveRules(); render(); }}, f.label);
+      return h("button", {class: "chip btn" + (on ? " on" : ""), onclick: function () {  // 再點一次＝取消
+        if (on) state.rules = state.rules.filter(function (r) { return r.k !== f.k; });
+        else state.rules.push(defaultRule(f.k));
+        state.open[g.g] = true; state.preset = null; saveRules(); render(); }}, f.label);
     })));
+    // 這一類已選的條件：直接在這裡改數值／是否，結果即時更新
+    state.rules.forEach(function (r, i) { if (FIELD_BY_KEY[r.k] && FIELD_BY_KEY[r.k].g === g.g) d.appendChild(ruleRow(r, i)); });
     box.appendChild(d);
   });
   box.appendChild(h("button", {class: "btn wide", onclick: function () { state.rules = []; saveRules(); render(); }}, "清空所有條件"));
@@ -1187,9 +1191,7 @@ function renderPicker() {
 
 function ruleRow(r, idx) {
   var f = FIELD_BY_KEY[r.k];
-  var selF = h("select", {onchange: function () { state.rules[idx] = defaultRule(selF.value); saveRules(); render(); }},
-    groupedOptions(FIELDS, r.k));
-  var row = h("div", {class: "rule"}, selF);
+  var row = h("div", {class: "rule"}, h("span", {class: "rl"}, f.label));
   var upd = function () { saveRules(); runQuery(); };
   if (f.t === "num") {
     var selO = h("select", {onchange: function () { r.op = selO.value; saveRules(); render(); }},
@@ -1220,21 +1222,18 @@ function renderQuery() {
   var pr = h("div", {class: "chips"});
   presets(critOf(), MARKET.short, MARKET.long).forEach(function (ps) {
     pr.appendChild(h("button", {class: "chip btn" + (state.preset === ps.name ? " on" : ""), onclick: function () {
-      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); state.preset = ps.name; state.picker = false; saveRules(); render();
-      var el = document.getElementById("rulesTop");  // 選完跳到條件／新增條件那邊
+      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); state.preset = ps.name; state.picker = true; saveRules(); render();
+      var el = document.getElementById("pickerTop");  // 選完跳到「選股條件」分類那邊執行
       if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
     }}, ps.name));
   });
   box.appendChild(pr);
   box.appendChild(h("p", {class: "note"}, "「今日候選規則」會列出全部符合條件的股票；每日推播只取排名前 " + (MARKET.criteria.max_picks || 8) + " 檔（族群、法人優先）。條件會記在這支手機上。"));
-  var rulesBox = h("div", {class: "rules", id: "rulesTop"});
-  state.rules.forEach(function (r, i) { rulesBox.appendChild(ruleRow(r, i)); });
-  box.appendChild(rulesBox);
   var numFields = FIELDS.filter(function (f) { return f.t === "num"; });
   var selS = h("select", {onchange: function () { state.sortKey = selS.value; runQuery(); }},
     groupedOptions(numFields, state.sortKey, "排序："));
   box.appendChild(h("div", {class: "bar"},
-    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件"),
+    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : (state.rules.length ? "＋ 新增／修改條件（已選 " + state.rules.length + "）" : "＋ 新增條件")),
     state.rules.length ? h("button", {class: "btn", onclick: function () { state.rules = []; state.preset = null; saveRules(); render(); }}, "清除條件") : null));
   if (state.picker) box.appendChild(renderPicker());
   if (!state.rules.length && !state.picker) box.appendChild(h("p", {class: "note"}, "按「＋ 新增條件」選擇篩選條件，結果會依條件即時更新。"));
