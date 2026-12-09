@@ -222,6 +222,8 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 table.irk{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;font-size:13px}table.irk th{font-weight:400;color:var(--mute);text-align:right;padding:6px}
 table.irk td{padding:6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}table.irk td:nth-child(2),table.irk th:nth-child(2){text-align:left;white-space:normal}
 table.irk tr.link{cursor:pointer}
+.chip.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}#rulesTop{scroll-margin-top:12px}
+.ptitle{font-size:1.15rem!important;font-weight:700;margin:2px 0 10px!important}
 .search.big{font-size:16px;padding:12px 14px;border-radius:12px}.search-page h2{font-size:1.1rem;margin:4px 0 8px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin:6px 0;cursor:pointer}
 .srow .sr{text-align:right;white-space:nowrap}.small{font-size:12px}.sh{display:flex;justify-content:space-between;align-items:center}
@@ -734,9 +736,8 @@ async function init() {
   });
   if (PICKS && PICKS.picks) PICKS.picks.forEach(function (x) { PICK_BY_CODE[x.symbol] = x; });
   if (PICKS && PICKS.shorts) PICKS.shorts.forEach(function (x) { SHORT_BY_CODE[x.symbol] = x; });
-  try { var saved = JSON.parse(localStorage.getItem("dt_rules") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem("dt_rules2") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
   try { state.rules = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k]; }); } catch (e) { state.rules = []; }
-  if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[0].rules.map(function (r) { return Object.assign({}, r); });
   var hs = (location.hash || "").replace("#", "");
   if (hs === "query" || hs === "disp" || hs === "search" || hs === "ov" || hs === "inst") state.tab = hs;
   render();
@@ -746,10 +747,6 @@ async function init() {
 function render() {
   var app = document.getElementById("app");
   app.innerHTML = "";
-  app.appendChild(h("header", {},
-    h("h1", {}, "當沖候選" + (PICKS && PICKS.tradeDate ? "　" + PICKS.tradeDate : "")),
-    h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated +
-      "　", h("a", {href: "debug.html"}, "除錯報告"))));
   var view = {picks: renderPicks, ov: renderOverview, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
   app.appendChild(view());
   app.appendChild(bottomNav());
@@ -954,7 +951,7 @@ function renderOverview() {
 // ---------- 法人買賣超 ----------
 function renderInst() {
   var box = h("section", {class: "instp"}), R = MARKET.ov && MARKET.ov.instRank;
-  box.appendChild(h("h2", {}, "三大法人買賣超"));
+  box.appendChild(h("h2", {class: "ptitle"}, "三大法人買賣超"));
   if (!R) { box.appendChild(h("p", {class: "note"}, "個股法人資料還沒抓到（執行 extra 後會出現）。")); return box; }
   var who = state.instWho || "f", names = {f: "外資", i: "投信", d: "自營商", t: "三大合計"};
   box.appendChild(h("div", {class: "seg2"}, ["f", "i", "d", "t"].map(function (k) {
@@ -1040,7 +1037,6 @@ function renderSearch() {
     placeholder: "代碼或公司名稱（如 2330 或 台積電）", value: state.q || "",
     oninput: function (e) { state.q = e.target.value; draw(); },
     onkeydown: function (e) { if (e.key === "Enter") { var hits = searchHits(state.q || ""); if (hits.length) openDetail(hits[0].p.code); } }});
-  box.appendChild(h("h2", {}, "查詢個股"));
   box.appendChild(input);
   box.appendChild(results);
   draw();
@@ -1050,8 +1046,9 @@ function renderSearch() {
 // ---------- 今日候選 ----------
 function renderPicks() {
   var box = h("section", {});
+  box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
-  box.appendChild(h("p", {class: "note"}, "交易日 " + PICKS.tradeDate + "　" + (PICKS.reason || "")));
+  if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });
   if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
   var view = "compact";
@@ -1105,6 +1102,7 @@ function renderPicks() {
 // ---------- 處置／注意 ----------
 function renderDisp() {
   var box = h("section", {}), D = MARKET.disp;
+  box.appendChild(h("h2", {class: "ptitle"}, "注意／處置"));
   if (!D) { box.appendChild(h("p", {class: "note"}, "還沒有處置／注意資料（等下一次 screen 執行後產生）。")); return box; }
   var sub = state.dispTab || "in";
   var lists = {in: D.active || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
@@ -1144,7 +1142,7 @@ function sectors() {
   STOCKS.forEach(function (s) { if (s.p.sec) set[s.p.sec] = 1; });
   return Object.keys(set).sort();
 }
-function saveRules() { try { localStorage.setItem("dt_rules", JSON.stringify(state.rules)); } catch (e) {} }
+function saveRules() { try { localStorage.setItem("dt_rules2", JSON.stringify(state.rules)); } catch (e) {} }
 
 function groupedOptions(fields, cur, prefix) {
   return GROUPS.map(function (g) {
@@ -1219,25 +1217,28 @@ function ruleRow(r, idx) {
 var resultBox = null;
 function renderQuery() {
   var box = h("section", {});
-  var crit = critOf();
-  box.appendChild(h("input", {class: "search", placeholder: "搜尋代號或名稱（和下面條件一起生效）", value: state.text,
-    oninput: function (e) { state.text = e.target.value.trim(); runQuery(); }}));
   var pr = h("div", {class: "chips"});
-  presets(crit, MARKET.short, MARKET.long).forEach(function (ps) {
-    pr.appendChild(h("button", {class: "chip btn", onclick: function () {
-      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); saveRules(); render(); }}, ps.name));
+  presets(critOf(), MARKET.short, MARKET.long).forEach(function (ps) {
+    pr.appendChild(h("button", {class: "chip btn" + (state.preset === ps.name ? " on" : ""), onclick: function () {
+      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); state.preset = ps.name; state.picker = false; saveRules(); render();
+      var el = document.getElementById("rulesTop");  // 選完跳到條件／新增條件那邊
+      if (el) el.scrollIntoView({behavior: "smooth", block: "start"});
+    }}, ps.name));
   });
   box.appendChild(pr);
   box.appendChild(h("p", {class: "note"}, "「今日候選規則」會列出全部符合條件的股票；每日推播只取排名前 " + (MARKET.criteria.max_picks || 8) + " 檔（族群、法人優先）。條件會記在這支手機上。"));
-  var rulesBox = h("div", {class: "rules"});
+  var rulesBox = h("div", {class: "rules", id: "rulesTop"});
   state.rules.forEach(function (r, i) { rulesBox.appendChild(ruleRow(r, i)); });
   box.appendChild(rulesBox);
   var numFields = FIELDS.filter(function (f) { return f.t === "num"; });
   var selS = h("select", {onchange: function () { state.sortKey = selS.value; runQuery(); }},
     groupedOptions(numFields, state.sortKey, "排序："));
-  if (state.picker) box.appendChild(renderPicker());
   box.appendChild(h("div", {class: "bar"},
-    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件（依分類）"),
+    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件"),
+    state.rules.length ? h("button", {class: "btn", onclick: function () { state.rules = []; state.preset = null; saveRules(); render(); }}, "清除條件") : null));
+  if (state.picker) box.appendChild(renderPicker());
+  if (!state.rules.length && !state.picker) box.appendChild(h("p", {class: "note"}, "按「＋ 新增條件」選擇篩選條件，結果會依條件即時更新。"));
+  box.appendChild(h("div", {class: "bar"},
     selS, h("button", {class: "btn", onclick: function () { state.sortDir *= -1; runQuery(); }}, state.sortDir < 0 ? "由大到小" : "由小到大")));
   resultBox = h("div", {});
   box.appendChild(resultBox);
@@ -1247,9 +1248,7 @@ function renderQuery() {
 
 function runQuery() {
   if (!resultBox) return;
-  var t = state.text.toLowerCase();
   var rows = STOCKS.filter(function (s) {
-    if (t && s.p.code.toLowerCase().indexOf(t) !== 0 && s.p.name.toLowerCase().indexOf(t) < 0) return false;
     return matchAll(s.m, state.rules);
   });
   var k = state.sortKey, d = state.sortDir;
