@@ -1,0 +1,199 @@
+"""總覽頁用的大盤資料：加權／櫃買指數與成交值、三大法人買賣金額、融資餘額、20 日前個股融資。
+
+每類各自一個步驟，失敗只會讓總覽少那一塊；已抓過的日期存在 data/overview.json，不重抓。
+"""
+import json
+import os
+from datetime import date
+
+from .sources import get_json, num
+
+PATH = os.path.join("data", "overview.json")
+TWSE = "https://www.twse.com.tw/rwd/zh"
+TPEX = "https://www.tpex.org.tw/www/zh-tw"
+MONTHS = 4       # 指數抓近幾個月（月線、近期高點、成交值均量）
+INST_DAYS = 5    # 三大法人近幾天
+MG_BACK = 20     # 融資和幾個交易日前比
+
+
+def load():
+    try:
+        with open(PATH, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _d8(d):
+    return d.replace("-", "")
+
+
+def _slash(d):
+    return d.replace("-", "/")
+
+
+def _iso(roc):
+    """'115/12/01' → '2026-12-01'"""
+    y, m, d = str(roc).strip().split("/")
+    return f"{int(y) + 1911:04d}-{int(m):02d}-{int(d):02d}"
+
+
+def _tables(obj):
+    if isinstance(obj, dict) and isinstance(obj.get("tables"), list):
+        return obj["tables"]
+    return [obj] if isinstance(obj, dict) and obj.get("data") else []
+
+
+def _months(td):
+    y, m = int(td[:4]), int(td[5:7])
+    out = []
+    for _ in range(MONTHS):
+        out.append(f"{y:04d}-{m:02d}-01")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return out[::-1]
+
+
+def fetch_index(run, cfg, ov, td):
+    """日成交資訊：{市場: {日期: [收盤指數, 漲跌點, 成交值億]}}"""
+    idx = ov.setdefault("idx", {"TWSE": {}, "TPEX": {}})
+    for mk in ("TWSE", "TPEX"):
+        with run.step(f"overview:index:{mk}") as st:
+            have = idx.setdefault(mk, {})
+            for m in _months(td):
+                done = any(k[:7] == m[:7] for k in have)
+                if done and m[:7] != td[:7] and m[:7] != _months(td)[-2][:7]:
+                    continue  # 舊月份抓過就不再抓（當月與上月每次更新）
+                if mk == "TWSE":
+                    obj = get_json(st, f"{TWSE}/afterTrading/FMTQIK?date={_d8(m)}&response=json", cfg)
+                    for r in obj.get("data") or []:
+                        have[_iso(r[0])] = [num(r[4]), num(r[5]), round((num(r[2]) or 0) / 1e8, 1)]
+                else:
+                    obj = get_json(st, f"{TPEX}/afterTrading/tradingIndex?date={_slash(m)}&response=json", cfg)
+                    for t in _tables(obj):
+                        for r in t.get("data") or []:
+                            have[_iso(r[0])] = [num(r[4]), num(r[5]), round((num(r[2]) or 0) / 1e5, 1)]
+            keep = sorted(have)[-90:]
+            idx[mk] = {k: have[k] for k in keep}
+            st.info("天數", len(keep))
+            st.info("最新", keep[-1] if keep else None)
+
+
+def _insti_twse(rows):
+    v = {r[0]: (num(r[3]) or 0) / 1e8 for r in rows}
+    f = v.get("外資及陸資(不含外資自營商)", 0) + v.get("外資自營商", 0)
+    i = v.get("投信", 0)
+    d = v.get("自營商(自行買賣)", 0) + v.get("自營商(避險)", 0) + v.get("自營商", 0)
+    return {"f": round(f, 1), "i": round(i, 1), "d": round(d, 1), "t": round(f + i + d, 1)}
+
+
+def _insti_tpex(rows):
+    v = {str(r[0]).strip(): (num(r[3]) or 0) / 1e8 for r in rows}
+    f, i, d = v.get("外資及陸資合計", 0), v.get("投信", 0), v.get("自營商合計", 0)
+    return {"f": round(f, 1), "i": round(i, 1), "d": round(d, 1), "t": round(f + i + d, 1)}
+
+
+def fetch_insti(run, cfg, ov, days):
+    """三大法人買賣金額（億）：{市場: {日期: {f, i, d, t}}}"""
+    ins = ov.setdefault("insti", {"TWSE": {}, "TPEX": {}})
+    for mk in ("TWSE", "TPEX"):
+        with run.step(f"overview:insti:{mk}") as st:
+            have = ins.setdefault(mk, {})
+            for d in days[-INST_DAYS:]:
+                if d in have:
+                    continue
+                if mk == "TWSE":
+                    obj = get_json(st, f"{TWSE}/fund/BFI82U?type=day&dayDate={_d8(d)}&response=json", cfg)
+                    rows = obj.get("data") or []
+                    if rows:
+                        have[d] = _insti_twse(rows)
+                else:
+                    obj = get_json(st, f"{TPEX}/insti/summary?type=Daily&date={_slash(d)}&response=json", cfg)
+                    rows = [r for t in _tables(obj) for r in (t.get("data") or [])]
+                    if rows:
+                        have[d] = _insti_tpex(rows)
+                if d not in have:
+                    st.warn(f"{d} 沒有資料（可能還沒公布）")
+            ins[mk] = {k: have[k] for k in sorted(have)[-10:]}
+            st.info("日期", sorted(ins[mk]))
+
+
+def _margin_twse(st, cfg, d, per_stock):
+    obj = get_json(st, f"{TWSE}/marginTrading/MI_MARGN?date={_d8(d)}&selectType={'ALL' if per_stock else 'MS'}&response=json", cfg)
+    tot, per = None, {}
+    for t in _tables(obj):
+        f = t.get("fields") or []
+        for r in t.get("data") or []:
+            if r and r[0] == "融資(交易單位)":
+                tot = tot or {}
+                tot.update(lots=num(r[5]), lots0=num(r[4]))
+            elif r and r[0] == "融資金額(仟元)":
+                tot = tot or {}
+                tot.update(amt=round((num(r[5]) or 0) / 1e5, 1), amt0=round((num(r[4]) or 0) / 1e5, 1))
+            elif per_stock and len(f) > 6 and f[0] == "代號" and len(str(r[0]).strip()) == 4:
+                per[str(r[0]).strip()] = num(r[6])
+    return tot, per
+
+
+def _margin_tpex(st, cfg, d):
+    obj = get_json(st, f"{TPEX}/margin/balance?date={_slash(d)}&response=json", cfg)
+    per, lots, lots0 = {}, 0.0, 0.0
+    for t in _tables(obj):
+        f = t.get("fields") or []
+        if "資餘額" not in f:
+            continue
+        i_bal, i_prev = f.index("資餘額"), f.index("前資餘額(張)") if "前資餘額(張)" in f else 2
+        for r in t.get("data") or []:
+            b, p = num(r[i_bal]), num(r[i_prev])
+            lots += b or 0
+            lots0 += p or 0
+            if len(str(r[0]).strip()) == 4:
+                per[str(r[0]).strip()] = b
+    return ({"lots": lots, "lots0": lots0} if per else None), per
+
+
+def fetch_margin(run, cfg, ov, days):
+    """融資總額（最新一天）與 MG_BACK 個交易日前的個股融資餘額（張）。"""
+    td = days[-1]
+    with run.step("overview:margin") as st:
+        mg = ov.setdefault("margin", {})
+        for mk in ("TWSE", "TPEX"):
+            if (mg.get(mk) or {}).get("date") == td:
+                continue
+            tot, _ = _margin_twse(st, cfg, td, False) if mk == "TWSE" else _margin_tpex(st, cfg, td)
+            if tot:
+                mg[mk] = dict(tot, date=td)
+            else:
+                st.warn(f"{mk} {td} 融資總額沒有資料（可能還沒公布）")
+        st.info("融資", mg)
+    if len(days) <= MG_BACK:
+        return
+    past = days[-1 - MG_BACK]
+    with run.step("overview:margin_past") as st:
+        old = ov.get("mgPast") or {}
+        if old.get("date") == past and old.get("mg"):
+            st.info("已有", past)
+            return
+        _, a = _margin_twse(st, cfg, past, True)
+        _, b = _margin_tpex(st, cfg, past)
+        if not (a or b):
+            st.warn(f"{past} 個股融資沒有資料")
+            return
+        ov["mgPast"] = {"date": past, "mg": {**a, **b}}
+        st.info(f"{past} 個股融資", len(a) + len(b))
+
+
+def build(run, cfg, days):
+    """days＝已收盤交易日（舊→新）。更新並存 data/overview.json。"""
+    if not days:
+        return {}
+    ov = load()
+    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days)):
+        try:
+            fn(run, cfg, ov, arg)
+        except Exception as ex:  # noqa: BLE001  單一區塊失敗不影響其他
+            run.note(f"總覽 {fn.__name__} 失敗：{ex!r}"[:300])
+    ov["updated"] = date.today().isoformat()
+    os.makedirs("data", exist_ok=True)
+    with open(PATH, "w", encoding="utf-8") as f:
+        json.dump(ov, f, ensure_ascii=False, separators=(",", ":"))
+    return ov

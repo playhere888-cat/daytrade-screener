@@ -6,7 +6,7 @@ import os
 import sys
 from datetime import datetime, timedelta
 
-from dt import disposal, extra, live, output, screen, sources as S, store, web
+from dt import disposal, extra, live, output, overview, screen, sources as S, store, web
 from dt.debug import Run, StepError, TZ, die
 
 
@@ -144,6 +144,10 @@ def cmd_screen(cfg, args):
         extra.fetch_extra(run, cfg)
     except Exception as ex:  # noqa: BLE001
         run.note(f"附加資料抓取失敗：{ex!r}"[:300])
+    try:  # 總覽頁的大盤資料
+        overview.build(run, cfg, store.dates())
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"總覽資料抓取失敗：{ex!r}"[:300])
     web.build_web(run, cfg)
     text = output.telegram_text(trade_date, result, reason, warnings, run)
     if output.pages_url():
@@ -290,6 +294,7 @@ def cmd_extra(cfg, args):
             disposal.build(run, cfg, trade_date, td, ds)
         except Exception as ex:  # noqa: BLE001
             run.note(f"處置追蹤失敗：{ex!r}"[:300])
+        overview.build(run, cfg, ds)
     web.build_web(run, cfg)
     return finish(run)
 
