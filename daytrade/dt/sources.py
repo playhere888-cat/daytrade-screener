@@ -272,6 +272,21 @@ def fetch_inst(run, cfg, market, td):
     return out
 
 
+def fetch_inst_tpex_by_date(run, cfg, td):
+    """回補用：指定日期的上櫃個股法人（櫃買 www 版，欄位名重複所以用位置：外資(不含自營) 第4欄、投信 第13欄）。"""
+    out = {}
+    with run.step(f"tpex_inst_{td}") as st:
+        obj = get_json(st, f"https://www.tpex.org.tw/www/zh-tw/insti/dailyTrade?type=Daily&sect=EW&date={td.replace('-', '/')}&response=json", cfg)
+        for t in (obj.get("tables") or []) if isinstance(obj, dict) else []:
+            for r in t.get("data") or []:
+                if len(r) >= 14:
+                    out[str(r[0]).strip()] = {"foreign": num(r[4]) or 0.0, "trust": num(r[13]) or 0.0}
+        st.info("筆數", len(out))
+        if not out:
+            die(st, f"{td} 上櫃法人沒有資料")
+    return out
+
+
 PERIOD_KEYS = ["處置起迄時間", "處置起訖時間", "DispositionPeriod"]
 
 

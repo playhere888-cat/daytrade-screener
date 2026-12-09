@@ -243,6 +243,9 @@ def cmd_diagnose(cfg, args):
 
 
 # ---------- backfill ----------
+INST_BACK = 20
+
+
 def cmd_backfill(cfg, args):
     """確保最近 N 個交易日都有快照：由新到舊檢查，缺的才抓，休市日自動略過。"""
     run = Run("backfill")
@@ -272,7 +275,24 @@ def cmd_backfill(cfg, args):
         counted += 1
         saved += 1
         run.note(f"{iso} 已回補：上市{len(twse)} 上櫃{len(tpex)}")
-    run.note(f"最近 {counted} 個交易日已齊，本次新補 {saved} 天（法人資料不回補，只影響加分）")
+    run.note(f"最近 {counted} 個交易日已齊，本次新補 {saved} 天")
+    # 法人：最近 INST_BACK 天缺法人的快照逐日補（近5日合計、連買賣天數要用）
+    filled = 0
+    for iso in store.dates()[-INST_BACK:]:
+        snap = store.load(iso)
+        if not snap or snap.get("inst"):
+            continue
+        inst = {}
+        inst.update(S.fetch_inst(run, cfg, "twse", iso))
+        try:
+            inst.update(S.fetch_inst_tpex_by_date(run, cfg, iso))
+        except StepError:
+            pass
+        if inst:
+            snap["inst"] = inst
+            store.save(snap, keep_n(cfg) + args.days)
+            filled += 1
+    run.note(f"法人資料回補 {filled} 天（最近 {INST_BACK} 個交易日）")
     web.build_web(run, cfg)
     return finish(run)
 

@@ -11,7 +11,7 @@
 | 平日 08:50 | `python run.py live` | 先等 08:20 的今日候選推上來（最多 40 分鐘），再盤中即時監控候選（09:00 開盤後才判斷，試撮價不觸發）：接近進場／進場／停損／目標、漲跌幅跨階、大額成交 → Telegram；設定在 `config.json → live` |
 | 手動 | Actions → `extra` / `evening` | 只重抓附加資料並更新網站／收盤快照＋更新網站 |
 | 手動 | Actions → Tools → `diagnose` | 逐一探測每個資料來源、列出實際欄位、搜尋 swagger |
-| 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做） |
+| 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做），並補最近 20 個交易日缺的三大法人 |
 
 ## 上線步驟
 1. 建 repo，放入全部檔案（含 `.github/`）。
