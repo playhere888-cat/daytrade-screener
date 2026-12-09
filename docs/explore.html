@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>當沖 K線與條件查詢</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66}}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
 #app{max-width:980px;margin:0 auto;padding:14px 12px 60px}
@@ -18,18 +18,27 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
 .row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
-.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .chip.btn{font-size:13px;padding:5px 11px}.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn{padding:7px 11px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;font-size:14px}
-.badge{display:inline-block;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f0883e33;color:#d9480f}.badge.pick{background:#1c7ed633;color:var(--accent)}
+.badge{display:inline-block;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f0883e33;color:#d9480f;font-weight:400}
+.badge.bad,.pill.bad{background:#e0313126;color:var(--up)}.badge.warn{background:#fab00526;color:#b7791f}.badge.ok,.pill.ok{background:#2b8a3e22;color:var(--down)}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#f0883e33;color:#d9480f;margin-right:6px}.card.flat{cursor:default}.badge.pick{background:#1c7ed633;color:var(--accent)}
 .search{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;margin-bottom:6px}
 .rules{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .rule{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);padding:8px;border-radius:10px;border:1px solid var(--line)}
 .rule select,.rule input,.bar select{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:14px;max-width:100%}
 .rule input{width:90px}.unit{color:var(--mute);font-size:13px}.x{margin-left:auto;border:0;background:none;color:var(--mute);font-size:16px}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.picker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}
+.pk-head{display:flex;align-items:center;padding:4px 2px 8px}
+.grp{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg)}
+.grp summary{list-style:none;cursor:pointer;padding:9px 30px 9px 12px;display:flex;flex-direction:column;gap:2px;position:relative}
+.grp summary::-webkit-details-marker{display:none}.grp summary::after{content:"▾";position:absolute;right:12px;top:12px;color:var(--mute)}.grp[open] summary::after{content:"▴"}
+.grp[open] summary{border-bottom:1px solid var(--line)}.grp .chips{padding:8px 10px}
+.gname{font-weight:600;font-size:14px}.gsub{font-size:12px;color:var(--mute)}.btn.wide{width:100%;margin-top:6px}
 .wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}

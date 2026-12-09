@@ -8,6 +8,8 @@ import os
 from datetime import datetime
 
 from . import store
+from . import disposal
+from .extra import load_extra
 from .debug import TZ, die
 from .screen import LONG_DEFAULT, short_cfg
 
@@ -35,11 +37,29 @@ def build_web(run, cfg, out_dir="docs"):
         sectors = _load(os.path.join("data", "sectors.json"), {}).get("map", {})
         excl = _load(os.path.join("data", "exclusions.json"), {})
         inst = latest.get("inst") or {}
+        ext = load_extra()
+        disp = disposal.load()
+        dmap = {}  # 每檔的處置／注意狀態
+        for c, n in (disp.get("notice") or {}).items():
+            dmap[c] = {"cons": n["cons"], "c10": n["c10"], "c30": n["c30"], "today": n["today"]}
+        for r in disp.get("exited", []):
+            dmap.setdefault(r["code"], {}).update(st="exited", end=r["end"])
+        for r in disp.get("risk", []):
+            dmap.setdefault(r["code"], {}).update(st="risk", second=r.get("second"))
+        for r in disp.get("active", []):
+            dmap.setdefault(r["code"], {}).update(st="in", start=r["start"], end=r["end"], min=r.get("minutes"), lv=r.get("level"),
+                                                  left=r.get("daysLeft"))
+        inst_snaps = []  # 由新到舊、連續有法人資料的快照（回補的快照沒有法人）
+        for s in reversed(snaps):
+            if not s.get("inst"):
+                break
+            inst_snaps.append(s["inst"])
         last5 = snaps[-5:]
         stocks = []
         for code, q in sorted(latest["quotes"].items()):
             vals = [s["quotes"][code]["value"] for s in last5 if code in s["quotes"]]
-            if not ((vals and sum(vals) / len(vals) >= umin) or code in pick_codes):
+            st_ = dmap.get(code, {})
+            if not ((vals and sum(vals) / len(vals) >= umin) or code in pick_codes or st_.get("st") or st_.get("today")):
                 continue
             ser = {k: [] for k in "ohlcvt"}
             for s in snaps:
@@ -51,7 +71,18 @@ def build_web(run, cfg, out_dir="docs"):
                     for k in ser:
                         ser[k].append(None)
             ins = inst.get(code)
-            stocks.append({"code": code, "name": q["name"], "mkt": q["market"], "sec": sectors.get(code, ""),
+            e = dict(ext["stocks"].get(code, {}))
+            for k, name in (("foreign", "f"), ("trust", "i")):
+                seq = [s.get(code, {}).get(k, 0) / 1000 for s in inst_snaps]
+                if seq:
+                    e[name + "5"] = round(sum(seq[:5]))  # 近 5 日合計（張）
+                    streak, sign = 0, (1 if seq[0] > 0 else -1 if seq[0] < 0 else 0)
+                    while sign and streak < len(seq) and seq[streak] * sign > 0:
+                        streak += 1
+                    e[name + "Days"] = streak * sign  # 正＝連買天數、負＝連賣天數
+            if code in dmap:
+                e["disp"] = dmap[code]
+            stocks.append({"e": e, "code": code, "name": q["name"], "mkt": q["market"], "sec": sectors.get(code, ""),
                            "x": [k for k, v in excl.items() if v and code in v],
                            "f": round(ins["foreign"] / 1000) if ins else None,
                            "i": round(ins["trust"] / 1000) if ins else None,
@@ -60,7 +91,10 @@ def build_web(run, cfg, out_dir="docs"):
         doc = {"updated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), "dataDate": latest["date"], "dates": ds,
                "universe_min_turnover": umin,
                "criteria": {k: c[k] for k in ("avg_days", "vol_ratio_min", "turnover_min", "amp5_min", "limit_down_pct", "max_picks")},
-               "price": cfg["price"], "short": short_cfg(cfg), "long": {**LONG_DEFAULT, **cfg.get("long", {})}, "stocks": stocks}
+               "price": cfg["price"], "short": short_cfg(cfg),
+               "disp": {k: disp.get(k, []) for k in ("active", "upcoming", "exited", "risk", "noticed")} if disp else None,
+               "dispDate": disp.get("td") if disp else None,
+               "asof": {**ext.get("asof", {}), "inst": latest["date"] if inst else None, "instDays": len(inst_snaps)}, "long": {**LONG_DEFAULT, **cfg.get("long", {})}, "stocks": stocks}
         os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
         with open(os.path.join(out_dir, "data", "market.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
@@ -90,8 +124,8 @@ EXPLORE_HTML = r'''<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>當沖 K線與條件查詢</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66}}
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
 #app{max-width:980px;margin:0 auto;padding:14px 12px 60px}
@@ -103,18 +137,27 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
 .row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
-.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}
+.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
 .chip.btn{font-size:13px;padding:5px 11px}.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn{padding:7px 11px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;font-size:14px}
-.badge{display:inline-block;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f0883e33;color:#d9480f}.badge.pick{background:#1c7ed633;color:var(--accent)}
+.badge{display:inline-block;font-size:11px;margin-left:6px;padding:1px 6px;border-radius:6px;background:#f0883e33;color:#d9480f;font-weight:400}
+.badge.bad,.pill.bad{background:#e0313126;color:var(--up)}.badge.warn{background:#fab00526;color:#b7791f}.badge.ok,.pill.ok{background:#2b8a3e22;color:var(--down)}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;background:#f0883e33;color:#d9480f;margin-right:6px}.card.flat{cursor:default}.badge.pick{background:#1c7ed633;color:var(--accent)}
 .search{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font-size:15px;margin-bottom:6px}
 .rules{display:flex;flex-direction:column;gap:6px;margin:8px 0}
 .rule{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--card);padding:8px;border-radius:10px;border:1px solid var(--line)}
 .rule select,.rule input,.bar select{padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);font-size:14px;max-width:100%}
 .rule input{width:90px}.unit{color:var(--mute);font-size:13px}.x{margin-left:auto;border:0;background:none;color:var(--mute);font-size:16px}
-.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.picker{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:8px 0}
+.pk-head{display:flex;align-items:center;padding:4px 2px 8px}
+.grp{border:1px solid var(--line);border-radius:10px;margin:6px 0;background:var(--bg)}
+.grp summary{list-style:none;cursor:pointer;padding:9px 30px 9px 12px;display:flex;flex-direction:column;gap:2px;position:relative}
+.grp summary::-webkit-details-marker{display:none}.grp summary::after{content:"▾";position:absolute;right:12px;top:12px;color:var(--mute)}.grp[open] summary::after{content:"▴"}
+.grp[open] summary{border-bottom:1px solid var(--line)}.grp .chips{padding:8px 10px}
+.gname{font-weight:600;font-size:14px}.gsub{font-size:12px;color:var(--mute)}.btn.wide{width:100%;margin-top:6px}
 .wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}
@@ -159,12 +202,44 @@ function roundDown(p) { var t = tick(p); return r2(Math.floor(p / t + 1e-9) * t)
 function roundUp(p) { var t = tick(p); return r2(Math.ceil(p / t - 1e-9) * t); }
 function maxOf(a) { var m = -Infinity; for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
 function minOf(a) { var m = Infinity; for (var i = 0; i < a.length; i++) if (a[i] < m) m = a[i]; return m; }
+function ema(a, n) {
+  var out = new Array(a.length).fill(null), k = 2 / (n + 1), e = null;
+  for (var i = 0; i < a.length; i++) { e = e == null ? a[i] : a[i] * k + e * (1 - k); out[i] = e; }
+  return out;
+}
+// MACD(12,26,9)：DIF＝EMA12−EMA26、MACD(訊號線)＝DIF 的 EMA9、柱狀體＝DIF−MACD
+function macd(c) {
+  var e12 = ema(c, 12), e26 = ema(c, 26), dif = c.map(function (_, i) { return e12[i] - e26[i]; });
+  var dea = ema(dif, 9);
+  return {dif: dif, dea: dea, osc: dif.map(function (v, i) { return v - dea[i]; })};
+}
+// KD(9,3,3)：RSV＝(收−9日最低)/(9日最高−9日最低)×100；K、D 以 1/3 平滑，起始 50
+function kd(p) {
+  var K = [], D = [], k = 50, d = 50;
+  for (var i = 0; i < p.c.length; i++) {
+    var a = Math.max(0, i - 8), hi = maxOf(p.h.slice(a, i + 1)), lo = minOf(p.l.slice(a, i + 1));
+    var rsv = hi > lo ? (p.c[i] - lo) / (hi - lo) * 100 : 50;
+    k = k * 2 / 3 + rsv / 3; d = d * 2 / 3 + k / 3; K.push(k); D.push(d);
+  }
+  return {k: K, d: D};
+}
+// RSI(n)：Wilder 平滑
+function rsi(c, n) {
+  n = n || 14;
+  if (c.length <= n) return null;
+  var g = 0, l = 0, i;
+  for (i = 1; i <= n; i++) { var x = c[i] - c[i - 1]; if (x > 0) g += x; else l -= x; }
+  g /= n; l /= n;
+  for (i = n + 1; i < c.length; i++) { var y = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(y, 0)) / n; l = (l * (n - 1) + Math.max(-y, 0)) / n; }
+  return l === 0 ? 100 : 100 - 100 / (1 + g / l);
+}
+function std(a) { var m = mean(a), s = 0; for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m); return Math.sqrt(s / a.length); }
 
 function prep(s, dates) {
   var idx = [], i;
   for (i = 0; i < s.c.length; i++) if (s.c[i] != null && s.h[i] != null && s.l[i] != null) idx.push(i);
   var g = function (a) { return idx.map(function (j) { return a[j]; }); };
-  var p = {code: s.code, name: s.name, mkt: s.mkt, sec: s.sec || "", x: s.x || [], f: s.f == null ? null : s.f,
+  var p = {code: s.code, name: s.name, mkt: s.mkt, sec: s.sec || "", x: s.x || [], e: s.e || {}, f: s.f == null ? null : s.f,
            i: s.i == null ? null : s.i, pc: s.pc == null ? null : s.pc, dates: g(dates),
            h: g(s.h), l: g(s.l), c: g(s.c), v: g(s.v).map(function (v) { return v || 0; }),
            t: g(s.t).map(function (v) { return v || 0; })};
@@ -233,7 +308,7 @@ function metrics(p, crit, pr, sc) {
   var u = 0;
   for (j = L; j > 0 && p.c[j] > p.c[j - 1]; j--) u++;
   m.upDays = u;
-  m.limitDown = m.chg != null ? m.chg <= crit.limit_down_pct : null;
+  m.limitDown = m.chg != null ? m.chg <= crit.limit_down_pct : false;  // 沒有昨收時視為未跌停（與 Python 篩選一致）
   m.excluded = p.x.length > 0;
   m.foreign = p.f; m.trust = p.i;
   m.mkt = p.mkt; m.sec = p.sec;
@@ -245,6 +320,53 @@ function metrics(p, crit, pr, sc) {
   m.breakdown20 = n >= 21 ? c < minOf(p.l.slice(n - 21, n - 1)) : null;
   var ps = planShort(p, sc, D);
   m.sEntry = ps.entry; m.sStop = ps.stop; m.sTarget = ps.target; m.rrShort = ps.rr; m.planOkShort = ps.ok;
+  // 價格／成交量／漲跌幅
+  m.open = p.o[L]; m.high = p.h[L]; m.low = p.l[L];
+  m.distLow60 = m.low60 ? (c / m.low60 - 1) * 100 : null;
+  m.vol = p.v[L];
+  m.avgVol5 = L >= 5 ? mean(p.v.slice(L - 5, L)) : null;
+  var pv20 = L >= 20 ? mean(p.v.slice(L - 20, L)) : null;
+  m.volRatio20 = pv20 ? p.v[L] / pv20 : null;
+  var vu = 0;
+  for (j = L; j > 0 && p.v[j] > p.v[j - 1]; j--) vu++;
+  m.volUpDays = vu;
+  m.gap = pc ? (p.o[L] - pc) / pc * 100 : null;
+  m.amp = pc ? (p.h[L] - p.l[L]) / pc * 100 : null;
+  var dd = 0;
+  for (j = L; j > 0 && p.c[j] < p.c[j - 1]; j--) dd++;
+  m.downDays = dd;
+  m.limitUp = m.chg != null ? m.chg >= -crit.limit_down_pct : null;
+  // 技術指標
+  [5, 10, 60].forEach(function (k) { m["bias" + k] = m["ma" + k] != null ? (c / m["ma" + k] - 1) * 100 : null; });
+  if (n >= 35) {
+    var md = macd(p.c);
+    m.macdDif = md.dif[L]; m.macdDea = md.dea[L]; m.macdOsc = md.osc[L];
+    m.macdGold = md.osc[L] > 0 && md.osc[L - 1] <= 0; m.macdDead = md.osc[L] < 0 && md.osc[L - 1] >= 0;
+    m.macdAbove0 = md.dif[L] > 0;
+  }
+  if (n >= 10) {
+    var k9 = kd(p);
+    m.k9 = k9.k[L]; m.d9 = k9.d[L];
+    m.kdGold = k9.k[L] > k9.d[L] && k9.k[L - 1] <= k9.d[L - 1]; m.kdDead = k9.k[L] < k9.d[L] && k9.k[L - 1] >= k9.d[L - 1];
+  }
+  m.rsi14 = rsi(p.c, 14);
+  if (n >= 20 && m.ma20) {
+    var sd = std(p.c.slice(n - 20)), up = m.ma20 + 2 * sd, dn = m.ma20 - 2 * sd;
+    m.bbPos = up > dn ? (c - dn) / (up - dn) : null; m.bbWidth = (up - dn) / m.ma20 * 100;
+  }
+  // 附加資料（基本資料／千張大戶／籌碼／基本面），沒有就是 null
+  var e = p.e || {};
+  ["cap", "dt", "dts", "big", "bigChg", "holders", "holdersChg", "f5", "i5", "fDays", "iDays", "mg", "mgChg", "ss", "ssChg", "msr",
+   "pe", "pb", "dy", "eps", "rev", "revYoY", "revMoM", "revCumYoY"].forEach(function (k) { m[k] = e[k] == null ? null : e[k]; });
+  m.turnoverRate = e.sh ? p.v[L] / e.sh * 100 : null;  // 週轉率＝成交張數／發行張數
+  // 處置／注意（p.dispOn＝有處置追蹤資料；沒有記錄的股票就是 0 次／否）
+  var ds = e.disp || {};
+  if (p.dispOn || e.disp) {
+    m.inDisp = ds.st === "in"; m.riskDisp = ds.st === "risk"; m.exitedDisp = ds.st === "exited";
+    m.noticeToday = !!ds.today; m.noticeCons = ds.cons || 0; m.notice10 = ds.c10 || 0; m.notice30 = ds.c30 || 0;
+    m.dispMin = ds.st === "in" ? ds.min : null;
+  }
+  m.disp = ds;
   return m;
 }
 
@@ -277,46 +399,118 @@ function levels(p, look, k, tol) {
 }
 
 // ---------- 條件查詢 ----------
+// g＝分類（新增條件面板依此分組）；src＝資料日期在 MARKET.asof 的哪個欄位
+var GROUPS = [
+  {g: "price", name: "價格", src: "k"},
+  {g: "volume", name: "成交量", src: "k"},
+  {g: "change", name: "漲跌幅", src: "k"},
+  {g: "tech", name: "技術指標（均線／MACD／KD／乖離）", src: "k"},
+  {g: "basic", name: "基本資料（股本／當沖）", src: "daytrade"},
+  {g: "big", name: "千張大戶（集保股權分散）", src: "tdcc", note: "集保每週更新（週五資料）"},
+  {g: "chip", name: "籌碼面（法人／資券）", src: "inst"},
+  {g: "fund", name: "基本面（估值／營收／EPS）", src: "val"},
+  {g: "disp", name: "處置／注意", src: "disp"},
+  {g: "plan", name: "當沖試算", src: "k"}
+];
 var FIELDS = [
-  {k: "close", label: "收盤價", t: "num", u: "元"},
-  {k: "chg", label: "漲跌幅", t: "num", u: "%"},
-  {k: "turnover", label: "成交金額", t: "num", u: "億"},
-  {k: "volRatio", label: "量能倍數（對前5日均量）", t: "num", u: "倍"},
-  {k: "amp5", label: "前5日平均振幅", t: "num", u: "%"},
-  {k: "ret5", label: "5日漲幅", t: "num", u: "%"},
-  {k: "ret20", label: "20日漲幅", t: "num", u: "%"},
-  {k: "ret60", label: "60日漲幅", t: "num", u: "%"},
-  {k: "bias20", label: "與20MA乖離", t: "num", u: "%"},
-  {k: "distHigh20", label: "距20日高點", t: "num", u: "%"},
-  {k: "distHigh60", label: "距60日高點", t: "num", u: "%"},
-  {k: "upDays", label: "連續上漲天數", t: "num", u: "天"},
-  {k: "rr", label: "風報比（試算）", t: "num", u: ""},
-  {k: "foreign", label: "外資買賣超（最新日）", t: "num", u: "張"},
-  {k: "trust", label: "投信買賣超（最新日）", t: "num", u: "張"},
-  {k: "aboveMa5", label: "收盤在5MA之上", t: "bool"},
-  {k: "aboveMa10", label: "收盤在10MA之上", t: "bool"},
-  {k: "aboveMa20", label: "收盤在20MA之上", t: "bool"},
-  {k: "aboveMa60", label: "收盤在60MA之上", t: "bool"},
-  {k: "bull", label: "多頭排列（5>10>20>60）", t: "bool"},
-  {k: "breakout20", label: "突破前20日高點", t: "bool"},
-  {k: "limitDown", label: "昨日跌停", t: "bool"},
-  {k: "excluded", label: "處置／注意股", t: "bool"},
-  {k: "planOk", label: "做多試算達標（風報比）", t: "bool"},
-  {k: "rrShort", label: "做空風報比（試算）", t: "num", u: ""},
-  {k: "closePos", label: "昨日收盤位置（0=最低、1=最高）", t: "num", u: ""},
-  {k: "bear", label: "空頭排列（5<10<20<60）", t: "bool"},
-  {k: "breakdown20", label: "跌破前20日低點", t: "bool"},
-  {k: "planOkShort", label: "做空試算達標（風報比）", t: "bool"},
-  {k: "mkt", label: "市場", t: "select"},
-  {k: "sec", label: "族群", t: "select"}
+  {g: "price", k: "close", label: "收盤價", t: "num", u: "元"},
+  {g: "price", k: "open", label: "開盤價", t: "num", u: "元"},
+  {g: "price", k: "high", label: "最高價", t: "num", u: "元"},
+  {g: "price", k: "low", label: "最低價", t: "num", u: "元"},
+  {g: "price", k: "distHigh20", label: "距20日高點", t: "num", u: "%"},
+  {g: "price", k: "distHigh60", label: "距60日高點", t: "num", u: "%"},
+  {g: "price", k: "distLow60", label: "距60日低點", t: "num", u: "%"},
+  {g: "price", k: "closePos", label: "收盤位置（0=最低、1=最高）", t: "num", u: ""},
+  {g: "price", k: "breakout20", label: "突破前20日高點", t: "bool"},
+  {g: "price", k: "breakdown20", label: "跌破前20日低點", t: "bool"},
+  {g: "volume", k: "vol", label: "成交量", t: "num", u: "張"},
+  {g: "volume", k: "avgVol5", label: "前5日均量", t: "num", u: "張"},
+  {g: "volume", k: "turnover", label: "成交金額", t: "num", u: "億"},
+  {g: "volume", k: "volRatio", label: "量能倍數（對前5日均量）", t: "num", u: "倍"},
+  {g: "volume", k: "volRatio20", label: "量能倍數（對前20日均量）", t: "num", u: "倍"},
+  {g: "volume", k: "volUpDays", label: "連續量增天數", t: "num", u: "天"},
+  {g: "volume", k: "turnoverRate", label: "週轉率", t: "num", u: "%"},
+  {g: "change", k: "chg", label: "漲跌幅", t: "num", u: "%"},
+  {g: "change", k: "gap", label: "開盤跳空", t: "num", u: "%"},
+  {g: "change", k: "amp", label: "當日振幅", t: "num", u: "%"},
+  {g: "change", k: "amp5", label: "前5日平均振幅", t: "num", u: "%"},
+  {g: "change", k: "ret5", label: "5日漲幅", t: "num", u: "%"},
+  {g: "change", k: "ret20", label: "20日漲幅", t: "num", u: "%"},
+  {g: "change", k: "ret60", label: "60日漲幅", t: "num", u: "%"},
+  {g: "change", k: "upDays", label: "連續上漲天數", t: "num", u: "天"},
+  {g: "change", k: "downDays", label: "連續下跌天數", t: "num", u: "天"},
+  {g: "change", k: "limitUp", label: "漲停", t: "bool"},
+  {g: "change", k: "limitDown", label: "跌停", t: "bool"},
+  {g: "tech", k: "aboveMa5", label: "收盤在5MA之上", t: "bool"},
+  {g: "tech", k: "aboveMa10", label: "收盤在10MA之上", t: "bool"},
+  {g: "tech", k: "aboveMa20", label: "收盤在20MA之上", t: "bool"},
+  {g: "tech", k: "aboveMa60", label: "收盤在60MA之上", t: "bool"},
+  {g: "tech", k: "bull", label: "多頭排列（5>10>20>60）", t: "bool"},
+  {g: "tech", k: "bear", label: "空頭排列（5<10<20<60）", t: "bool"},
+  {g: "tech", k: "bias5", label: "與5MA乖離", t: "num", u: "%"},
+  {g: "tech", k: "bias10", label: "與10MA乖離", t: "num", u: "%"},
+  {g: "tech", k: "bias20", label: "與20MA乖離", t: "num", u: "%"},
+  {g: "tech", k: "bias60", label: "與60MA乖離", t: "num", u: "%"},
+  {g: "tech", k: "macdGold", label: "MACD 黃金交叉（今日）", t: "bool"},
+  {g: "tech", k: "macdDead", label: "MACD 死亡交叉（今日）", t: "bool"},
+  {g: "tech", k: "macdAbove0", label: "DIF 在 0 軸之上", t: "bool"},
+  {g: "tech", k: "macdDif", label: "MACD DIF", t: "num", u: ""},
+  {g: "tech", k: "macdOsc", label: "MACD 柱狀體（DIF−MACD）", t: "num", u: ""},
+  {g: "tech", k: "k9", label: "KD 的 K 值（9日）", t: "num", u: ""},
+  {g: "tech", k: "d9", label: "KD 的 D 值（9日）", t: "num", u: ""},
+  {g: "tech", k: "kdGold", label: "KD 黃金交叉（今日）", t: "bool"},
+  {g: "tech", k: "kdDead", label: "KD 死亡交叉（今日）", t: "bool"},
+  {g: "tech", k: "rsi14", label: "RSI（14日）", t: "num", u: ""},
+  {g: "tech", k: "bbPos", label: "布林通道位置（0=下軌、1=上軌）", t: "num", u: ""},
+  {g: "tech", k: "bbWidth", label: "布林通道寬度", t: "num", u: "%"},
+  {g: "basic", k: "mkt", label: "市場", t: "select"},
+  {g: "basic", k: "sec", label: "族群", t: "select"},
+  {g: "basic", k: "cap", label: "股本", t: "num", u: "億"},
+  {g: "basic", k: "dt", label: "可現股當沖", t: "bool"},
+  {g: "basic", k: "dts", label: "暫停先賣後買當沖", t: "bool"},
+  {g: "basic", k: "excluded", label: "處置／注意股", t: "bool"},
+  {g: "big", k: "big", label: "千張大戶持股比例", t: "num", u: "%"},
+  {g: "big", k: "bigChg", label: "千張大戶持股週增減", t: "num", u: "百分點"},
+  {g: "big", k: "holders", label: "股東人數", t: "num", u: "人"},
+  {g: "big", k: "holdersChg", label: "股東人數週增減", t: "num", u: "%"},
+  {g: "chip", k: "foreign", label: "外資買賣超（最新日）", t: "num", u: "張"},
+  {g: "chip", k: "trust", label: "投信買賣超（最新日）", t: "num", u: "張"},
+  {g: "chip", k: "f5", label: "外資近5日買賣超", t: "num", u: "張"},
+  {g: "chip", k: "i5", label: "投信近5日買賣超", t: "num", u: "張"},
+  {g: "chip", k: "fDays", label: "外資連買天數（負＝連賣）", t: "num", u: "天"},
+  {g: "chip", k: "iDays", label: "投信連買天數（負＝連賣）", t: "num", u: "天"},
+  {g: "chip", k: "mg", label: "融資餘額", t: "num", u: "張"},
+  {g: "chip", k: "mgChg", label: "融資增減", t: "num", u: "張"},
+  {g: "chip", k: "ss", label: "融券餘額", t: "num", u: "張"},
+  {g: "chip", k: "ssChg", label: "融券增減", t: "num", u: "張"},
+  {g: "chip", k: "msr", label: "券資比", t: "num", u: "%"},
+  {g: "fund", k: "pe", label: "本益比", t: "num", u: "倍"},
+  {g: "fund", k: "pb", label: "股價淨值比", t: "num", u: "倍"},
+  {g: "fund", k: "dy", label: "殖利率", t: "num", u: "%"},
+  {g: "fund", k: "eps", label: "最近一季 EPS", t: "num", u: "元"},
+  {g: "fund", k: "rev", label: "月營收", t: "num", u: "億"},
+  {g: "fund", k: "revYoY", label: "月營收年增率", t: "num", u: "%"},
+  {g: "fund", k: "revMoM", label: "月營收月增率", t: "num", u: "%"},
+  {g: "fund", k: "revCumYoY", label: "累計營收年增率", t: "num", u: "%"},
+  {g: "disp", k: "inDisp", label: "處置中（分盤撮合）", t: "bool"},
+  {g: "disp", k: "riskDisp", label: "再被注意一次就處置（官方名單）", t: "bool"},
+  {g: "disp", k: "noticeToday", label: "最近交易日被公布注意", t: "bool"},
+  {g: "disp", k: "noticeCons", label: "連續注意天數", t: "num", u: "天"},
+  {g: "disp", k: "notice10", label: "近10個交易日注意次數", t: "num", u: "次"},
+  {g: "disp", k: "notice30", label: "近30個交易日注意次數", t: "num", u: "次"},
+  {g: "disp", k: "exitedDisp", label: "近期剛出關（10天內）", t: "bool"},
+  {g: "plan", k: "rr", label: "做多風報比（試算）", t: "num", u: ""},
+  {g: "plan", k: "planOk", label: "做多試算達標（風報比）", t: "bool"},
+  {g: "plan", k: "rrShort", label: "做空風報比（試算）", t: "num", u: ""},
+  {g: "plan", k: "planOkShort", label: "做空試算達標（風報比）", t: "bool"}
 ];
 var FIELD_BY_KEY = {};
 FIELDS.forEach(function (f) { FIELD_BY_KEY[f.k] = f; });
 
 function matchRule(m, r) {
   var f = FIELD_BY_KEY[r.k], v = m[r.k];
-  if (f.t === "bool") return (v === true) === (r.val === true);
-  if (v == null) return false;
+  if (!f || v == null) return false;  // 沒有資料（例如附加資料還沒抓到）一律不符合
+  if (f.t === "bool") return v === (r.val === true);
   if (f.t === "select") return r.op === "!=" ? v !== r.val : v === r.val;
   var a = Number(r.val), b = Number(r.val2);
   if (r.op === ">=") return v >= a;
@@ -353,12 +547,24 @@ function presets(crit, sc, lc) {
     {name: "量縮整理", rules: [
       {k: "turnover", op: ">=", val: 1}, {k: "volRatio", op: "<=", val: 0.6}, {k: "amp5", op: "<=", val: 2.5}, {k: "aboveMa20", val: true}]},
     {name: "外資投信同買", rules: [
-      {k: "foreign", op: ">=", val: 100}, {k: "trust", op: ">=", val: 100}, {k: "turnover", op: ">=", val: 1}, {k: "excluded", val: false}]}
+      {k: "foreign", op: ">=", val: 100}, {k: "trust", op: ">=", val: 100}, {k: "turnover", op: ">=", val: 1}, {k: "excluded", val: false}]},
+    {name: "MACD翻多", rules: [
+      {k: "turnover", op: ">=", val: 1}, {k: "macdGold", val: true}, {k: "aboveMa20", val: true}, {k: "excluded", val: false}]},
+    {name: "KD低檔金叉", rules: [
+      {k: "turnover", op: ">=", val: 1}, {k: "kdGold", val: true}, {k: "k9", op: "<=", val: 30}, {k: "excluded", val: false}]},
+    {name: "大戶增持", rules: [
+      {k: "turnover", op: ">=", val: 1}, {k: "bigChg", op: ">=", val: 0.5}, {k: "holdersChg", op: "<=", val: 0}, {k: "excluded", val: false}]},
+    {name: "營收高成長", rules: [
+      {k: "turnover", op: ">=", val: 1}, {k: "revYoY", op: ">=", val: 30}, {k: "revCumYoY", op: ">=", val: 20}, {k: "aboveMa20", val: true}]},
+    {name: "低本益比高殖利率", rules: [
+      {k: "turnover", op: ">=", val: 0.5}, {k: "pe", op: "between", val: 0, val2: 12}, {k: "dy", op: ">=", val: 5}]},
+    {name: "當沖熱門", rules: [
+      {k: "dt", val: true}, {k: "dts", val: false}, {k: "turnover", op: ">=", val: 5}, {k: "amp", op: ">=", val: 4}, {k: "excluded", val: false}]}
   ];
 }
 
 var DT = {sma: sma, tick: tick, roundDown: roundDown, roundUp: roundUp, prep: prep, plan: plan, planShort: planShort, metrics: metrics, levels: levels,
-          FIELDS: FIELDS, FIELD_BY_KEY: FIELD_BY_KEY, matchRule: matchRule, matchAll: matchAll, presets: presets,
+          FIELDS: FIELDS, GROUPS: GROUPS, FIELD_BY_KEY: FIELD_BY_KEY, macd: macd, kd: kd, rsi: rsi, ema: ema, matchRule: matchRule, matchAll: matchAll, presets: presets,
           MA_PERIODS: MA_PERIODS};
 root.DT = DT;
 if (typeof module !== "undefined" && module.exports) module.exports = DT;
@@ -367,7 +573,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DT;
 if (typeof document === "undefined" || !document.getElementById("app")) return;
 
 var MARKET = null, PICKS = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
-var state = {tab: "picks", rules: [], sortKey: "turnover", sortDir: -1, text: ""};
+var state = {tab: "picks", rules: [], sortKey: "turnover", sortDir: -1, text: "", picker: false, open: {}};
 
 function h(tag, attrs) {
   var el = document.createElement(tag), i;
@@ -392,6 +598,16 @@ function fp(x) { return x == null ? "—" : (x >= 0 ? "+" : "") + Number(x).toFi
 function fi(x) { return x == null ? "—" : Math.round(x).toLocaleString(); }
 function cls(x) { return x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : ""; }
 function mktName(m) { return m === "TWSE" ? "上市" : m === "TPEX" ? "上櫃" : m; }
+function md(d) { return d ? d.slice(5).replace("-", "/") : "—"; }
+// 處置／注意狀態標籤
+function dispBadge(m) {
+  var d = (m && m.disp) || {};
+  if (d.st === "in") return h("span", {class: "badge bad"}, "處置中" + (d.min ? " " + d.min + "分盤" : "") + (d.lv === 2 ? "（二次）" : ""));
+  if (d.st === "risk") return h("span", {class: "badge"}, "再注意就處置" + (d.second ? "（二次）" : ""));
+  if (d.today) return h("span", {class: "badge warn"}, "注意" + (d.cons > 1 ? " 連" + d.cons : "") + "｜10日" + d.c10 + "次");
+  if (d.st === "exited") return h("span", {class: "badge ok"}, md(d.end) + " 出關");
+  return null;
+}
 
 function critOf() {
   var c = MARKET.criteria;
@@ -415,13 +631,15 @@ async function init() {
   MARKET.stocks.forEach(function (s) {
     var p = prep(s, MARKET.dates);
     if (p.c.length < 2) return;
+    p.dispOn = !!MARKET.disp;
     var m = metrics(p, crit, MARKET.price, MARKET.short);
     STOCKS.push({p: p, m: m}); BY_CODE[p.code] = STOCKS[STOCKS.length - 1];
   });
   if (PICKS && PICKS.picks) PICKS.picks.forEach(function (x) { PICK_BY_CODE[x.symbol] = x; });
   if (PICKS && PICKS.shorts) PICKS.shorts.forEach(function (x) { SHORT_BY_CODE[x.symbol] = x; });
   try { var saved = JSON.parse(localStorage.getItem("dt_rules") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
-  if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[4].rules.map(function (r) { return Object.assign({}, r); });
+  try { state.rules = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k]; }); } catch (e) { state.rules = []; }
+  if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[0].rules.map(function (r) { return Object.assign({}, r); });
   render();
   window.addEventListener("resize", function () { if (overlay) redrawChart(); });
 }
@@ -434,9 +652,10 @@ function render() {
     h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated)));
   var tabs = h("nav", {class: "tabs"},
     h("button", {class: state.tab === "picks" ? "on" : "", onclick: function () { state.tab = "picks"; render(); }}, "今日候選"),
-    h("button", {class: state.tab === "query" ? "on" : "", onclick: function () { state.tab = "query"; render(); }}, "條件查詢"));
+    h("button", {class: state.tab === "query" ? "on" : "", onclick: function () { state.tab = "query"; render(); }}, "條件查詢"),
+    h("button", {class: state.tab === "disp" ? "on" : "", onclick: function () { state.tab = "disp"; render(); }}, "處置／注意"));
   app.appendChild(tabs);
-  app.appendChild(state.tab === "picks" ? renderPicks() : renderQuery());
+  app.appendChild(state.tab === "picks" ? renderPicks() : state.tab === "disp" ? renderDisp() : renderQuery());
 }
 
 // ---------- 今日候選 ----------
@@ -448,9 +667,9 @@ function renderPicks() {
   if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
   var pickCard = function (x, side) {
     return h("div", {class: "card", onclick: function () { openDetail(x.symbol, side); }},
-      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
+      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name, dispBadge(BY_CODE[x.symbol] && BY_CODE[x.symbol].m)), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
       h("div", {class: "nums"},
-        h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
+        h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
       h("div", {class: "sub"}, x.reason),
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
@@ -462,6 +681,36 @@ function renderPicks() {
   if (!shorts.length) box.appendChild(h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
   shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
   if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券）；名單沒有檢查這項。"));
+  return box;
+}
+
+// ---------- 處置／注意 ----------
+function renderDisp() {
+  var box = h("section", {}), D = MARKET.disp;
+  if (!D) { box.appendChild(h("p", {class: "note"}, "還沒有處置／注意資料（等下一次 screen 執行後產生）。")); return box; }
+  var sub = state.dispTab || "in";
+  var lists = {in: D.active || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
+  var names = {in: "處置中", risk: "再注意就處置", noticed: "最新注意", exited: "近期出關"};
+  box.appendChild(h("p", {class: "note"}, "公告資料至 " + md(MARKET.dispDate) + "（盤後公告）。處置中的股票分盤撮合、大額需預收款券，當沖幾乎做不了；「再注意就處置」是交易所公布的名單，明天起可能進處置。"));
+  box.appendChild(h("div", {class: "chips"}, Object.keys(names).map(function (k) {
+    return h("button", {class: "chip btn" + (sub === k ? " on" : ""), onclick: function () { state.dispTab = k; render(); }}, names[k] + " " + lists[k].length); })));
+  var rows = lists[sub];
+  if (!rows.length) box.appendChild(h("p", {class: "note"}, "目前沒有。"));
+  rows.forEach(function (r) {
+    var s = BY_CODE[r.code], m = s && s.m;
+    var line;
+    if (sub === "in") line = [h("span", {class: "pill bad"}, (r.minutes ? r.minutes + "分盤" : "分盤撮合") + (r.level === 2 ? "・第二次" : "")),
+      "處置期 " + md(r.start) + " - " + md(r.end) + "｜還剩 " + (r.daysLeft || "?") + " 個交易日（含今天）", r.reason ? "｜" + r.reason : ""];
+    else if (sub === "risk") line = [h("span", {class: "pill"}, "最快 " + md(r.earliest) + " 起處置" + (r.second ? "（第二次）" : "")), r.text || ""];
+    else if (sub === "noticed") line = ["連續注意 " + r.cons + " 天｜近10日 " + r.c10 + " 次｜近30日 " + r.c30 + " 次"];
+    else line = [h("span", {class: "pill ok"}, md(r.end) + " 出關"), "處置期 " + md(r.start) + " - " + md(r.end) + (r.minutes ? "｜" + r.minutes + "分盤" : "")];
+    box.appendChild(h("div", {class: "card" + (s ? "" : " flat"), onclick: s ? function () { openDetail(r.code); } : null},
+      h("div", {class: "row1"}, h("b", {}, r.code + " " + (r.name || (s && s.p.name) || "")), h("span", {class: "tag"}, s ? (s.p.sec || "") + " " + mktName(s.p.mkt) : mktName(r.mkt || ""))),
+      m ? h("div", {class: "nums"}, h("span", {}, h("b", {class: cls(m.chg)}, f2(m.close)), " ", h("span", {class: cls(m.chg)}, fp(m.chg))),
+        h("span", {}, "量 " + fi(m.vol) + " 張"), h("span", {}, "成交 " + f2(m.turnover) + " 億"), m.turnoverRate != null ? h("span", {}, "週轉 " + f2(m.turnoverRate) + "%") : null) : null,
+      h("div", {class: "sub"}, line)));
+  });
+  box.appendChild(h("p", {class: "note"}, "注意次數只算最近一次處置結束後的注意公告；不是每一款注意都納入處置計算，實際以交易所公告為準。"));
   return box;
 }
 
@@ -479,10 +728,51 @@ function sectors() {
 }
 function saveRules() { try { localStorage.setItem("dt_rules", JSON.stringify(state.rules)); } catch (e) {} }
 
+function groupedOptions(fields, cur, prefix) {
+  return GROUPS.map(function (g) {
+    var fs = fields.filter(function (f) { return f.g === g.g; });
+    return fs.length ? h("optgroup", {label: g.name}, fs.map(function (f) {
+      return h("option", {value: f.k, selected: f.k === cur}, (prefix || "") + f.label); })) : null;
+  });
+}
+function asofText(g) {
+  var a = MARKET.asof || {};
+  var k = function (d) { return d ? "資料至 " + String(d).slice(5).replace("-", "/") : "尚無資料"; };
+  if (g.src === "k") return "每交易日收盤後更新｜資料至 " + MARKET.dataDate.slice(5).replace("-", "/");
+  if (g.g === "basic") return "股本每日、當沖名單每日更新｜當沖" + k(a.daytrade);
+  if (g.g === "big") return g.note + "｜" + k(a.tdcc) + (a.tdcc && !a.tdccPrev ? "（週增減下週起才有）" : "");
+  if (g.g === "chip") return "法人" + k(a.inst) + (a.instDays != null && a.instDays < 5 ? "（連續法人資料 " + a.instDays + " 天，近5日／連買天數會逐日補齊）" : "") + "｜資券" + k(a.margin);
+  if (g.g === "disp") return MARKET.dispDate ? "每交易日盤後公告｜資料至 " + MARKET.dispDate.slice(5).replace("-", "/") + "（注意次數只算最近一次處置結束後）" : "尚無資料";
+  if (g.g === "fund") return "估值" + k(a.val) + "｜營收 " + (a.revenue || "—") + "｜EPS " + (a.eps || "—");
+  return "";
+}
+function renderPicker() {
+  var box = h("div", {class: "picker"});
+  box.appendChild(h("div", {class: "pk-head"}, h("b", {}, "選股條件"), h("span", {class: "unit"}, "　已選 " + state.rules.length + " 項"),
+    h("button", {class: "x", onclick: function () { state.picker = false; render(); }}, "✕")));
+  GROUPS.forEach(function (g) {
+    var fs = FIELDS.filter(function (f) { return f.g === g.g; });
+    var used = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k] && FIELD_BY_KEY[r.k].g === g.g; }).length;
+    var d = h("details", {class: "grp"});
+    if (state.open[g.g]) d.open = true;
+    d.ontoggle = function () { state.open[g.g] = d.open; };
+    d.appendChild(h("summary", {}, h("span", {class: "gname"}, g.name, used ? h("span", {class: "badge pick"}, "已選 " + used) : null),
+      h("span", {class: "gsub"}, asofText(g))));
+    d.appendChild(h("div", {class: "chips"}, fs.map(function (f) {
+      var on = state.rules.some(function (r) { return r.k === f.k; });
+      return h("button", {class: "chip btn" + (on ? " on" : ""), onclick: function () {
+        state.rules.push(defaultRule(f.k)); saveRules(); render(); }}, f.label);
+    })));
+    box.appendChild(d);
+  });
+  box.appendChild(h("button", {class: "btn wide", onclick: function () { state.rules = []; saveRules(); render(); }}, "清空所有條件"));
+  return box;
+}
+
 function ruleRow(r, idx) {
   var f = FIELD_BY_KEY[r.k];
   var selF = h("select", {onchange: function () { state.rules[idx] = defaultRule(selF.value); saveRules(); render(); }},
-    FIELDS.map(function (ff) { return h("option", {value: ff.k, selected: ff.k === r.k}, ff.label); }));
+    groupedOptions(FIELDS, r.k));
   var row = h("div", {class: "rule"}, selF);
   var upd = function () { saveRules(); runQuery(); };
   if (f.t === "num") {
@@ -526,9 +816,10 @@ function renderQuery() {
   box.appendChild(rulesBox);
   var numFields = FIELDS.filter(function (f) { return f.t === "num"; });
   var selS = h("select", {onchange: function () { state.sortKey = selS.value; runQuery(); }},
-    numFields.map(function (f) { return h("option", {value: f.k, selected: f.k === state.sortKey}, "排序：" + f.label); }));
+    groupedOptions(numFields, state.sortKey, "排序："));
+  if (state.picker) box.appendChild(renderPicker());
   box.appendChild(h("div", {class: "bar"},
-    h("button", {class: "btn", onclick: function () { state.rules.push(defaultRule("volRatio")); saveRules(); render(); }}, "＋ 新增條件"),
+    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件（依分類）"),
     selS, h("button", {class: "btn", onclick: function () { state.sortDir *= -1; runQuery(); }}, state.sortDir < 0 ? "由大到小" : "由小到大")));
   resultBox = h("div", {});
   box.appendChild(resultBox);
@@ -555,12 +846,12 @@ function runQuery() {
   resultBox.appendChild(h("p", {class: "note"}, "符合 " + rows.length + " 檔" + (rows.length > 100 ? "（顯示前 100 檔）" : "") + "；點一檔看 K 線圖。"));
   var sf = FIELD_BY_KEY[k];
   var head = h("tr", {}, h("th", {}, "股票"), h("th", {}, "收盤"), h("th", {}, "漲跌"), h("th", {}, "額(億)"), h("th", {}, "量比"), h("th", {}, "5日振幅"),
-    ["close", "chg", "turnover", "volRatio", "amp5"].indexOf(k) < 0 && sf ? h("th", {}, sf.label.slice(0, 6)) : null);
+    ["close", "chg", "turnover", "volRatio", "amp5"].indexOf(k) < 0 && sf ? h("th", {}, sf.label.replace(/（.*）/, "").slice(0, 8)) : null);
   var tb = h("table", {class: "tbl"}, head);
   rows.slice(0, 100).forEach(function (s) {
     var m = s.m;
     tb.appendChild(h("tr", {onclick: function () { openDetail(s.p.code); }},
-      h("td", {}, h("b", {}, s.p.code), " " + s.p.name, m.excluded ? h("span", {class: "badge"}, "處置/注意") : null),
+      h("td", {}, h("b", {}, s.p.code), " " + s.p.name, dispBadge(m) || (m.excluded ? h("span", {class: "badge"}, "處置/注意") : null)),
       h("td", {class: cls(m.chg)}, f2(m.close)), h("td", {class: cls(m.chg)}, fp(m.chg)),
       h("td", {}, f2(m.turnover)), h("td", {}, f2(m.volRatio)), h("td", {}, f2(m.amp5)),
       ["close", "chg", "turnover", "volRatio", "amp5"].indexOf(k) < 0 && sf ? h("td", {}, f2(m[k])) : null));
@@ -599,7 +890,7 @@ function buildOverlay() {
     h("button", {class: "btn", onclick: function () { overlay.remove(); overlay = null; document.body.style.overflow = ""; }}, "← 返回"),
     h("b", {}, p.code + " " + p.name), h("span", {class: "tag"}, (p.sec || "") + " " + mktName(p.mkt)),
     CH.pick ? h("span", {class: "badge pick"}, (CH.side === "short" ? "今日做空候選 #" : "今日候選 #") + CH.pick.rank) : null,
-    m.excluded ? h("span", {class: "badge"}, "處置/注意：" + p.x.join("、")) : null);
+    dispBadge(m), m.excluded ? h("span", {class: "badge"}, "排除名單：" + p.x.join("、")) : null);
   overlay.appendChild(top);
   var ctr = h("div", {class: "chips"});
   [60, 90, 120].forEach(function (n) {
@@ -773,7 +1064,7 @@ function drawChart(cv, S) {
     S.lv.sup.forEach(function (l) { hline(l.price, "#0b7285", "撐", [5, 4]); });
   }
   if (S.show.plan && S.plan) {
-    hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, "#e8590c", "進"); hline(S.plan.stop, "#2b8a3e", "損");
+    hline(S.plan.target, "#e03131", "標"); hline(S.plan.entry, css("--en", "#1971c2"), "進"); hline(S.plan.stop, "#2b8a3e", "損");
   }
   // 右側標籤：由上往下排開，避免互相遮住
   labels.sort(function (a, b) { return a.y - b.y; });
@@ -806,10 +1097,25 @@ function detailTables() {
   var dist = function (v) { return v == null ? "—" : fp((v / m.close - 1) * 100); };
   var isS = CH.side === "short", rrMin = isS ? MARKET.short.rr_min : pr.rr_min;
   box.appendChild(kv((isS ? "做空" : "做多") + (CH.pick ? "進場條件（今日候選）" : "進場條件（依昨日K線試算，非今日候選）"), [
-    [isS ? "進場價（昨低下方一檔，先賣）" : "進場價（昨高上方一檔）", f2(pl.entry)], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
+    [isS ? "進場價（昨低下方一檔，先賣）" : "進場價（昨高上方一檔）", f2(pl.entry), "en"], ["停損價", f2(pl.stop), isS ? "up" : "down"], ["目標價", f2(pl.target), isS ? "down" : "up"],
     ["風報比", f2(pl.rr) + (pl.rr != null && pl.rr >= rrMin ? "　達標" : "　未達 " + rrMin)],
     ["量能倍數", f2(m.volRatio) + " 倍"], ["成交金額", f2(m.turnover) + " 億"], ["前5日平均振幅", f2(m.amp5) + " %"],
     ["外資 / 投信買賣超", (p.f == null ? "—" : fi(p.f)) + " / " + (p.i == null ? "—" : fi(p.i)) + " 張"]]));
+  var e = p.e || {}, nz = function (v, u, fn) { return v == null ? "—" : (fn || f2)(v) + (u || ""); };
+  var dtTxt = e.dt == null ? "—" : !e.dt ? "否" : e.dts ? "可（暫停先賣後買）" : "可";
+  box.appendChild(kv("籌碼與基本面", [
+    ["股本 / 可現股當沖", nz(e.cap, " 億") + " / " + dtTxt],
+    ["千張大戶持股（週增減）", nz(e.big, "%") + "（" + nz(e.bigChg, " 百分點") + "）", cls(e.bigChg)],
+    ["股東人數（週增減）", nz(e.holders, " 人", fi) + "（" + nz(e.holdersChg, "%") + "）"],
+    ["外資 / 投信 近5日", nz(e.f5, " 張", fi) + " / " + nz(e.i5, " 張", fi)],
+    ["外資 / 投信 連買賣", nz(e.fDays, " 天", fi) + " / " + nz(e.iDays, " 天", fi)],
+    ["融資餘額（增減）", nz(e.mg, " 張", fi) + "（" + nz(e.mgChg, "", fi) + "）", cls(e.mgChg)],
+    ["融券餘額（增減）／券資比", nz(e.ss, " 張", fi) + "（" + nz(e.ssChg, "", fi) + "）／" + nz(e.msr, "%")],
+    ["MACD DIF / 訊號 / 柱", nz(m.macdDif) + " / " + nz(m.macdDea) + " / " + nz(m.macdOsc), cls(m.macdOsc)],
+    ["KD（K / D）/ RSI14", nz(m.k9) + " / " + nz(m.d9) + " / " + nz(m.rsi14)],
+    ["本益比 / 淨值比 / 殖利率", nz(e.pe) + " / " + nz(e.pb) + " / " + nz(e.dy, "%")],
+    ["最近一季 EPS", nz(e.eps, " 元") + ((MARKET.asof || {}).eps ? "（" + MARKET.asof.eps + "）" : "")],
+    ["月營收（年增 / 月增）", nz(e.rev, " 億") + "（" + nz(e.revYoY, "%") + " / " + nz(e.revMoM, "%") + "）", cls(e.revYoY)]]));
   if (CH.pick) box.appendChild(h("p", {class: "note"}, CH.pick.reason + (CH.pick.tags && CH.pick.tags.length ? "　［" + CH.pick.tags.join("、") + "］" : "")));
   var resRows = lv.res.length ? lv.res.map(function (l) { return ["壓力 " + l.price.toFixed(2), "距現價 " + fp((l.price / m.close - 1) * 100) + "　（碰觸 " + l.n + " 次）", "up"]; }) : [["壓力", "近60日無更高的轉折高點"]];
   var supRows = lv.sup.length ? lv.sup.map(function (l) { return ["支撐 " + l.price.toFixed(2), "距現價 " + fp((l.price / m.close - 1) * 100) + "　（碰觸 " + l.n + " 次）", "down"]; }) : [["支撐", "近60日無更低的轉折低點"]];

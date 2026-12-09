@@ -19,7 +19,7 @@ from http.cookiejar import CookieJar
 
 from .debug import TZ, Run, die, redact
 
-LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "end": "13:32", "pct_steps": [3, 5, 7, 9],
+LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32", "pct_steps": [3, 5, 7, 9],
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
                 "watch": [], "near_pct": 0.5, "price_alerts": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
@@ -42,11 +42,11 @@ def parse_msg(m):
     """MIS 單檔回應 → 統一欄位。z=成交價（尚未成交是 '-'），v=累計成交量（張）。"""
     bids = [num(x) for x in str(m.get("b", "")).split("_") if x]
     asks = [num(x) for x in str(m.get("a", "")).split("_") if x]
-    z = num(m.get("z"))
+    z, est = num(m.get("z")), False
     if z is None and bids and asks and bids[0] and asks[0]:
-        z = (bids[0] + asks[0]) / 2  # 還沒成交：用最佳買賣價中間價
-    return {"code": m.get("c"), "name": m.get("n", ""), "z": z, "y": num(m.get("y")), "o": num(m.get("o")),
-            "h": num(m.get("h")), "l": num(m.get("l")), "v": int(float(m.get("v") or 0)),
+        z, est = (bids[0] + asks[0]) / 2, True  # 這一刻沒有成交價：用最佳買賣價中間價（只當參考，不觸發價格通知）
+    return {"code": m.get("c"), "name": m.get("n", ""), "z": z, "est": est, "y": num(m.get("y")), "o": num(m.get("o")),
+            "h": num(m.get("h")), "l": num(m.get("l")), "v": int(num(m.get("v")) or 0),
             "t": m.get("t", ""), "tlong": m.get("tlong")}
 
 
@@ -58,7 +58,7 @@ class Monitor:
         self.sent, self.state = set(), {}
 
     def _st(self, code):
-        return self.state.setdefault(code, {"v": None, "z": None, "dir": 0, "win": deque(), "last_big": -1e9, "seen": False})
+        return self.state.setdefault(code, {"v": None, "z": None, "ts": None, "dir": 0, "win": deque(), "last_big": -1e9, "seen": False})
 
     def feed(self, q, now_ts):
         code, z, y = q["code"], q["z"], q["y"]
@@ -67,11 +67,13 @@ class Monitor:
         t, st, out = self.T[code], self._st(code), []
         label = f"{code} {t['name'] or q['name']}"
         pct = (z - y) / y * 100
+        est = q.get("est", False)
         first = not st["seen"]
-        st["seen"] = True
-        # 1) 價格觸發
+        if not est:
+            st["seen"] = True
+        # 1) 價格觸發（中間價是估的，不拿來觸發，避免沒成交就喊進場）
         side = t.get("side")
-        if side in ("long", "short") and t.get("entry"):
+        if side in ("long", "short") and t.get("entry") and not est:
             lo_side = side == "long"
             hit_entry = z >= t["entry"] if lo_side else z <= t["entry"]
             hit_stop = z <= t["stop"] if lo_side else z >= t["stop"]
@@ -95,27 +97,29 @@ class Monitor:
                 out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）")
         # 1b) 自訂到價提醒（config.live.price_alerts）
         for i, a in enumerate(self.lc["price_alerts"]):
-            if str(a.get("code")) != code or ("pa", i) in self.sent:
+            if est or str(a.get("code")) != code or ("pa", i) in self.sent:
                 continue
             p = float(a["price"])
             if (a.get("dir", "up") == "up" and z >= p) or (a.get("dir") == "down" and z <= p):
                 self.sent.add(("pa", i))
                 out.append(f"🔔 {label} 到價 {'突破' if a.get('dir', 'up') == 'up' else '跌破'} {p:g}，現價 {z:g}")
         # 2) 漲跌幅跨階
-        for sign in (1, -1):  # 一次跨好幾階只通知最高那階，低階標記成已通知
+        for sign in ((1, -1) if not est else ()):  # 一次跨好幾階只通知最高那階，低階標記成已通知
             hit = [stp for stp in self.lc["pct_steps"] if sign * pct >= stp]
             fresh = [stp for stp in hit if ("pct", code, sign * stp) not in self.sent]
             for stp in hit:
                 self.sent.add(("pct", code, sign * stp))
             if fresh:
                 out.append(f"{'📈' if sign > 0 else '📉'} {label} 漲跌幅 {pct:+.1f}% 現價 {z:g}")
-        # 3) 大額成交（用累計量的增量估算）
-        if st["v"] is not None and q["v"] > st["v"]:
+        # 3) 大額成交（用累計量的增量估算）；距上次觀察超過一個視窗（例如中間連線失敗）就只更新基準，
+        #    不然好幾分鐘的累積量會被當成「一瞬間的大單」
+        gap_ok = st["ts"] is not None and now_ts - st["ts"] <= self.lc["big_window_sec"]
+        if gap_ok and st["v"] is not None and q["v"] > st["v"]:
             dv = (q["v"] - st["v"]) * 1000 * z          # 張→股→金額
             if st["z"] is not None:
                 st["dir"] = 1 if z > st["z"] else -1 if z < st["z"] else st["dir"]
             st["win"].append((now_ts, dv, st["dir"]))
-        st["v"], st["z"] = q["v"], z
+        st["v"], st["z"], st["ts"] = q["v"], z, now_ts
         w = st["win"]
         while w and now_ts - w[0][0] > self.lc["big_window_sec"]:
             w.popleft()
@@ -170,14 +174,19 @@ class Mis:
         raise last
 
 
-def load_targets(cfg, picks_path="docs/picks.json"):
-    lc = live_cfg(cfg)
-    T = {}
+def read_picks(picks_path="docs/picks.json"):
     try:
         with open(picks_path, encoding="utf-8") as f:
-            d = json.load(f)
+            return json.load(f)
     except (OSError, ValueError):
-        d = {}
+        return {}
+
+
+def load_targets(cfg, picks_path="docs/picks.json", d=None):
+    lc = live_cfg(cfg)
+    T = {}
+    if d is None:
+        d = read_picks(picks_path)
     for side, key in (("long", "picks"), ("short", "shorts")):
         for p in d.get(key, []):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
@@ -201,8 +210,8 @@ def tg_send(text, stats):
     if not (token and chat):
         stats["tg_skipped"] += 1
         return False
-    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900], "parse_mode": "HTML",
-                                   "disable_web_page_preview": "true"}).encode()
+    # 純文字送出：股名或訊息裡有 & < > 時，HTML 模式會整則被 Telegram 拒收
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900], "disable_web_page_preview": "true"}).encode()
     try:
         urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
         stats["sent"] += 1
@@ -221,16 +230,24 @@ def hm(s, base):
 def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
     run = Run("live")
     lc = live_cfg(cfg)
-    stats = {"polls": 0, "fail": 0, "alerts": 0, "sent": 0, "tg_fail": 0, "tg_skipped": 0, "last_error": None, "last_tg_error": None}
+    stats = {"polls": 0, "fail": 0, "max_streak": 0, "alerts": 0, "sent": 0, "tg_fail": 0, "tg_skipped": 0, "last_error": None, "last_tg_error": None}
     run.stats = stats
     today = now_fn()
     if today.strftime("%Y-%m-%d") in cfg.get("skip_dates", []) or today.weekday() >= 5:
         run.note("今天不是交易日，不啟動即時監控")
         return finish(run, stats)
-    start, end = hm(lc["start"], today), hm(lc["end"], today)
+    start, opening, end = hm(lc["start"], today), hm(lc["open"], today), hm(lc["end"], today)
+    if today >= end:  # 排程延遲或收盤後才手動執行：不要再送「啟動／結束」兩則空通知
+        run.note(f"已過 {lc['end']} 收盤監控時間，不啟動")
+        return finish(run, stats)
     with run.step("load_targets", critical=True) as st:
-        T = load_targets(cfg)
+        picks = read_picks()
+        T = load_targets(cfg, d=picks)
+        st.info("候選日期", picks.get("tradeDate"))
         st.info("監控檔數", len(T))
+        stale = bool(picks) and picks.get("tradeDate") != today.strftime("%Y-%m-%d")
+        if stale:
+            st.warn(f"picks.json 是 {picks.get('tradeDate')} 的候選，不是今天的", "早上 screen 可能還沒跑完或失敗；看 debug-screen.html")
         st.info("名單", {c: (t["side"] or "自訂") for c, t in T.items()})
         if not T:
             die(st, "沒有可監控的股票（picks.json 沒有候選、config.live.watch 也是空的）", "先執行 screen，或在 config.json 的 live.watch 加代號")
@@ -260,45 +277,68 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
     if run.failed_critical():
         tg_send("⚠️ 即時監控啟動失敗：連不上 MIS，請看除錯報告 debug-live.html", stats)
         return finish(run, stats)
-    tg_send(f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
+    tg_send(("⚠️ 注意：候選不是今天的（picks.json 日期 " + str(picks.get("tradeDate")) + "）\n" if stale else "") +
+            f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
             f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
             f"到 {lc['end']}。通知：接近進場／進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
             f"{lc['big_window_sec']}秒成交≥{lc['big_value'] / 1e8:g}億。", stats)
-    last_report, quiet_polls = now_fn(), 0
+    last_report, quiet_polls, streak, alerted = now_fn(), 0, 0, False
     while now_fn() < end:
+        t0 = now_fn()
+        if t0 < opening:  # 09:00 前是試撮，價格不是成交價，不輪詢也不通知
+            sleep(min(lc["poll_sec"], max(1.0, (opening - t0).total_seconds())))
+            continue
         try:
             raw, arr = mis.fetch(exch)
+        except Exception as ex:  # noqa: BLE001
+            stats["fail"] += 1
+            streak += 1
+            stats["max_streak"] = max(stats["max_streak"], streak)
+            stats["last_error"] = redact(repr(ex))[:300]
+            mis.ready = False
+            if streak >= lc["max_failures"]:
+                if stats["polls"] == 0:
+                    tg_send(f"⚠️ 即時監控：連續失敗 {streak} 次、從未成功，已停止，請看除錯報告", stats)
+                    break
+                if not alerted:
+                    alerted = True
+                    tg_send(f"⚠️ 即時監控：MIS 連續失敗 {streak} 次，持續重試中（{stats['last_error'][:120]}）", stats)
+            arr = None
+        if arr is not None:
+            if alerted:
+                tg_send(f"✅ 即時監控：MIS 恢復連線（中斷 {streak} 次）", stats)
+            streak, alerted = 0, False
             stats["polls"] += 1
-            fails = 0
             ts = now_fn().timestamp()
             active = False
             for m in arr:
-                q = parse_msg(m)
+                try:  # 單筆格式怪異只略過那一筆，不要整輪作廢
+                    q = parse_msg(m)
+                    texts = mon.feed(q, ts)
+                except Exception as ex:  # noqa: BLE001
+                    stats["last_error"] = redact(f"parse {m.get('c')}: {ex!r}")[:300]
+                    continue
                 active = active or q["v"] > 0
-                for text in mon.feed(q, ts):
+                for text in texts:
                     stats["alerts"] += 1
                     tg_send(text, stats)
                     print("🔔", text)
             quiet_polls = 0 if active else quiet_polls + 1
-            if quiet_polls * lc["poll_sec"] > 900 and now_fn() > start + timedelta(minutes=15):
+            if quiet_polls * lc["poll_sec"] > 900 and now_fn() > opening + timedelta(minutes=15):
                 run.note("開盤後 15 分鐘仍沒有任何成交量：可能休市，提早結束")
-                break
-        except Exception as ex:  # noqa: BLE001
-            stats["fail"] += 1
-            stats["last_error"] = redact(repr(ex))[:300]
-            mis.ready = False
-            if stats["fail"] >= lc["max_failures"] and stats["polls"] == 0:
-                tg_send("⚠️ 即時監控：連續失敗，已停止，請看除錯報告", stats)
                 break
         if (now_fn() - last_report).total_seconds() > lc["report_every_min"] * 60:
             last_report = now_fn()
             write_report(run, stats)
-        sleep(lc["poll_sec"])
+        # 扣掉這輪花掉的時間；連續失敗時逐步拉長間隔（最多 4 倍），別一直敲被擋的伺服器
+        backoff = min(4, 1 + streak // 5)
+        sleep(max(1.0, lc["poll_sec"] * backoff - (now_fn() - t0).total_seconds()))
     tg_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則", stats)
     return finish(run, stats)
 
 
 def write_report(run, stats):
+    run.steps = [s for s in run.steps if s.name != "heartbeat"]  # 只留最新一筆，報告不會越長越長
     with run.step("heartbeat") as st:
         for k, v in stats.items():
             st.info(k, v)
@@ -306,6 +346,7 @@ def write_report(run, stats):
 
 
 def finish(run, stats):
+    run.steps = [s for s in run.steps if s.name != "heartbeat"]
     with run.step("summary") as st:
         for k, v in stats.items():
             st.info(k, v)
