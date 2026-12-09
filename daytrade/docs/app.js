@@ -457,9 +457,8 @@ async function init() {
   });
   if (PICKS && PICKS.picks) PICKS.picks.forEach(function (x) { PICK_BY_CODE[x.symbol] = x; });
   if (PICKS && PICKS.shorts) PICKS.shorts.forEach(function (x) { SHORT_BY_CODE[x.symbol] = x; });
-  try { var saved = JSON.parse(localStorage.getItem("dt_rules") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
+  try { var saved = JSON.parse(localStorage.getItem("dt_rules2") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
   try { state.rules = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k]; }); } catch (e) { state.rules = []; }
-  if (!state.rules.length) state.rules = presets(crit, MARKET.short, MARKET.long)[0].rules.map(function (r) { return Object.assign({}, r); });
   var hs = (location.hash || "").replace("#", "");
   if (hs === "query" || hs === "disp" || hs === "search" || hs === "ov" || hs === "inst") state.tab = hs;
   render();
@@ -469,10 +468,6 @@ async function init() {
 function render() {
   var app = document.getElementById("app");
   app.innerHTML = "";
-  app.appendChild(h("header", {},
-    h("h1", {}, "當沖候選" + (PICKS && PICKS.tradeDate ? "　" + PICKS.tradeDate : "")),
-    h("div", {class: "meta"}, "資料日 " + MARKET.dataDate + "　共 " + STOCKS.length + " 檔（近5日均成交額≥" + (MARKET.universe_min_turnover / 1e8) + "億）　更新 " + MARKET.updated +
-      "　", h("a", {href: "debug.html"}, "除錯報告"))));
   var view = {picks: renderPicks, ov: renderOverview, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
   app.appendChild(view());
   app.appendChild(bottomNav());
@@ -867,7 +862,7 @@ function sectors() {
   STOCKS.forEach(function (s) { if (s.p.sec) set[s.p.sec] = 1; });
   return Object.keys(set).sort();
 }
-function saveRules() { try { localStorage.setItem("dt_rules", JSON.stringify(state.rules)); } catch (e) {} }
+function saveRules() { try { localStorage.setItem("dt_rules2", JSON.stringify(state.rules)); } catch (e) {} }
 
 function groupedOptions(fields, cur, prefix) {
   return GROUPS.map(function (g) {
@@ -942,25 +937,18 @@ function ruleRow(r, idx) {
 var resultBox = null;
 function renderQuery() {
   var box = h("section", {});
-  var crit = critOf();
-  box.appendChild(h("input", {class: "search", placeholder: "搜尋代號或名稱（和下面條件一起生效）", value: state.text,
-    oninput: function (e) { state.text = e.target.value.trim(); runQuery(); }}));
-  var pr = h("div", {class: "chips"});
-  presets(crit, MARKET.short, MARKET.long).forEach(function (ps) {
-    pr.appendChild(h("button", {class: "chip btn", onclick: function () {
-      state.rules = ps.rules.map(function (r) { return Object.assign({}, r); }); saveRules(); render(); }}, ps.name));
-  });
-  box.appendChild(pr);
-  box.appendChild(h("p", {class: "note"}, "「今日候選規則」會列出全部符合條件的股票；每日推播只取排名前 " + (MARKET.criteria.max_picks || 8) + " 檔（族群、法人優先）。條件會記在這支手機上。"));
   var rulesBox = h("div", {class: "rules"});
   state.rules.forEach(function (r, i) { rulesBox.appendChild(ruleRow(r, i)); });
   box.appendChild(rulesBox);
   var numFields = FIELDS.filter(function (f) { return f.t === "num"; });
   var selS = h("select", {onchange: function () { state.sortKey = selS.value; runQuery(); }},
     groupedOptions(numFields, state.sortKey, "排序："));
-  if (state.picker) box.appendChild(renderPicker());
   box.appendChild(h("div", {class: "bar"},
-    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件（依分類）"),
+    h("button", {class: "btn" + (state.picker ? " on" : ""), onclick: function () { state.picker = !state.picker; render(); }}, state.picker ? "收起條件分類" : "＋ 新增條件"),
+    state.rules.length ? h("button", {class: "btn", onclick: function () { state.rules = []; saveRules(); render(); }}, "清除條件") : null));
+  if (state.picker) box.appendChild(renderPicker());
+  if (!state.rules.length && !state.picker) box.appendChild(h("p", {class: "note"}, "按「＋ 新增條件」選擇篩選條件，結果會依條件即時更新。"));
+  box.appendChild(h("div", {class: "bar"},
     selS, h("button", {class: "btn", onclick: function () { state.sortDir *= -1; runQuery(); }}, state.sortDir < 0 ? "由大到小" : "由小到大")));
   resultBox = h("div", {});
   box.appendChild(resultBox);
@@ -970,9 +958,7 @@ function renderQuery() {
 
 function runQuery() {
   if (!resultBox) return;
-  var t = state.text.toLowerCase();
   var rows = STOCKS.filter(function (s) {
-    if (t && s.p.code.toLowerCase().indexOf(t) !== 0 && s.p.name.toLowerCase().indexOf(t) < 0) return false;
     return matchAll(s.m, state.rules);
   });
   var k = state.sortKey, d = state.sortDir;
