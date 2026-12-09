@@ -4,7 +4,9 @@
 通知類型：
   1. 價格觸發：突破進場價／觸及停損／到達目標（做多、做空各自方向）
   2. 漲跌幅跨過 ±3% / 5% / 7% / 9%（可在 config.live.pct_steps 改）
-  3. 大額成交：近 N 秒成交金額 ≥ 門檻（以成交價相對前一筆判斷偏買／偏賣，只是粗估）
+  3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價相對前一筆判斷偏買／偏賣，只是粗估）
+  4. 委買／委賣大單：最佳五檔裡單一價位掛單金額 ≥ 門檻（同一價位同方向 10 分鐘內只通知一次）
+當天的大單／大掛單紀錄寫到 docs/data/live_events.json，網站總覽會列出。
 來源是 MIS 公開網頁用的非官方介面，延遲約 5 秒；不是逐筆資料，也看不到法人盤中買賣。
 """
 import json
@@ -21,6 +23,10 @@ from .debug import TZ, Run, die, redact
 
 LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32", "pct_steps": [3, 5, 7, 9],
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
+                # 大額成交門檻＝近5日均成交值 × big_ratio，夾在 big_min～big_max；沒有均值時用 big_value
+                "big_ratio": 0.05, "big_min": 10_000_000, "big_max": 500_000_000,
+                # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
+                "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
                 "watch": [], "near_pct": 0.5, "price_alerts": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
       "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
@@ -42,12 +48,15 @@ def parse_msg(m):
     """MIS 單檔回應 → 統一欄位。z=成交價（尚未成交是 '-'），v=累計成交量（張）。"""
     bids = [num(x) for x in str(m.get("b", "")).split("_") if x]
     asks = [num(x) for x in str(m.get("a", "")).split("_") if x]
+    bsz = [num(x) for x in str(m.get("g", "")).split("_") if x]   # 委買張數（對應 b）
+    asz = [num(x) for x in str(m.get("f", "")).split("_") if x]   # 委賣張數（對應 a）
     z, est = num(m.get("z")), False
     if z is None and bids and asks and bids[0] and asks[0]:
         z, est = (bids[0] + asks[0]) / 2, True  # 這一刻沒有成交價：用最佳買賣價中間價（只當參考，不觸發價格通知）
     return {"code": m.get("c"), "name": m.get("n", ""), "z": z, "est": est, "y": num(m.get("y")), "o": num(m.get("o")),
             "h": num(m.get("h")), "l": num(m.get("l")), "v": int(num(m.get("v")) or 0),
-            "t": m.get("t", ""), "tlong": m.get("tlong")}
+            "t": m.get("t", ""), "tlong": m.get("tlong"),
+            "book": {"bid": list(zip(bids, bsz)), "ask": list(zip(asks, asz))}}
 
 
 class Monitor:
@@ -55,7 +64,17 @@ class Monitor:
 
     def __init__(self, targets, lc):
         self.lc, self.T = lc, targets          # targets: {code: {name, side, entry, stop, target, ex}}
-        self.sent, self.state = set(), {}
+        self.sent, self.state, self.events = set(), {}, []
+
+    def thr(self, code, kind):
+        """大額成交（kind=big）／大掛單（kind=wall）門檻：依該檔近5日均成交值調整。"""
+        lc, avg = self.lc, (self.T.get(code) or {}).get("avgVal")
+        if not avg:
+            return lc["big_value"]
+        return min(lc[kind + "_max"], max(lc[kind + "_min"], avg * lc[kind + "_ratio"]))
+
+    def _event(self, now_ts, **kv):
+        self.events.append({"t": datetime.fromtimestamp(now_ts, TZ).strftime("%H:%M:%S"), **kv})
 
     def _st(self, code):
         return self.state.setdefault(code, {"v": None, "z": None, "ts": None, "dir": 0, "win": deque(), "last_big": -1e9, "seen": False})
@@ -124,12 +143,29 @@ class Monitor:
         while w and now_ts - w[0][0] > self.lc["big_window_sec"]:
             w.popleft()
         tot = sum(x[1] for x in w)
-        if tot >= self.lc["big_value"] and now_ts - st["last_big"] >= self.lc["big_cooldown_sec"]:
+        if tot >= self.thr(code, "big") and now_ts - st["last_big"] >= self.lc["big_cooldown_sec"]:
             st["last_big"] = now_ts
             buy = sum(x[1] for x in w if x[2] > 0)
             sell = sum(x[1] for x in w if x[2] < 0)
             lean = "偏買" if buy > sell * 1.3 else "偏賣" if sell > buy * 1.3 else "買賣均衡"
             out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
+            self._event(now_ts, type="big", code=code, name=t["name"] or q["name"], val=round(tot), buy=round(buy), sell=round(sell),
+                        lean=lean, z=z, pct=round(pct, 2))
+        # 4) 委買／委賣大單（最佳五檔裡單一價位的掛單金額）
+        if not est:
+            walls = st.setdefault("walls", {})
+            wthr = self.thr(code, "wall")
+            for side, word in (("bid", "委買"), ("ask", "委賣")):
+                for price, size in (q.get("book") or {}).get(side, []):
+                    if not price or not size:
+                        continue
+                    val = size * 1000 * price
+                    key = (side, price)
+                    if val >= wthr and now_ts - walls.get(key, -1e9) >= self.lc["wall_cooldown_sec"]:
+                        walls[key] = now_ts
+                        out.append(f"🧱 {label} {word}大單 {size:,.0f} 張 @ {price:g}（約 {val / 1e8:.2f} 億），現價 {z:g}（{pct:+.1f}%）")
+                        self._event(now_ts, type="wall", code=code, name=t["name"] or q["name"], side=side, price=price,
+                                    size=size, val=round(val), z=z, pct=round(pct, 2))
         return out
 
 
@@ -196,6 +232,31 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
     return T
 
 
+def attach_avg(T, days=5):
+    """每檔近 N 日平均成交值（元），用來調整大單門檻。讀 data/snapshots，失敗就不調整。"""
+    try:
+        from . import store
+        snaps = [store.load(d) for d in store.dates()[-days:]]
+    except Exception:  # noqa: BLE001
+        return
+    for code, t in T.items():
+        vals = [s["quotes"][code]["value"] for s in snaps if s and code in s.get("quotes", {}) and s["quotes"][code].get("value")]
+        if vals:
+            t["avgVal"] = sum(vals) / len(vals)
+
+
+EVENTS_PATH = os.path.join("docs", "data", "live_events.json")
+
+
+def write_events(mon, day):
+    try:
+        os.makedirs(os.path.dirname(EVENTS_PATH), exist_ok=True)
+        with open(EVENTS_PATH, "w", encoding="utf-8") as f:
+            json.dump({"date": day, "events": mon.events}, f, ensure_ascii=False, separators=(",", ":"))
+    except OSError:
+        pass
+
+
 def resolve_ex(T):
     """自訂代號不知道上市還上櫃：兩種都問，MIS 查不到的會回空。"""
     ex = []
@@ -243,6 +304,8 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
     with run.step("load_targets", critical=True) as st:
         picks = read_picks()
         T = load_targets(cfg, d=picks)
+        attach_avg(T)
+        st.info("大單門檻（萬元）", {c: round(Monitor(T, lc).thr(c, "big") / 1e4) for c in T})
         st.info("候選日期", picks.get("tradeDate"))
         st.info("監控檔數", len(T))
         stale = bool(picks) and picks.get("tradeDate") != today.strftime("%Y-%m-%d")
@@ -281,7 +344,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
             f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
             f"到 {lc['end']}。通知：接近進場／進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
-            f"{lc['big_window_sec']}秒成交≥{lc['big_value'] / 1e8:g}億。", stats)
+            f"{lc['big_window_sec']}秒大額成交與委買賣大單（門檻依各檔均量調整）。", stats)
     last_report, quiet_polls, streak, alerted = now_fn(), 0, 0, False
     while now_fn() < end:
         t0 = now_fn()
@@ -330,10 +393,13 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         if (now_fn() - last_report).total_seconds() > lc["report_every_min"] * 60:
             last_report = now_fn()
             write_report(run, stats)
+            write_events(mon, today.strftime("%Y-%m-%d"))
         # 扣掉這輪花掉的時間；連續失敗時逐步拉長間隔（最多 4 倍），別一直敲被擋的伺服器
         backoff = min(4, 1 + streak // 5)
         sleep(max(1.0, lc["poll_sec"] * backoff - (now_fn() - t0).total_seconds()))
-    tg_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則", stats)
+    write_events(mon, today.strftime("%Y-%m-%d"))
+    nb, nw = sum(e["type"] == "big" for e in mon.events), sum(e["type"] == "wall" for e in mon.events)
+    tg_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則（大額成交 {nb}、委買賣大單 {nw}）", stats)
     return finish(run, stats)
 
 

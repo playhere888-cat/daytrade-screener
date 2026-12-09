@@ -4,6 +4,9 @@
 """
 import json
 import os
+import re
+import time
+import urllib.request
 from datetime import date
 
 from .sources import get_json, num
@@ -217,13 +220,58 @@ def fetch_inst_rank(run, cfg, ov, days):
         st.warn("個股三大法人沒有資料")
 
 
+TAIFEX = "https://mis.taifex.com.tw/futures/api"
+
+
+def _taifex(st, path, body, cfg):
+    """期交所行情 API（POST JSON）；失敗重試。"""
+    last = None
+    for attempt in range(cfg.get("retries", 2) + 1):
+        try:
+            req = urllib.request.Request(f"{TAIFEX}/{path}", data=json.dumps(body).encode(), method="POST",
+                                         headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=cfg.get("timeout", 30)) as r:
+                obj = json.loads(r.read().decode("utf-8"))
+            if str(obj.get("RtCode")) == "0":
+                return obj.get("RtData") or {}
+            last = f"RtCode={obj.get('RtCode')} {obj.get('RtMsg')}"
+        except Exception as ex:  # noqa: BLE001
+            last = repr(ex)
+        st.warn(f"期交所 {path} 第{attempt + 1}次失敗：{last}"[:200])
+        time.sleep(2 * (attempt + 1))
+    raise ValueError(f"期交所 {path} 失敗：{last}")
+
+
+def fetch_futures(run, cfg, ov, _days=None):
+    """台指期近月：日盤（-F）與夜盤（-M）的 1 分 K（時間、收盤、量）。"""
+    fut = ov.setdefault("fut", {})
+    for sess, mt in (("day", "0"), ("night", "1")):
+        with run.step(f"overview:futures:{sess}") as st:
+            q = _taifex(st, "getQuoteList", {"MarketType": mt, "SymbolType": "F", "KindID": "1", "CID": "TXF", "ExpireMonth": "",
+                                             "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"}, cfg)
+            suf = "-F" if sess == "day" else "-M"  # 清單裡還有現貨（-S／-P），只取期貨近月（排在最前面）
+            near = next((x for x in q.get("QuoteList") or [] if re.fullmatch(r"TXF[A-Z]\d" + suf, x.get("SymbolID", ""))), None)
+            if not near:
+                st.warn("找不到台指期近月")
+                continue
+            d = _taifex(st, "getChartData1M", {"SymbolID": near["SymbolID"]}, cfg)
+            ticks = [[t[0][:4], num(t[4]), int(num(t[5]) or 0)] for t in d.get("Ticks") or [] if len(t) >= 6 and num(t[4])]
+            if not ticks:
+                st.warn(f"{near['SymbolID']} 沒有分 K（可能還沒開盤）")
+                continue
+            fut[sess] = {"sym": near["SymbolID"], "name": near.get("DispCName"), "date": near.get("CDate"), "time": near.get("CTime"),
+                         "last": num(near.get("CLastPrice")), "ref": num(near.get("CRefPrice")), "diff": num(near.get("CDiff")),
+                         "rate": num(near.get("CDiffRate")), "ticks": ticks}
+            st.info(sess, f"{near['SymbolID']} {len(ticks)} 根，最後 {near.get('CDate')} {near.get('CTime')}")
+
+
 def build(run, cfg, days):
     """days＝已收盤交易日（舊→新）。更新並存 data/overview.json。"""
     if not days:
         return {}
     ov = load()
     ov.pop("mgPast", None)
-    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days), (fetch_inst_rank, days)):
+    for fn, arg in ((fetch_index, days[-1]), (fetch_insti, days), (fetch_margin, days), (fetch_inst_rank, days), (fetch_futures, days)):
         try:
             fn(run, cfg, ov, arg)
         except Exception as ex:  # noqa: BLE001  單一區塊失敗不影響其他
