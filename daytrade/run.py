@@ -147,7 +147,7 @@ def cmd_screen(cfg, args):
     web.build_web(run, cfg)
     text = output.telegram_text(trade_date, result, reason, warnings, run)
     if output.pages_url():
-        text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}explore.html">K線圖與條件查詢</a>\n僅依公開資料', 1)
+        text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}#query">條件查詢</a>　<a href="{output.pages_url()}#disp">處置／注意</a>\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text)
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
 

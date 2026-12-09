@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>當沖 K線與條件查詢</title>
+<title>當沖候選</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
@@ -42,6 +42,9 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}
+.tbl.picks th,.tbl.picks td{padding:6px 5px;vertical-align:top}.tbl.picks th:nth-child(2),.tbl.picks td:nth-child(2){text-align:left;white-space:normal;min-width:110px}
+.tbl.picks .tag{font-size:11px;margin-top:2px}.tbl.picks td.en{font-weight:700}
+#app h3{margin:12px 0 6px}
 .overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;padding:10px 12px 60px;-webkit-overflow-scrolling:touch}
 .overlay .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .info{font-size:12px;color:var(--mute);min-height:34px;margin:4px 0}
@@ -54,6 +57,6 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 </head>
 <body>
 <div id="app">載入中…</div>
-<script src="app.js?v=8af701d748"></script>
+<script src="app.js?v=fb5fd7c929"></script>
 </body>
 </html>
