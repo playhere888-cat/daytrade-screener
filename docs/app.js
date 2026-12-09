@@ -761,7 +761,7 @@ function ovLive(box) {
   LIVE.events.forEach(function (e) {
     var g = by[e.code] = by[e.code] || {code: e.code, name: e.name, n: 0, buy: 0, sell: 0, val: 0, walls: [], sigs: [], last: e};
     if (e.type === "big") { g.n++; g.val += e.val; g.buy += e.buy || 0; g.sell += e.sell || 0; }
-    else if (e.type === "sig") g.sigs.push(e.sig);
+    else if (e.type === "sig") g.sigs.push({k: e.sig, s: e.side});
     else g.walls.push(e);
     g.last = e;
   });
@@ -773,12 +773,12 @@ function ovLive(box) {
       h("span", {class: "cl"}, h("b", {}, g.name || g.code), " ", h("span", {class: "meta"}, g.code)),
       h("span", {class: "small"}, g.n ? "大額成交 " + g.n + " 次・" + fmt1(g.val / 1e8) + " 億 " : "", g.n ? h("b", {class: lean[1]}, lean[0]) : null,
         g.walls.length ? h("span", {class: "meta"}, "　大掛單 買" + wb + "／賣" + wa) : null,
-        g.sigs.length ? h("span", {}, g.sigs.map(function (k) { return h("span", {class: "ic up", style: "margin-left:4px"}, k); })) : null)));
+        g.sigs.length ? h("span", {}, g.sigs.map(function (k) { return h("span", {class: "ic " + (k.s === "short" ? "down" : "up"), style: "margin-left:4px"}, k.k); })) : null)));
   });
   c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + LIVE.events.length + "）")),
     h("div", {}, LIVE.events.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
-        e.type === "sig" ? h("span", {}, "訊號 ", h("b", {class: "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
+        e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
         e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: e.lean === "偏買" ? "up" : e.lean === "偏賣" ? "down" : ""}, e.lean))
           : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
@@ -1030,7 +1030,7 @@ function renderSearch() {
 function rulesBox() {
   var C = MARKET.criteria || {};
   var li = function (t) { return h("li", {}, t); };
-  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "做多選股規則與盤中策略")),
+  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "選股規則與盤中策略（做多／做空）")),
     h("div", {style: "padding:4px 12px 10px"},
       h("h4", {}, "盤前選股（昨日資料）"),
       h("ul", {class: "small"}, [
@@ -1048,6 +1048,22 @@ function rulesBox() {
         li("📐 均價線：站上當日均價線後回測不破、再轉強（09:10 起）"),
         li("⚡ N字：盤中最高漲 2% 以上 → 回檔 1% 以上但守住均價線 → 放量突破前高（09:10 起）"),
         li("接近漲停（漲停價 2% 內）的訊號會加註「不追」")]),
+      h("h4", {}, "做空選股（昨日資料）"),
+      h("ul", {class: "small"}, [
+        li("流動性、波動度、量能門檻同做多；排除處置／注意、不可當沖、暫停先賣後買"),
+        li("轉弱型態（任一）：收弱（收跌 ≥ 2% 且收在低檔）／放量不漲（前一天大漲 ≥ 5%，昨天量更大卻漲不到 1.5%、收在下半段）／假突破（盤中過前 20 日高點、收盤跌回且上影線長）"),
+        li("昨日漲幅 ≥ 8% 的不列入（避免追空強勢股）"),
+        li("加分：放量不漲、假突破、族群同弱、外資／投信賣超、均線轉弱（收盤 < 5 日線 < 10 日線）")]),
+      h("h4", {}, "盤中做空訊號（Telegram，只對做空候選）"),
+      h("ul", {class: "small"}, [
+        li("09:15 前不發，先觀察開盤 15 分鐘"),
+        li("🧯 爆量漲不動：量能是開盤以來平均 2 倍以上，價格卻沒創高（買盤竭盡）"),
+        li("🔻 大單倒貨：近 60 秒大額成交偏賣，且價在均價線下"),
+        li("📉 五檔賣壓：委賣五檔是委買的 2.5 倍以上，且價在均價線下"),
+        li("📐 反彈均價線不過：跌破均價線後反彈到均價線附近，又再轉弱"),
+        li("🎯 午盤空點：12:00 後大盤開高走低，弱勢股反彈後再轉弱"),
+        li("⚡ 急殺回補：已到空點後 3 分鐘內急跌 1.5%，提醒先回補"),
+        li("大盤開低（加權開盤跌 0.5% 以上）或個股漲幅已逾 8% 時，訊號加註「不追空」")]),
       h("p", {class: "note"}, "均價線是用約 15 秒一次的即時行情估算，和看盤軟體的數字會有一點差。")));
 }
 function renderPicks() {

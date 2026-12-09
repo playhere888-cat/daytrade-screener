@@ -85,7 +85,7 @@ def cmd_screen(cfg, args):
         run.note(f"{trade_date} 在 skip_dates（休市），不出候選")
         return finish(run)
     need = cfg["criteria"]["avg_days"] + 1
-    snaps = [s for s in store.load_last(need) if s]
+    snaps = [s for s in store.load_last(max(need, screen.SHORT_LOOK + 1)) if s]   # 做空看前 20 日高點、均線
     td = S.get_trading_date(run, cfg)
     with run.step("check_history", critical=True) as st:
         st.info("快照日期", [s["date"] for s in snaps])
