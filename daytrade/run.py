@@ -125,7 +125,10 @@ def cmd_screen(cfg, args):
             warnings.append("沒有產業別資料，族群加分停用")
         with run.step("screen", critical=True) as st:
             result = screen.run_screen(cfg, snaps, excl, sectors, trade_date)
-            run.funnel = result["funnel"]
+            run.funnel = list(result["funnel"])
+            if result.get("shorts"):
+                run.funnel += [("—— 以下是做空 ——", "")] + [("【空】" + l, n) for l, n in result["shorts"]["funnel"]]
+                st.info("做空候選", [f"{p['symbol']}{p['name']}" for p in result["shorts"]["picks"]])
             st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
             if not result["picks"]:
                 st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
