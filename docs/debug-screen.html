@@ -6,9 +6,9 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：screen</h1><p>2026-12-09 14:02:32（台灣時間）　✅10 ⚠️1 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48240580789">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<body><main><h1>除錯報告：screen</h1><p>2026-12-09 14:13:31（台灣時間）　✅10 ⚠️1 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48242031683">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
 
-<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1031 ms</td><td><details ><summary>細節</summary><pre>{
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1238 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1040B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&amp;response=json&quot;,
  &quot;最近交易日&quot;: &quot;2026-12-08&quot;
@@ -21,7 +21,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;2026-12-07&quot;,
   &quot;2026-12-08&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>twse_punish</td><td>1790 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>twse_punish</td><td>1574 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;13223B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/punish?response=json&quot;,
  &quot;樣本&quot;: [
@@ -35,12 +35,12 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;8996&quot;
  ],
  &quot;筆數&quot;: 9
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>twse_notice</td><td>1935 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>twse_notice</td><td>2148 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;463B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&quot;,
  &quot;備註&quot;: &quot;回傳 0 筆（stat=OK），視為名單為空&quot;,
  &quot;筆數&quot;: 0
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_disposal</td><td>1534 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_disposal</td><td>1985 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;17003B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_disposal_information&quot;,
  &quot;樣本&quot;: [
@@ -54,7 +54,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;6870&quot;
  ],
  &quot;筆數&quot;: 15
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_warning</td><td>2221 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_warning</td><td>1400 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;7252B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information&quot;,
  &quot;樣本&quot;: [
@@ -70,7 +70,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;筆數&quot;: 21
 }</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>full_delivery</td><td>0 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 尚未設定端點，這份名單不會被排除</div><div class='h'>💡 到 swagger 搜尋後填進 config.endpoints.full_delivery</div></details></td></tr><tr class='ok'><td>✅</td><td>sectors</td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;來源&quot;: &quot;快取（7 天內）&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>screen <b>(關鍵)</b></td><td>84 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>screen <b>(關鍵)</b></td><td>70 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;做空候選&quot;: [
   &quot;3617碩天&quot;
  ],
@@ -84,9 +84,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;4961天鈺&quot;,
   &quot;6944兆聯實業&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>web</td><td>890 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>web</td><td>674 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;K線資料&quot;: &quot;425 檔 × 130 天（2026-06-01～2026-12-08），1.9 MB&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>telegram</td><td>564 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>telegram</td><td>523 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;結果&quot;: &quot;已送出&quot;
 }</pre></details></td></tr></table><h2>篩選漏斗</h2><table><tr><td>全市場（普通股）</td><td>1946</td></tr><tr><td>通過：歷史天數</td><td>1875</td></tr><tr><td>通過：成交金額</td><td>272</td></tr><tr><td>通過：量能倍數</td><td>19</td></tr><tr><td>通過：5日平均振幅%</td><td>18</td></tr><tr><td>通過：非處置/注意</td><td>13</td></tr><tr><td>通過：昨日未跌停</td><td>13</td></tr><tr><td>通過：昨日收強</td><td>10</td></tr><tr><td>通過：昨日收在高檔</td><td>9</td></tr><tr><td>通過：三條價格可計算</td><td>9</td></tr><tr><td>通過：風報比</td><td>9</td></tr><tr><td>—— 以下是做空 ——</td><td></td></tr><tr><td>【空】全市場（普通股）</td><td>1946</td></tr><tr><td>【空】通過：歷史天數</td><td>1875</td></tr><tr><td>【空】通過：成交金額</td><td>272</td></tr><tr><td>【空】通過：量能倍數</td><td>19</td></tr><tr><td>【空】通過：5日平均振幅%</td><td>18</td></tr><tr><td>【空】通過：非處置/注意</td><td>13</td></tr><tr><td>【空】通過：昨日收弱</td><td>1</td></tr><tr><td>【空】通過：昨日收在低檔</td><td>1</td></tr><tr><td>【空】通過：昨日未跌停</td><td>1</td></tr><tr><td>【空】通過：三條價格可計算</td><td>1</td></tr><tr><td>【空】通過：風報比</td><td>1</td></tr></table>
 <p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>
