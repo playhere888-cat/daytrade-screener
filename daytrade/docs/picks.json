@@ -1,0 +1,49 @@
+{
+ "tradeDate": "2026-12-09",
+ "reason": null,
+ "warnings": [
+  "全額交割名單未接，請人工確認"
+ ],
+ "picks": [
+  {
+   "market": "TWSE",
+   "symbol": "3051",
+   "name": "力特",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 22.45,
+   "stopPrice": 22.0,
+   "targetPrice": 23.1,
+   "riskReward": 1.44,
+   "volumeRatio": 6.26,
+   "changePct": 9.8,
+   "turnoverYi": 3.04,
+   "amp5": 5.24,
+   "sector": "光電",
+   "tags": [
+    "爆量"
+   ],
+   "reason": "量6.3倍、成交3.0億、5日振幅5.2%",
+   "rank": 1
+  },
+  {
+   "market": "TPEX",
+   "symbol": "3689",
+   "name": "湧德",
+   "tradeDate": "2026-12-09",
+   "entryPrice": 102.5,
+   "stopPrice": 100.0,
+   "targetPrice": 105.5,
+   "riskReward": 1.2,
+   "volumeRatio": 5.53,
+   "changePct": -0.1,
+   "turnoverYi": 4.32,
+   "amp5": 5.08,
+   "sector": "電子零組件",
+   "tags": [
+    "爆量"
+   ],
+   "reason": "量5.5倍、成交4.3億、5日振幅5.1%",
+   "rank": 2
+  }
+ ]
+}
