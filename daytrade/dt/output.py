@@ -23,8 +23,9 @@ def pages_url():
 def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     os.makedirs(out_dir, exist_ok=True)
     picks = result["picks"] if result and not reason else []
+    shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
-        json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks},
+        json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts},
                   f, ensure_ascii=False, indent=1)
     e = html.escape
     if picks:
@@ -36,6 +37,13 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
                 f"<th>進場</th><th>停損</th><th>目標</th><th>風報比</th><th>理由</th></tr>{rows}</table></div>")
     else:
         body = f"<p class='big'>今天資料不足、暫不出候選。</p><p>{e(reason or '沒有任何一檔通過全部條件')}</p>"
+    if shorts:
+        srows = "".join(
+            f"<tr><td>{p['rank']}</td><td>{e(p['symbol'])}</td><td>{e(p['name'])}</td><td>{e(p['market'])}</td>"
+            f"<td>{e(p['sector'])}</td><td>{p['volumeRatio']}</td><td>{p['entryPrice']}</td><td>{p['stopPrice']}</td>"
+            f"<td>{p['targetPrice']}</td><td>{p['riskReward']}</td><td>{e(p['reason'])}</td></tr>" for p in shorts)
+        body += ("<h2>做空候選（先賣後買）</h2><div class='wrap'><table><tr><th>#</th><th>代號</th><th>名稱</th><th>市場</th><th>族群</th>"
+                 f"<th>量能倍數</th><th>空進</th><th>停損</th><th>目標</th><th>風報比</th><th>理由</th></tr>{srows}</table></div>")
     warn = "".join(f"<li>{e(w)}</li>" for w in warnings)
     page = f"""<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>當沖候選 {e(trade_date)}</title>
@@ -64,6 +72,14 @@ def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
             L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
                      f"\n{e(p['reason'])}")
+    shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
+    if shorts:
+        L.append("\n<b>── 做空候選（先賣後買）──</b>")
+        for p in shorts:
+            L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
+                     f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
+                     f"\n{e(p['reason'])}")
+        L.append("⚠️ 做空請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券），名單未檢查這項。")
     if warnings:
         L.append("\n⚠️ " + "\n⚠️ ".join(e(w) for w in warnings))
     probs = run.problems()
