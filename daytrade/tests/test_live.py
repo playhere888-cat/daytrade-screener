@@ -94,6 +94,27 @@ class TLive(unittest.TestCase):
     def _mon(self):
         return live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 200.0, "stop": 190.0, "target": 210.0, "ex": "tse", "avgVal": 2e8}}, LC)
 
+    def test_orb_range_recorded_without_trade_price(self):
+        # 開盤前幾分鐘 MIS 常回 z="-"（只有中間價）：區間仍要用當日高低記錄
+        mon = self._mon()
+        mon.feed(self._q(100, 100, 100, 100), self._ts(9, 0))
+        est = live.parse_msg({"c": "AAA", "n": "A", "z": "-", "v": "300", "y": "100", "o": "100", "h": "102", "l": "99",
+                              "b": "101_", "a": "101.5_"})
+        mon.feed(est, self._ts(9, 3))
+        st = mon.state["AAA"]
+        self.assertEqual((st["orH"], st["orL"]), (102.0, 99.0))
+        mon.feed(self._q(101.8, 310, 102, 99), self._ts(9, 5))
+        out = mon.feed(self._q(102.5, 900, 102.5, 99), self._ts(9, 6))
+        self.assertTrue(any("ORB" in x and "99～102" in x for x in out), out)
+
+    def test_orb_late_breakout_marked(self):
+        mon = self._mon()
+        mon.feed(self._q(100, 100, 101, 99), self._ts(9, 1))
+        mon.feed(self._q(100.5, 200, 101, 99), self._ts(9, 3))
+        mon.feed(self._q(100.8, 210, 101, 99), self._ts(9, 6))
+        out = mon.feed(self._q(104, 900, 104, 99), self._ts(9, 7))
+        self.assertTrue(any("ORB" in x and "不追" in x for x in out), out)
+
     def test_orb_breakout_with_volume(self):
         mon = self._mon()
         self.assertEqual(mon.feed(self._q(100, 100, 101, 99), self._ts(9, 1)), [])

@@ -42,7 +42,7 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32
                 # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
                 "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
                 # 盤中策略（做多候選）
-                "orb_min": 5, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
+                "orb_min": 5, "orb_far_pct": 2.0, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
                 "vwap_band_pct": 0.3, "vwap_go_pct": 0.8, "vwap_cooldown_sec": 1200, "open_vol_min": 15, "open_vol_ratio": 0.2,
                 "limit_near_pct": 2.0,
                 # 做空訊號
@@ -214,6 +214,11 @@ class Monitor:
             out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
             self._event(now_ts, type="big", code=code, name=t["name"] or q["name"], val=round(tot), buy=round(buy), sell=round(sell),
                         lean=lean, z=z, pct=round(pct, 2))
+        # 開盤區間（ORB）：前 N 分鐘用當日高低記錄。開盤時 MIS 常回「-」（沒有成交價），
+        # 只在有成交價時記錄會漏掉、區間變成一個價位，所以這裡不看 est
+        if t.get("side") == "long" and q.get("h") and q.get("l") and 0 <= self._mins(now_ts) < self.lc["orb_min"]:
+            st["orH"] = max(st.get("orH") or 0, q["h"])
+            st["orL"] = min(st.get("orL") or q["l"], q["l"])
         # 5) 做多候選的盤中策略訊號
         if not est and t.get("side") == "long":
             out += self._strategies(q, t, st, label, z, y, pct, now_ts, tot)
@@ -263,14 +268,14 @@ class Monitor:
             val = st["pv"] * 1000
             if val >= t["avgVal"] * lc["open_vol_ratio"]:
                 sig("量能", f"🔊 {label} 開盤 {mins} 分鐘成交 {val / 1e8:.2f} 億，已是近5日均量的 {val / t['avgVal'] * 100:.0f}%（量能明顯放大），現價 {z:g}（{pct:+.1f}%）")
-        # ORB：開盤 N 分鐘內記錄區間；之後突破區間高點且量增
+        # ORB：開盤 N 分鐘內的區間在 feed() 記錄（含沒有成交價的報價）；之後突破區間高點且量增
         if mins < lc["orb_min"]:
-            if q.get("h") and q.get("l"):
-                st["orH"], st["orL"] = q["h"], q["l"]
             return out
         if st.get("orH") and ("orb", code) not in self.sent and z > st["orH"] and vol_ok:
             self.sent.add(("orb", code))
-            sig("ORB", f"🟢 {label} ORB 突破開盤 {lc['orb_min']} 分鐘高點 {st['orH']:g}（區間 {st['orL']:g}～{st['orH']:g}），量增 {burst:.1f} 倍，現價 {z:g}（{pct:+.1f}%）{vw}")
+            far = (z / st["orH"] - 1) * 100
+            late = f"；已離突破點 {far:.1f}%，不追" if far >= lc["orb_far_pct"] and not near_lim else ""
+            sig("ORB", f"🟢 {label} ORB 突破開盤 {lc['orb_min']} 分鐘高點 {st['orH']:g}（區間 {st['orL']:g}～{st['orH']:g}），量增 {burst:.1f} 倍，現價 {z:g}（{pct:+.1f}%）{vw}{late}")
         if mins < int(lc["strat_start"][3:]) + (int(lc["strat_start"][:2]) - 9) * 60 or not vwap:
             return out
         # 均價線回測不破
