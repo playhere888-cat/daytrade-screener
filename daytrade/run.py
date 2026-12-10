@@ -85,6 +85,15 @@ def cmd_screen(cfg, args):
     if trade_date in cfg.get("skip_dates", []):
         run.note(f"{trade_date} 在 skip_dates（休市），不出候選")
         return finish(run)
+    if getattr(args, "skip_if_done", False):  # 排程延遲：手動已經跑過今天的就不要再推播一次
+        try:
+            with open("docs/picks.json", encoding="utf-8") as f:
+                done = json.load(f).get("tradeDate") == trade_date
+        except (OSError, ValueError):
+            done = False
+        if done:
+            run.note(f"{trade_date} 的候選已經產生過，略過（不重複推播）")
+            return finish(run)
     need = cfg["criteria"]["avg_days"] + 1
     snaps = [s for s in store.load_last(max(need, screen.SHORT_LOOK + 1)) if s]   # 做空看前 20 日高點、均線
     td = S.get_trading_date(run, cfg)
@@ -344,6 +353,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("snapshot"); p.add_argument("--date"); p.add_argument("--force", action="store_true")
     p = sub.add_parser("screen"); p.add_argument("--date"); p.add_argument("--no-notify", action="store_true")
+    p.add_argument("--skip-if-done", action="store_true")
     p = sub.add_parser("diagnose"); p.add_argument("--notify", action="store_true")
     p = sub.add_parser("backfill"); p.add_argument("--days", type=int, default=10)
     p = sub.add_parser("explain"); p.add_argument("codes", nargs="+")

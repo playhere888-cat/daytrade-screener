@@ -1,7 +1,7 @@
 name: Daytrade Live
 on:
   schedule:
-    - cron: "50 0 * * 1-5"
+    - cron: "5 0 * * 1-5"     # 08:05 啟動（程式會等到 08:55 才開始）；GitHub 排程常延遲，提早排
   workflow_dispatch:
 permissions:
   contents: write
@@ -21,10 +21,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Wait for today's picks
-        # 08:20 的選股可能比這個工作晚完成：等它把今天的候選推上來（最多 40 分鐘），不然會監控到昨天的名單
+        # 07:35 的選股常因 GitHub 排程延遲而晚完成：等它把今天的候選推上來（最多 80 分鐘），不然會監控到昨天的名單
         run: |
           today=$(TZ=Asia/Taipei date +%F)
-          for i in $(seq 1 40); do
+          for i in $(seq 1 80); do
             git pull -q --rebase origin main || true
             d=$(python -c "import json;print(json.load(open('daytrade/docs/picks.json')).get('tradeDate',''))" 2>/dev/null || true)
             if [ "$d" = "$today" ]; then echo "picks ready: $d"; exit 0; fi
