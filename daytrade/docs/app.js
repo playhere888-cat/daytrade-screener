@@ -838,6 +838,42 @@ function ovRank(box, O) {
   box.appendChild(c);
 }
 
+// 漲停前 10 檔（依成交值）：量能、連板、法人；昨天名單今天表現；近 20 日隔日統計
+function ovLimitUp(box, O) {
+  var L = O.lu;
+  if (!L) return;
+  var tab = state.ovLu || "top", c = ovCard("漲停前 10 檔（依成交值）", "資料到 " + md(L.date) + "・今日漲停 " + L.total + " 檔");
+  var seg = h("div", {class: "seg"});
+  [["top", "今日漲停"], ["prev", "昨日漲停今天"]].forEach(function (t) {
+    seg.appendChild(chip(t[1], tab === t[0], function () { state.ovLu = t[0]; render(); })); });
+  c.appendChild(seg);
+  var zh = function (v) { return v == null ? "—" : (v > 0 ? "+" : "") + fi(v); };
+  if (tab === "top") {
+    var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "成交"), h("th", {}, "量比"), h("th", {}, "外資"), h("th", {}, "投信")));
+    L.top.forEach(function (r) {
+      t.appendChild(h("tr", {onclick: BY_CODE[r.c] ? function () { openDetail(r.c); } : null},
+        h("td", {}, h("b", {}, r.c), " " + r.n, h("div", {class: "tag"}, (r.streak > 1 ? "連" + r.streak + "板" : "首板") + (r.open ? "・開盤即漲停" : ""))),
+        h("td", {}, fmt1(r.val) + "億"), h("td", {}, r.ratio == null ? "—" : f2(r.ratio)),
+        h("td", {class: cls(r.f || 0)}, zh(r.f)), h("td", {class: cls(r.t || 0)}, zh(r.t))));
+    });
+    c.appendChild(h("div", {class: "wrap"}, t));
+    c.appendChild(h("p", {class: "note"}, "外資、投信為當日買賣超（張）；「—」＝當天法人資料未取得。"));
+  } else if (L.prev) {
+    var t2 = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "開盤"), h("th", {}, "開→收"), h("th", {}, "收盤")));
+    L.prev.rows.forEach(function (r) {
+      t2.appendChild(h("tr", {onclick: BY_CODE[r.c] ? function () { openDetail(r.c); } : null},
+        h("td", {}, h("b", {}, r.c), " " + r.n), h("td", {class: cls(r.gap)}, fp(r.gap)), h("td", {class: cls(r.oc)}, fp(r.oc)), h("td", {class: cls(r.chg)}, fp(r.chg))));
+    });
+    c.appendChild(h("p", {class: "small"}, md(L.prev.from) + " 漲停前 10 檔，在 " + md(L.prev.d) + " 的表現："));
+    c.appendChild(h("div", {class: "wrap"}, t2));
+  }
+  var S = L.stats;
+  if (S && S.n) c.appendChild(h("p", {class: "small"}, "近 " + S.days + " 日統計（" + S.n + " 檔次）：隔天平均開盤 ", h("b", {class: cls(S.gap)}, fp(S.gap)),
+    "，開盤到收盤 ", h("b", {class: cls(S.oc)}, fp(S.oc)), "（上漲機率 " + S.ocWin + "%），盤中最高比開盤多 " + fp(S.hi) + "，再漲停 " + S.again + "%。",
+    h("br", {}), h("span", {class: "meta"}, "多半在開盤跳空就反映，盤中常拉回：漲停股隔天不追高，候選的開盤濾網也是這個原因。")));
+  box.appendChild(c);
+}
+
 // 正負長條圖（期貨未平倉）
 function pnBars(pts) {
   var ns = "http://www.w3.org/2000/svg", W = 340, H = 110, top = 6, bot = 18, n = pts.length;
@@ -950,6 +986,7 @@ function renderOverview() {
   ovMarket(box, O);
   ovLive(box);
   ovRank(box, O);
+  ovLimitUp(box, O);
   ovMoney(box, O);
   ovFutOI(box, O);
   ovExr(box, O);

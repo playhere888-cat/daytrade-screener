@@ -245,3 +245,17 @@ class T(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class InstByDate(unittest.TestCase):
+    def test_twse_t86_by_name(self):
+        obj = {"stat": "OK", "fields": ["證券代號", "證券名稱", "外陸資買進股數(不含外資自營商)", "外陸資賣出股數(不含外資自營商)",
+                                        "外陸資買賣超股數(不含外資自營商)", "外資自營商買進股數", "外資自營商賣出股數", "外資自營商買賣超股數",
+                                        "投信買進股數", "投信賣出股數", "投信買賣超股數", "自營商買賣超股數"],
+               "data": [["2330", "台積電", "1", "2", "-1,000", "0", "0", "0", "5", "0", "5,000", "0"]]}
+        old = S.get_json; S.get_json = lambda st, url, cfg: obj
+        try:
+            out = S.fetch_inst_twse_by_date(Run("t"), {}, "2026-08-03")
+        finally:
+            S.get_json = old
+        self.assertEqual(out["2330"], {"foreign": -1000.0, "trust": 5000.0})

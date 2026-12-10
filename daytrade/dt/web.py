@@ -125,6 +125,57 @@ def build_web(run, cfg, out_dir="docs"):
             st.warn(f"只有 {len(ds)} 天歷史，60MA 會是空的", "執行 backfill，days 填 130")
 
 
+def limit_ups(snaps, i, top=10):
+    """第 i 天的漲停股（普通股、成交值 5000 萬以上）依成交值排序：量比、連板、開盤即漲停、外資／投信（張）。"""
+    from .screen import round_down
+    stock = lambda c: len(c) == 4 and c.isdigit() and not c.startswith("00")
+    s, inst, out = snaps[i], snaps[i].get("inst") or {}, []
+    for c, q in s["quotes"].items():
+        pc = q.get("prev_close")
+        if not (stock(c) and pc and q.get("close") and q.get("value", 0) >= 5e7) or (q["close"] / pc - 1) * 100 < 9.4:
+            continue
+        vols = [snaps[j]["quotes"][c]["volume"] for j in range(max(0, i - 5), i) if c in snaps[j]["quotes"]]
+        streak = 1
+        for j in range(i - 1, max(-1, i - 10), -1):
+            h = snaps[j]["quotes"].get(c)
+            if h and h.get("prev_close") and (h["close"] / h["prev_close"] - 1) * 100 >= 9.4:
+                streak += 1
+            else:
+                break
+        r = inst.get(c) or {}
+        out.append({"c": c, "n": q.get("name", c), "close": q["close"], "chg": round((q["close"] / pc - 1) * 100, 2),
+                    "val": round(q["value"] / 1e8, 2), "ratio": round(q["volume"] / (sum(vols) / len(vols)), 2) if vols and sum(vols) else None,
+                    "streak": streak, "open": q.get("open", 0) >= round_down(pc * 1.1),
+                    "f": round(r["foreign"] / 1000) if "foreign" in r else None, "t": round(r["trust"] / 1000) if "trust" in r else None})
+    out.sort(key=lambda x: -x["val"])
+    return out[:top], len(out)
+
+
+def limit_up_view(snaps):
+    """總覽「漲停前 10 檔」：今天名單、昨天名單今天表現、近 20 日統計（隔日開盤、開→收、再漲停比例）。"""
+    if len(snaps) < 3:
+        return None
+    today, n = limit_ups(snaps, len(snaps) - 1)
+    nxt = []
+    for i in range(max(0, len(snaps) - 21), len(snaps) - 1):
+        lst, _ = limit_ups(snaps, i)
+        Q = snaps[i + 1]["quotes"]
+        res = []
+        for x in lst:
+            q = Q.get(x["c"]) or {}
+            if q.get("open") and q.get("close"):
+                res.append({"c": x["c"], "n": x["n"], "gap": round((q["open"] / x["close"] - 1) * 100, 2),
+                            "oc": round((q["close"] / q["open"] - 1) * 100, 2), "chg": round((q["close"] / x["close"] - 1) * 100, 2),
+                            "hi": round((q["high"] / q["open"] - 1) * 100, 2)})
+        nxt.append({"d": snaps[i + 1]["date"], "from": snaps[i]["date"], "rows": res})
+    flat = [r for d in nxt for r in d["rows"]]
+    avg = lambda k: round(sum(r[k] for r in flat) / len(flat), 2) if flat else None
+    stats = {"days": len(nxt), "n": len(flat), "gap": avg("gap"), "oc": avg("oc"), "chg": avg("chg"), "hi": avg("hi"),
+             "again": round(sum(r["chg"] >= 9.4 for r in flat) / len(flat) * 100) if flat else None,
+             "ocWin": round(sum(r["oc"] > 0 for r in flat) / len(flat) * 100) if flat else None}
+    return {"date": snaps[-1]["date"], "total": n, "top": today, "prev": nxt[-1] if nxt else None, "stats": stats}
+
+
 def build_overview(snaps, sectors, ext, dmap, universe):
     """總覽頁：大盤（data/overview.json）＋由快照算的市場寬度、族群資金；法人頁的買賣超排行。"""
     raw = overview.load()
@@ -207,7 +258,7 @@ def build_overview(snaps, sectors, ext, dmap, universe):
         exr.append(dict(x, close=cl, y=round(x["cash"] / cl * 100, 2) if x.get("cash") and cl else None,
                         val=round((q.get("value") or 0) / 1e8, 2)))
     return {"idx": idx, "insti": ins, "margin": raw.get("margin"), "fut": raw.get("fut"), "breadth": breadth, "sectors": sectors_out, "instRank": rank,
-            "cnt": cnt, "rank": ranking, "exr": exr, "mgHist": sorted((raw.get("mgHist") or {}).items()),
+            "cnt": cnt, "rank": ranking, "exr": exr, "lu": limit_up_view(snaps), "mgHist": sorted((raw.get("mgHist") or {}).items()),
             "oi": sorted((raw.get("oi") or {}).items()), "pcr": sorted((raw.get("pcr") or {}).items()),
             "secDays": len(inst_days), "tdcc": ext.get("asof", {}).get("tdcc"), "tdccPrev": ext.get("asof", {}).get("tdccPrev")}
 
@@ -1168,6 +1219,42 @@ function ovRank(box, O) {
   box.appendChild(c);
 }
 
+// 漲停前 10 檔（依成交值）：量能、連板、法人；昨天名單今天表現；近 20 日隔日統計
+function ovLimitUp(box, O) {
+  var L = O.lu;
+  if (!L) return;
+  var tab = state.ovLu || "top", c = ovCard("漲停前 10 檔（依成交值）", "資料到 " + md(L.date) + "・今日漲停 " + L.total + " 檔");
+  var seg = h("div", {class: "seg"});
+  [["top", "今日漲停"], ["prev", "昨日漲停今天"]].forEach(function (t) {
+    seg.appendChild(chip(t[1], tab === t[0], function () { state.ovLu = t[0]; render(); })); });
+  c.appendChild(seg);
+  var zh = function (v) { return v == null ? "—" : (v > 0 ? "+" : "") + fi(v); };
+  if (tab === "top") {
+    var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "成交"), h("th", {}, "量比"), h("th", {}, "外資"), h("th", {}, "投信")));
+    L.top.forEach(function (r) {
+      t.appendChild(h("tr", {onclick: BY_CODE[r.c] ? function () { openDetail(r.c); } : null},
+        h("td", {}, h("b", {}, r.c), " " + r.n, h("div", {class: "tag"}, (r.streak > 1 ? "連" + r.streak + "板" : "首板") + (r.open ? "・開盤即漲停" : ""))),
+        h("td", {}, fmt1(r.val) + "億"), h("td", {}, r.ratio == null ? "—" : f2(r.ratio)),
+        h("td", {class: cls(r.f || 0)}, zh(r.f)), h("td", {class: cls(r.t || 0)}, zh(r.t))));
+    });
+    c.appendChild(h("div", {class: "wrap"}, t));
+    c.appendChild(h("p", {class: "note"}, "外資、投信為當日買賣超（張）；「—」＝當天法人資料未取得。"));
+  } else if (L.prev) {
+    var t2 = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "開盤"), h("th", {}, "開→收"), h("th", {}, "收盤")));
+    L.prev.rows.forEach(function (r) {
+      t2.appendChild(h("tr", {onclick: BY_CODE[r.c] ? function () { openDetail(r.c); } : null},
+        h("td", {}, h("b", {}, r.c), " " + r.n), h("td", {class: cls(r.gap)}, fp(r.gap)), h("td", {class: cls(r.oc)}, fp(r.oc)), h("td", {class: cls(r.chg)}, fp(r.chg))));
+    });
+    c.appendChild(h("p", {class: "small"}, md(L.prev.from) + " 漲停前 10 檔，在 " + md(L.prev.d) + " 的表現："));
+    c.appendChild(h("div", {class: "wrap"}, t2));
+  }
+  var S = L.stats;
+  if (S && S.n) c.appendChild(h("p", {class: "small"}, "近 " + S.days + " 日統計（" + S.n + " 檔次）：隔天平均開盤 ", h("b", {class: cls(S.gap)}, fp(S.gap)),
+    "，開盤到收盤 ", h("b", {class: cls(S.oc)}, fp(S.oc)), "（上漲機率 " + S.ocWin + "%），盤中最高比開盤多 " + fp(S.hi) + "，再漲停 " + S.again + "%。",
+    h("br", {}), h("span", {class: "meta"}, "多半在開盤跳空就反映，盤中常拉回：漲停股隔天不追高，候選的開盤濾網也是這個原因。")));
+  box.appendChild(c);
+}
+
 // 正負長條圖（期貨未平倉）
 function pnBars(pts) {
   var ns = "http://www.w3.org/2000/svg", W = 340, H = 110, top = 6, bot = 18, n = pts.length;
@@ -1280,6 +1367,7 @@ function renderOverview() {
   ovMarket(box, O);
   ovLive(box);
   ovRank(box, O);
+  ovLimitUp(box, O);
   ovMoney(box, O);
   ovFutOI(box, O);
   ovExr(box, O);

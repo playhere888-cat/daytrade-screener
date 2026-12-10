@@ -10,10 +10,10 @@ on:
       command:
         description: "要執行的指令"
         type: choice
-        options: [diagnose, backfill, snapshot, screen, extra, evening]
+        options: [diagnose, backfill, backfill-inst, snapshot, screen, extra, evening]
         default: diagnose
       days:
-        description: "backfill 回補天數"
+        description: "backfill／backfill-inst 回補天數"
         default: "10"
       debug:
         description: "詳細 log"
@@ -55,6 +55,7 @@ jobs:
           echo "command: $CMD"
           case "$CMD" in
             backfill) python run.py backfill --days "${DAYS:-10}" ;;
+            backfill-inst) python run.py backfill-inst --days "${DAYS:-130}" ;;
             diagnose) python run.py diagnose --notify ;;
             snapshot) python run.py snapshot ;;
             screen) if [ "$EVENT" = "schedule" ]; then python run.py screen --skip-if-done; else python run.py screen; fi ;;
