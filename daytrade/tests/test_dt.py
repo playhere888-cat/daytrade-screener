@@ -126,7 +126,9 @@ class T(unittest.TestCase):
         self.assertIn("族群帶頭", a["tags"]); self.assertIn("外資買超", a["tags"])
         self.assertEqual(a["entryPrice"], 106.5)             # 昨高 106 + 一檔 0.5
         self.assertLess(a["stopPrice"], a["entryPrice"]); self.assertGreater(a["targetPrice"], a["entryPrice"])
-        self.assertGreaterEqual(a["riskReward"], 1.2)
+        self.assertGreaterEqual(a["riskReward"], cfg["price"]["rr_min"])
+        self.assertEqual(a["stopPrice"], 103.5)              # 106.5 × (1 − 0.7×4%) 往下取檔
+        self.assertEqual((a["openMin"], a["openMax"]), (105.0, 108.0))   # 昨收 105 的平盤～+3%
         self.assertEqual(a["tradeDate"], "2026-12-08"); self.assertEqual(a["market"], "TWSE")
         labels = dict(res["funnel"]); self.assertEqual(labels["全市場（普通股）"], 5)
         self.assertEqual(labels["通過：成交金額"], 3); self.assertEqual(labels["通過：量能倍數"], 3)

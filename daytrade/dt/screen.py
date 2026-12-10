@@ -5,7 +5,7 @@ from collections import Counter
 CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可現股當沖", "昨日未跌停", "昨日收強", "昨日收在高檔",
                "三條價格可計算", "進場離漲停夠遠", "風報比"]
 LIMIT_GAP = 0.02   # 進場價至少離隔天漲停（做空：跌停）2%，避免貼著漲跌停追價
-LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67}
+LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67, "open_gap": [0.0, 3.0]}   # 開盤相對昨收在這區間才做（回測較佳）
 BASE_CHECKS = CHECK_ORDER[:4]
 
 
@@ -71,10 +71,14 @@ def evaluate(cfg, q, hist, excl_by, ext=None):
     chk("昨日收在高檔", None if pos is None else round(pos, 2), f">={lc['close_pos_min']}", pos is not None and pos >= lc["close_pos_min"])
     entry = round(q["high"] + tick(q["high"]), 2)                      # 昨高上方一檔
     low_stop = round_down(q["low"] - tick(q["low"]))                    # 昨低下方一檔
-    lo, hi = p["low_stop_band"]
-    stop = low_stop if entry * lo <= low_stop <= entry * hi else round_down(entry * (1 - p["stop_pct"]))
-    swing = max([h["high"] for h in hist] + [q["high"]])                # 前波高點
-    target = round_down(min(max(swing, entry * (1 + p["target_min_pct"])), entry * (1 + p["target_max_pct"])))
+    if p.get("stop_amp") and amp5:   # 依波動度：停損／目標＝進場 ∓／± 係數 × 5日平均振幅（不會被正常震盪洗掉）
+        stop = round_down(entry * (1 - p["stop_amp"] * amp5 / 100))
+        target = round_down(min(entry * (1 + p["target_amp"] * amp5 / 100), q["close"] * 1.1))
+    else:
+        lo, hi = p["low_stop_band"]
+        stop = low_stop if entry * lo <= low_stop <= entry * hi else round_down(entry * (1 - p["stop_pct"]))
+        swing = max([h["high"] for h in hist] + [q["high"]])                # 前波高點
+        target = round_down(min(max(swing, entry * (1 + p["target_min_pct"])), entry * (1 + p["target_max_pct"])))
     valid = 0 < stop < entry < target
     rr = (target - entry) / (entry - stop) if valid else None
     chk("三條價格可計算", f"{entry}/{stop}/{target}", "停損<進場<目標", valid)
@@ -86,13 +90,21 @@ def evaluate(cfg, q, hist, excl_by, ext=None):
                   "rr": rr, "value": q["value"], "close": q["close"]}}
 
 
+def open_range(close, cfg):
+    """開盤濾網：開盤價要在昨收 ×(1+a%)～×(1+b%) 之間才進場（回測：平盤～+3% 表現最好）。"""
+    g = {**LONG_DEFAULT, **cfg.get("long", {})}.get("open_gap")
+    if not g:
+        return {}
+    return {"prevClose": close, "openMin": round_up(close * (1 + g[0] / 100)), "openMax": round_down(close * (1 + g[1] / 100))}
+
+
 def round_up(p):
     t = tick(p)
     return round(math.ceil(p / t - 1e-9) * t, 2)
 
 
 # ---------- 做空（先賣後買）：把做多規則鏡像過來 ----------
-SHORT_DEFAULT = {"enabled": True, "chg_max": -2.0, "close_pos_max": 0.33, "stop_pct": 0.02,
+SHORT_DEFAULT = {"enabled": False, "chg_max": -2.0, "close_pos_max": 0.33, "stop_pct": 0.02,
                  "high_stop_band": [1.02, 1.03], "target_min_pct": 0.03, "target_max_pct": 0.05,
                  "rr_min": 1.2, "max_picks": 5}
 SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可先賣後買當沖", "轉弱型態",
@@ -292,7 +304,8 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
                       "changePct": None if m["chg"] is None else round(m["chg"], 2),
                       "turnoverYi": round(m["value"] / 1e8, 2), "amp5": round(m["amp5"], 2),
                       "sector": sec, "tags": tags, "reason": reason,
-                      "posMax": pos_cap(q, [s["quotes"][code] for s in hist_snaps if code in s["quotes"]])})
+                      "posMax": pos_cap(q, [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]),
+                      **open_range(q["close"], cfg)})
     picks.sort(key=lambda x: -x["score"])
     picks = picks[:c["max_picks"]]
     for n, pk in enumerate(picks, 1):

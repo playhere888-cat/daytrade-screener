@@ -26,7 +26,9 @@
     ],
     "target_min_pct": 0.03,
     "target_max_pct": 0.05,
-    "rr_min": 1.2
+    "rr_min": 0.7,
+    "stop_amp": 0.7,
+    "target_amp": 0.7
   },
   "required_exclusions": [
     "twse_punish",

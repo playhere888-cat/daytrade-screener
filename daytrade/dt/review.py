@@ -1,9 +1,9 @@
 """盤後檢討：拿當天候選（data/picks/D.json）對照當天收盤快照的開高低收，模擬照計畫操作的盈虧。
 
 假設（網頁上也會寫）：
-- 做多：開盤已 ≥ 進場價 → 跳空開高不追（不算交易）；否則盤中最高 ≥ 進場價才算進場。
-  進場後最低 ≤ 停損 → 停損出場；最高 ≥ 目標 → 停利出場；兩者同一天都碰到、無法得知先後 → 保守以停損計；
-  都沒碰到 → 收盤價出場（當沖不留倉）。
+- 做多：開盤不在候選的開盤區間（openMin～openMax）→ 不做；開盤已 ≥ 進場價 → 跳空開高不追（不算交易）；否則盤中最高 ≥ 進場價才算進場。
+  盤中先後用日 K 推估：開盤靠近低點 → 開→低→高→收，否則 開→高→低→收；沿路徑先碰進場價才進場，
+  進場後先碰停損就停損、先碰目標就停利，都沒碰到 → 收盤價出場（當沖不留倉）。
 - 做空：鏡像（開盤 ≤ 空進價不追；最低 ≤ 空進價才進場；最高 ≥ 停損停損；最低 ≤ 目標停利）。
 - 成本：手續費 0.1425% × 折扣（買賣各一次）＋ 當沖證交稅 0.15%（賣出時），每檔 1 張（1000 股）。
 """
@@ -39,6 +39,28 @@ def _cost(buy, sell, rc):
     return fee(buy) + fee(sell) + round(sell * rc["tax_rate"])
 
 
+def _path(o, hi, lo, c):
+    """日 K 推估盤中路徑：開盤靠近低點 → 開→低→高→收；否則 開→高→低→收。"""
+    return [o, lo, hi, c] if (o - lo) <= (hi - o) else [o, hi, lo, c]
+
+
+def _walk(pts, en, sp, tp):
+    """做多方向沿路徑走：先碰進場價才進場，進場後看先碰停損還是目標。回傳 (結果, 出場價)。"""
+    entered = False
+    for a, b in zip(pts, pts[1:]):
+        if not entered:
+            if a < en <= b:
+                entered = True
+                a = en
+            else:
+                continue
+        if b <= sp < a or (a <= sp):
+            return "stop", sp
+        if b >= tp > a or (a >= tp):
+            return "target", tp
+    return ("close", pts[-1]) if entered else ("miss", None)
+
+
 def simulate(p, q, rc, short=False):
     """單檔模擬。q = 快照的當日行情（open/high/low/close）。"""
     en, sp, tp = p["entryPrice"], p["stopPrice"], p["targetPrice"]
@@ -47,23 +69,24 @@ def simulate(p, q, rc, short=False):
             "open": o, "high": hi, "low": lo, "close": c}
     if not q or not all(isinstance(x, (int, float)) and x > 0 for x in (o, hi, lo, c)):
         return {**base, "result": "nodata"}
+    if p.get("openMin") is not None and not (p["openMin"] <= o <= p["openMax"]):
+        return {**base, "result": "openskip"}     # 開盤不在濾網區間（例如開低、或開太高）：今天不做
     if (o <= en) if short else (o >= en):
         return {**base, "result": "gap"}          # 跳空越過進場價：不追
-    if (lo > en) if short else (hi < en):
-        return {**base, "result": "miss"}         # 沒碰到進場價
-    hit_stop = hi >= sp if short else lo <= sp
-    hit_tgt = lo <= tp if short else hi >= tp
-    if hit_stop:
-        res, ex = ("both" if hit_tgt else "stop"), sp
-    elif hit_tgt:
-        res, ex = "target", tp
+    pts = _path(o, hi, lo, c)
+    if short:   # 價格取負號，做空就變成做多同一套走法
+        res, ex = _walk([-x for x in pts], -en, -sp, -tp)
+        ex = None if ex is None else -ex
     else:
-        res, ex = "close", c
+        res, ex = _walk(pts, en, sp, tp)
+    if res == "miss":
+        return {**base, "result": "miss"}
+    amb = (hi >= sp and lo <= tp) if short else (lo <= sp and hi >= tp)   # 停損、目標當天都碰到：先後是推估的
     n = rc["shares"]
     buy, sell = (ex * n, en * n) if short else (en * n, ex * n)
     gross = round(sell - buy)
     net = gross - _cost(buy, sell, rc)
-    return {**base, "result": res, "exit": ex, "gross": gross, "net": net,
+    return {**base, "result": res, "amb": amb, "exit": ex, "gross": gross, "net": net,
             "pct": round((ex / en - 1) * 100 * (-1 if short else 1), 2), "netPct": round(net / (en * n) * 100, 2)}
 
 
@@ -71,7 +94,7 @@ def _sum(rows):
     tr = [r for r in rows if "net" in r]
     win = [r for r in tr if r["net"] > 0]
     return {"n": len(rows), "trades": len(tr), "win": len(win),
-            "target": sum(r["result"] == "target" for r in tr), "stop": sum(r["result"] in ("stop", "both") for r in tr),
+            "target": sum(r["result"] == "target" for r in tr), "stop": sum(r["result"] == "stop" for r in tr),
             "close": sum(r["result"] == "close" for r in tr), "skip": len(rows) - len(tr),
             "net": sum(r["net"] for r in tr), "gross": sum(r["gross"] for r in tr),
             "winRate": round(len(win) / len(tr) * 100) if tr else None}

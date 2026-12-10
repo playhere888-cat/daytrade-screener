@@ -230,3 +230,23 @@ class TLive(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenFilter(unittest.TestCase):
+    def test_open_outside_range_skips_entry(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 106.5, "stop": 103.5, "target": 109.0, "ex": "tse",
+                     "openMin": 105.0, "openMax": 108.0}}
+        m = live.Monitor(T, LC)
+        out = m.feed({"code": "AAA", "name": "A", "z": 104.0, "y": 105.0, "o": 104.0, "v": 10, "est": False}, 1000)
+        self.assertTrue(any("今天不做" in x for x in out))
+        out = m.feed({"code": "AAA", "name": "A", "z": 107.0, "y": 105.0, "o": 104.0, "v": 20, "est": False}, 1100)
+        self.assertFalse(any("進場價到了" in x for x in out))
+
+    def test_open_inside_range_allows_entry(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 106.5, "stop": 103.5, "target": 109.0, "ex": "tse",
+                     "openMin": 105.0, "openMax": 108.0}}
+        m = live.Monitor(T, LC)
+        out = m.feed({"code": "AAA", "name": "A", "z": 105.5, "y": 105.0, "o": 105.5, "v": 10, "est": False}, 1000)
+        self.assertFalse(any("今天不做" in x for x in out))
+        out = m.feed({"code": "AAA", "name": "A", "z": 106.5, "y": 105.0, "o": 105.5, "v": 20, "est": False}, 1100)
+        self.assertTrue(any("進場價到了" in x for x in out))

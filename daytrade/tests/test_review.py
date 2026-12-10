@@ -14,9 +14,14 @@ def test_long_paths():
     t = review.simulate(P, q(99, 105, 99, 103), RC)
     assert t["result"] == "target" and t["exit"] == 104.0 and t["gross"] == 4000
     assert 0 < t["net"] < 4000
-    s = review.simulate(P, q(99, 101, 97, 98.5), RC)
+    s = review.simulate(P, q(99.5, 101, 97.5, 97.8), RC)      # 開→高(進場)→低(停損)
     assert s["result"] == "stop" and s["exit"] == 98.0 and s["net"] < -2000
-    assert review.simulate(P, q(99, 105, 97, 100), RC)["result"] == "both"
+    # 開盤靠近低點：先走低（還沒進場，不算停損）→ 再拉上去進場、到目標
+    w = review.simulate(P, q(99, 105, 97, 100), RC)
+    assert w["result"] == "target" and w["amb"]
+    # 開盤靠近高點：先上去進場 → 再殺到停損
+    assert review.simulate(P, q(99.8, 104.5, 97, 100), RC)["result"] == "target"
+    assert review.simulate(P, q(99.8, 100.5, 97, 99), RC)["result"] == "stop"
     c = review.simulate(P, q(99, 102, 99, 101.5), RC)
     assert c["result"] == "close" and c["exit"] == 101.5 and c["pct"] == 1.5
 
@@ -28,6 +33,12 @@ def test_short_paths():
     assert t["result"] == "target" and t["gross"] == 2000 and t["pct"] == 4.0
     assert review.simulate(S, q(50.5, 51.2, 49.8, 50), RC, short=True)["result"] == "stop"
     assert review.simulate(S, None, RC, short=True)["result"] == "nodata"
+
+
+def test_open_filter():
+    p = {**P, "openMin": 99.0, "openMax": 101.0}
+    assert review.simulate(p, q(98.5, 105, 98, 104), RC)["result"] == "openskip"
+    assert review.simulate(p, q(99.5, 105, 99, 104), RC)["result"] == "target"
 
 
 def test_cost_and_summary():

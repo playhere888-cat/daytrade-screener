@@ -79,9 +79,18 @@ function plan(p, pr, D) {
   var stop = (entry * pr.low_stop_band[0] <= lowStop && lowStop <= entry * pr.low_stop_band[1]) ? lowStop : roundDown(entry * (1 - pr.stop_pct));
   var swing = maxOf(p.h.slice(Math.max(0, n - (D + 1))));
   var target = roundDown(Math.min(Math.max(swing, entry * (1 + pr.target_min_pct)), entry * (1 + pr.target_max_pct)));
+  var amp = [];   // 前 D 日平均振幅%（與 Python 的 amp5 相同：不含最新一天）
+  for (var j = Math.max(1, L - D); j < L; j++) if (p.c[j - 1] > 0) amp.push((p.h[j] - p.l[j]) / p.c[j - 1] * 100);
+  var amp5 = amp.length ? amp.reduce(function (a, b) { return a + b; }, 0) / amp.length : null;
+  if (pr.stop_amp && amp5) {
+    stop = roundDown(entry * (1 - pr.stop_amp * amp5 / 100));
+    target = roundDown(Math.min(entry * (1 + pr.target_amp * amp5 / 100), p.c[L] * 1.1));
+  }
+  var g = (MARKET.long || {}).open_gap, c0 = p.c[L];
+  var openMin = g ? roundUp(c0 * (1 + g[0] / 100)) : null, openMax = g ? roundDown(c0 * (1 + g[1] / 100)) : null;
   var valid = stop > 0 && stop < entry && entry < target;
   var rr = valid ? (target - entry) / (entry - stop) : null;
-  return {entry: entry, stop: stop, target: target, rr: rr, swing: swing, ok: valid && rr >= pr.rr_min};
+  return {entry: entry, stop: stop, target: target, rr: rr, swing: swing, amp5: amp5, openMin: openMin, openMax: openMax, ok: valid && rr >= pr.rr_min};
 }
 
 // 做空試算：進場＝昨低下方一檔；停損＝昨高上方一檔（+2%～+3% 內才用，否則 +2%）；目標＝前波低點，限制在 -3%～-5%
@@ -376,10 +385,6 @@ function presets(crit, sc, lc) {
       {k: "turnover", op: ">=", val: crit.turnover_min_yi}, {k: "volRatio", op: ">=", val: crit.vol_ratio_min},
       {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "limitDown", val: false},
       {k: "chg", op: ">=", val: lc.chg_min}, {k: "closePos", op: ">=", val: lc.close_pos_min}, {k: "planOk", val: true}]},
-    {name: "做空候選規則", rules: [
-      {k: "turnover", op: ">=", val: crit.turnover_min_yi}, {k: "volRatio", op: ">=", val: crit.vol_ratio_min},
-      {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "chg", op: "<=", val: sc.chg_max},
-      {k: "closePos", op: "<=", val: sc.close_pos_max}, {k: "limitDown", val: false}, {k: "planOkShort", val: true}]},
     {name: "跌破支撐", rules: [
       {k: "turnover", op: ">=", val: 1}, {k: "volRatio", op: ">=", val: 2}, {k: "breakdown20", val: true}, {k: "excluded", val: false}]},
     {name: "空頭排列", rules: [
@@ -771,7 +776,7 @@ function ovPicks(box) {
   var nd = MARKET.disp ? (MARKET.disp.active || []).length : 0, nr = MARKET.disp ? (MARKET.disp.risk || []).length : 0;
   var c = ovCard("那我該看哪幾檔？", "");
   var go = function (label, sub, t) { return h("div", {class: "go", onclick: function () { goTab(t); }}, h("div", {}, h("b", {}, label), h("div", {class: "meta small"}, sub)), h("span", {class: "meta"}, "›")); };
-  c.appendChild(go("今日當沖候選", "做多 " + nL + " 檔、做空 " + nS + " 檔", "picks"));
+  c.appendChild(go("今日當沖候選", "做多 " + nL + " 檔", "picks"));
   c.appendChild(go("處置／注意", "處置中 " + nd + " 檔、再注意就處置 " + nr + " 檔", "disp"));
   c.appendChild(go("自己篩選", "用條件找股票", "query"));
   box.appendChild(c);
@@ -1054,7 +1059,7 @@ function renderSearch() {
 function rulesBox() {
   var C = MARKET.criteria || {};
   var li = function (t) { return h("li", {}, t); };
-  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "選股規則與盤中策略（做多／做空）")),
+  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "選股規則與盤中策略")),
     h("div", {style: "padding:4px 12px 10px"},
       h("h4", {}, "盤前選股（昨日資料）"),
       h("ul", {class: "small"}, [
@@ -1062,8 +1067,11 @@ function rulesBox() {
         li("波動度：近5日平均振幅 ≥ " + (C.amp5_min || 3) + "%（蓋過手續費＋當沖證交稅，單趟約 0.3%～0.4%）"),
         li("量能：昨日量 ≥ 前5日均量 " + (C.vol_ratio_min || 2) + " 倍，收漲 ≥ 2% 且收在當日高檔"),
         li("題材加分：同族群多檔一起發動、外資／投信買超、月營收年增 ≥ 20%"),
-        li("排除：處置／注意股、不可現股當沖（做空另排除暫停先賣後買）、昨日跌停、進場價離隔天漲停不到 2%"),
-        li("昨日漲停的會標「昨日漲停」：隔天常跳空，開高不追")]),
+        li("排除：處置／注意股、不可現股當沖、昨日跌停、進場價離隔天漲停不到 2%"),
+        li("價位：進場＝昨高上方一檔；停損＝進場 − 0.7 × 前5日平均振幅；目標＝進場 + 0.7 × 前5日平均振幅（不超過漲停）"),
+        li("開盤濾網：開盤價在昨收的平盤～+3% 之間才做；開低（弱）或開太高（追高）都不進場。盤中監控 09:00 會通知「今天不做」"),
+        li("昨日漲停的會標「昨日漲停」：隔天常跳空，開高不追"),
+        li("以上價位與開盤濾網依過去約 125 個交易日回測調整；日 K 回測無法知道盤中先後，結果僅供參考")]),
       h("h4", {}, "盤中策略提醒（Telegram，只對做多候選）"),
       h("ul", {class: "small"}, [
         li("09:05 前不發策略訊號，避開開盤前幾分鐘的情緒追價"),
@@ -1072,22 +1080,6 @@ function rulesBox() {
         li("📐 均價線：站上當日均價線後回測不破、再轉強（09:10 起）"),
         li("⚡ N字：盤中最高漲 2% 以上 → 回檔 1% 以上但守住均價線 → 放量突破前高（09:10 起）"),
         li("接近漲停（漲停價 2% 內）的訊號會加註「不追」")]),
-      h("h4", {}, "做空選股（昨日資料）"),
-      h("ul", {class: "small"}, [
-        li("流動性、波動度、量能門檻同做多；排除處置／注意、不可當沖、暫停先賣後買"),
-        li("轉弱型態（任一）：收弱（收跌 ≥ 2% 且收在低檔）／放量不漲（前一天大漲 ≥ 5%，昨天量更大卻漲不到 1.5%、收在下半段）／假突破（盤中過前 20 日高點、收盤跌回且上影線長）"),
-        li("昨日漲幅 ≥ 8% 的不列入（避免追空強勢股）"),
-        li("加分：放量不漲、假突破、族群同弱、外資／投信賣超、均線轉弱（收盤 < 5 日線 < 10 日線）")]),
-      h("h4", {}, "盤中做空訊號（Telegram，只對做空候選）"),
-      h("ul", {class: "small"}, [
-        li("09:15 前不發，先觀察開盤 15 分鐘"),
-        li("🧯 爆量漲不動：量能是開盤以來平均 2 倍以上，價格卻沒創高（買盤竭盡）"),
-        li("🔻 大單倒貨：近 60 秒大額成交偏賣，且價在均價線下"),
-        li("📉 五檔賣壓：委賣五檔是委買的 2.5 倍以上，且價在均價線下"),
-        li("📐 反彈均價線不過：跌破均價線後反彈到均價線附近，又再轉弱"),
-        li("🎯 午盤空點：12:00 後大盤開高走低，弱勢股反彈後再轉弱"),
-        li("⚡ 急殺回補：已到空點後 3 分鐘內急跌 1.5%，提醒先回補"),
-        li("大盤開低（加權開盤跌 0.5% 以上）或個股漲幅已逾 8% 時，訊號加註「不追空」")]),
       h("p", {class: "note"}, "均價線是用約 15 秒一次的即時行情估算，和看盤軟體的數字會有一點差。")));
 }
 function renderPicks() {
@@ -1111,18 +1103,14 @@ function renderPicks() {
         t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
           h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
-            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : ""))),
+            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")),
+            x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openMax) + " 才做") : null),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
       });
       return h("div", {class: "wrap"}, t);
     };
-    box.appendChild(h("h3", {}, "做多候選"));
     box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有做多候選。"));
-    box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
-    var sh = PICKS.shorts || [];
-    box.appendChild(sh.length ? table(sh, "short") : h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
-    if (sh.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
     box.appendChild(reviewBox());
     box.appendChild(rulesBox());
@@ -1135,16 +1123,11 @@ function renderPicks() {
         h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
       h("div", {class: "sub"}, x.reason),
+      x.openMin != null ? h("div", {class: "sub"}, "開盤需在 " + f2(x.openMin) + "～" + f2(x.openMax) + "（昨收 " + f2(x.prevClose) + " 的平盤～+3%）才做；開太高、開低都不進場") : null,
       x.posMax ? h("div", {class: "sub"}, "單筆上限約 " + fi(x.posMax[0]) + "～" + fi(x.posMax[1]) + " 萬（近5日均成交值的 1%～2%）") : null,
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
   };
-  box.appendChild(h("h3", {}, "做多候選"));
   PICKS.picks.forEach(function (x) { box.appendChild(pickCard(x, "long")); });
-  box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
-  var shorts = PICKS.shorts || [];
-  if (!shorts.length) box.appendChild(h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
-  shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
-  if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
   box.appendChild(reviewBox());
   box.appendChild(rulesBox());
   return box;
@@ -1152,7 +1135,7 @@ function renderPicks() {
 
 // ---------- 盤後檢討 ----------
 var RV_LABEL = {target: ["✅", "停利"], stop: ["🛑", "停損"], both: ["🛑", "停損*"], close: ["⏹", "收盤出場"],
-                miss: ["⏭", "未觸發"], gap: ["⤴", "跳空未追"], nodata: ["—", "無資料"]};
+                miss: ["⏭", "未觸發"], gap: ["⤴", "跳空未追"], openskip: ["🚫", "開盤不符"], nodata: ["—", "無資料"]};
 function money(v) { return (v > 0 ? "+" : "") + Math.round(v).toLocaleString(); }
 function rvCls(v) { return v > 0 ? "up" : v < 0 ? "down" : ""; }
 function reviewBox() {
@@ -1202,7 +1185,7 @@ function reviewBox() {
       "，共 " + tr + " 筆，勝率 " + (tr ? Math.round(win / tr * 100) + "%" : "—")));
   }
   var c = REVIEW.cost || {};
-  box.appendChild(h("p", {class: "note"}, "以當日開高低收模擬：做多開盤已高於進場價視為跳空不追、盤中碰到進場價才算進場；同一天同時碰到停損與目標無法得知先後，保守以停損計（標 *）；都沒碰到以收盤價出場。" +
+  box.appendChild(h("p", {class: "note"}, "以當日開高低收模擬：開盤不在候選的開盤區間不做；開盤已高於進場價視為跳空不追；盤中碰到進場價才算進場。盤中先後用日 K 推估（開盤靠近低點視為先走低再走高，反之先高後低），先碰停損就停損、先碰目標就停利，都沒碰到以收盤價出場。" +
     "成本含手續費 " + ((c.fee_rate || 0.001425) * 100).toFixed(4) + "%×" + (c.fee_discount || 0.6) + " 折（買賣各一次）＋當沖證交稅 " + ((c.tax_rate || 0.0015) * 100).toFixed(2) + "%，每檔 1 張。僅供檢討，不代表實際成交。"));
   return box;
 }
@@ -1668,9 +1651,12 @@ function detailTables() {
     .concat([["多頭排列（5>10>20>60）", m.bull == null ? "資料不足" : m.bull ? "是" : "否"]])));
   if (isS) box.appendChild(h("p", {class: "note"}, "做空：進場＝昨低下方一檔（先賣後買）；停損＝昨高上方一檔（落在進場價 +" + Math.round((MARKET.short.high_stop_band[0] - 1) * 100) + "%～+" + Math.round((MARKET.short.high_stop_band[1] - 1) * 100) +
     "% 內才採用），否則進場價 +" + (MARKET.short.stop_pct * 100) + "%；目標＝前波低點，限制在進場價 -" + (MARKET.short.target_min_pct * 100) + "%～-" + (MARKET.short.target_max_pct * 100) + "%。請先確認該檔可現股當沖先賣後買（平盤以下限制、融券／借券），這裡沒有檢查。"));
-  box.appendChild(h("p", {class: "note"}, "進場＝昨高上方一檔；停損＝昨低下方一檔（落在進場價 -" + Math.round((1 - pr.low_stop_band[1]) * 100) + "%～-" + Math.round((1 - pr.low_stop_band[0]) * 100) +
-    "% 內才採用），否則進場價 -" + (pr.stop_pct * 100) + "%；目標＝前波高點，限制在進場價 +" + (pr.target_min_pct * 100) + "%～+" + (pr.target_max_pct * 100) +
-    "%。壓力／支撐＝近60日轉折高低點（左右各3根K線）合併 1.2% 內的價位。隔日樞紐用最新一日高低收計算（P＝(高+低+收)/3，R1＝2P−低，S1＝2P−高，R2／S2＝P±(高−低)），每天收盤資料進來後自動重算。僅依公開資料與固定規則計算，不是投資建議，未使用今日試撮價。"));
+  var og = (MARKET.long || {}).open_gap;
+  box.appendChild(h("p", {class: "note"}, (pr.stop_amp ? "進場＝昨高上方一檔；停損＝進場價 − " + pr.stop_amp + " × 前5日平均振幅；目標＝進場價 + " + pr.target_amp + " × 前5日平均振幅（不超過漲停）" +
+    (og ? "；開盤價需在昨收 " + (og[0] >= 0 ? "+" : "") + og[0] + "%～+" + og[1] + "% 之間才做，開太高或開低都不進場" : "") :
+    "進場＝昨高上方一檔；停損＝昨低下方一檔（落在進場價 -" + Math.round((1 - pr.low_stop_band[1]) * 100) + "%～-" + Math.round((1 - pr.low_stop_band[0]) * 100) +
+    "% 內才採用），否則進場價 -" + (pr.stop_pct * 100) + "%；目標＝前波高點，限制在進場價 +" + (pr.target_min_pct * 100) + "%～+" + (pr.target_max_pct * 100) + "%") +
+    "。壓力／支撐＝近60日轉折高低點（左右各3根K線）合併 1.2% 內的價位。隔日樞紐用最新一日高低收計算（P＝(高+低+收)/3，R1＝2P−低，S1＝2P−高，R2／S2＝P±(高−低)），每天收盤資料進來後自動重算。僅依公開資料與固定規則計算，不是投資建議，未使用今日試撮價。"));
   return box;
 }
 

@@ -135,7 +135,14 @@ class Monitor:
             st["seen"] = True
         # 1) 價格觸發（中間價是估的，不拿來觸發，避免沒成交就喊進場）
         side = t.get("side")
-        if side in ("long", "short") and t.get("entry") and not est:
+        if side == "long" and t.get("openMin") is not None and not est and ("open", code) not in self.sent:
+            o = q.get("o") or z    # 開盤濾網：開盤價不在區間就今天不做（不再發進場提醒）
+            self.sent.add(("open", code))
+            if not (t["openMin"] <= o <= t["openMax"]):
+                self.sent.add(("skip", code))
+                g = (o - y) / y * 100
+                out.append(f"🚫 {label} 開盤 {o:g}（{g:+.2f}%）不在 {t['openMin']:g}～{t['openMax']:g}，今天不做")
+        if side in ("long", "short") and t.get("entry") and not est and ("skip", code) not in self.sent:
             lo_side = side == "long"
             hit_entry = z >= t["entry"] if lo_side else z <= t["entry"]
             hit_stop = z <= t["stop"] if lo_side else z >= t["stop"]
@@ -428,7 +435,8 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
     for side, key in (("long", "picks"), ("short", "shorts")):
         for p in d.get(key, []):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
-                              "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc"}
+                              "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc",
+                              "openMin": p.get("openMin"), "openMax": p.get("openMax")}
     for code in list(lc["watch"]) + [a.get("code") for a in lc["price_alerts"]]:
         T.setdefault(str(code), {"name": "", "side": None, "ex": None})
     return T
