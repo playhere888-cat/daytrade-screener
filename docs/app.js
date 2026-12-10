@@ -680,7 +680,7 @@ function ovMarket(box, O) {
     c.appendChild(lineVolChart(f.ticks.map(function (t) {
       var up = t[1] >= prevC; prevC = t[1];
       return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true}));
-    c.appendChild(h("p", {class: "note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。網站在 18:30、21:40、08:20 更新，不是即時報價。"));
+    c.appendChild(h("p", {class: "note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。網站在 18:30、21:40、06:05（夜盤收盤後）、08:20 更新，不是即時報價。"));
   }
   box.appendChild(c);
 }
