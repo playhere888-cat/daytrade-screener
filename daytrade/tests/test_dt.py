@@ -118,6 +118,7 @@ class T(unittest.TestCase):
         excl = {"twse_punish": {"CCC"}, "twse_notice": set(), "tpex_disposal": set(), "full_delivery": None}
         sectors = {"AAA": "半導體", "EEE": "半導體", "BBB": "航運", "CCC": "半導體", "DDD": "航運"}
         cfg = json.loads(json.dumps(CFG)); cfg["criteria"]["amp5_min"] = 3.0
+        cfg.setdefault("long", {})["w_inst"] = 1.5            # 測加分機制（正式設定法人不加分）
         res = screen.run_screen(cfg, snaps, excl, sectors, "2026-12-08")
         syms = [p["symbol"] for p in res["picks"]]
         self.assertEqual(sorted(syms), ["AAA", "EEE"], res["funnel"])

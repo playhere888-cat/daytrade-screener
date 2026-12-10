@@ -42,6 +42,7 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32
                 # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
                 "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
                 # 盤中策略（做多候選）
+                "close_auction_min": 265, "last_entry_min": 240,   # 13:25 收盤集合競價、13:00 後不發新進場
                 "orb_min": 5, "orb_far_pct": 2.0, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
                 "vwap_band_pct": 0.3, "vwap_go_pct": 0.8, "vwap_cooldown_sec": 1200, "open_vol_min": 15, "open_vol_ratio": 0.2,
                 "limit_near_pct": 2.0,
@@ -140,6 +141,8 @@ class Monitor:
         if code not in self.T or z is None or not y:
             return []
         t, st, out = self.T[code], self._st(code), []
+        if self._mins(now_ts) >= self.lc["close_auction_min"]:
+            return []   # 13:25 起是收盤集合競價、13:30 一次撮合：不是盤中交易，不再發任何通知
         prev_z = st["z"]
         label = f"{code} {t['name'] or q['name']}"
         pct = (z - y) / y * 100
@@ -164,11 +167,12 @@ class Monitor:
             word = "做多" if lo_side else "做空"
             near = t["entry"] * (1 - self.lc["near_pct"] / 100) if lo_side else t["entry"] * (1 + self.lc["near_pct"] / 100)
             in_near = (near <= z < t["entry"]) if lo_side else (t["entry"] < z <= near)
-            if in_near and ("near", code) not in self.sent and ("entry", code) not in self.sent:
+            late = self._mins(now_ts) >= self.lc["last_entry_min"]   # 13:00 後不提醒新進場（來不及當沖出場）
+            if in_near and not late and ("near", code) not in self.sent and ("entry", code) not in self.sent:
                 self.sent.add(("near", code))
                 dist = abs(z - t["entry"]) / t["entry"] * 100
                 out.append(f"👀 {label} 接近{word}進場價 現價 {z:g}，距進場 {t['entry']:g} 還差 {dist:.2f}%")
-            if hit_entry and ("entry", code) not in self.sent:
+            if hit_entry and not late and ("entry", code) not in self.sent:
                 self.sent.add(("entry", code))
                 o = q.get("o")
                 opened_past = (o >= t["entry"] if lo_side else o <= t["entry"]) if o else first
@@ -277,6 +281,8 @@ class Monitor:
 
     def _strategies(self, q, t, st, label, z, y, pct, now_ts, recent):
         lc, out = self.lc, []
+        if self._mins(now_ts) >= lc["last_entry_min"]:
+            return out
         now = datetime.fromtimestamp(now_ts, TZ)
         mins = (now.hour * 60 + now.minute) - (9 * 60)            # 開盤後幾分鐘
         vwap = st["pv"] / st["vv"] if st.get("vv") else None
@@ -299,7 +305,7 @@ class Monitor:
         if mins >= lc["open_vol_min"] and ("openvol", code) not in self.sent and t.get("avgVal") and st.get("pv"):
             self.sent.add(("openvol", code))
             val = st["pv"] * 1000
-            if val >= t["avgVal"] * lc["open_vol_ratio"]:
+            if val >= t["avgVal"] * lc["open_vol_ratio"] and pct > 0:   # 量大但下跌不是做多訊號
                 sig("量能", f"🔊 {label} 開盤 {mins} 分鐘成交 {val / 1e8:.2f} 億，已是近5日均量的 {val / t['avgVal'] * 100:.0f}%（量能明顯放大），現價 {z:g}（{pct:+.1f}%）")
         # ORB：開盤 N 分鐘內的區間在 feed() 記錄（含沒有成交價的報價）；之後突破區間高點且量增
         if mins < lc["orb_min"]:
@@ -349,6 +355,8 @@ class Monitor:
         return w
 
     def _short_signals(self, q, t, st, label, z, pct, now_ts, recent, prev_z):
+        if self._mins(now_ts) >= self.lc["last_entry_min"]:
+            return []
         lc, out, code = self.lc, [], q["code"]
         mins = self._mins(now_ts)
         # 急殺回補要一直記錄近 3 分鐘價格
