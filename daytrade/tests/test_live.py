@@ -322,3 +322,11 @@ class WallMerge(unittest.TestCase):
         self.assertFalse(any("委賣大單" in x for x in mon.feed(live.parse_msg(m2), 1100)))
         m3 = dict(m, a="102_", f="900_")                  # 比上次最大大一倍以上 → 再發
         self.assertTrue(any("委賣大單" in x for x in mon.feed(live.parse_msg(m3), 1200)))
+
+
+class LastTradePrice(unittest.TestCase):
+    def test_pz_used_when_z_missing(self):
+        q = live.parse_msg({"c": "AAA", "n": "A", "z": "-", "pz": "120.5", "v": "100", "y": "117", "b": "120_", "a": "121_"})
+        self.assertEqual((q["z"], q["est"]), (120.5, False))
+        q = live.parse_msg({"c": "AAA", "n": "A", "z": "-", "pz": "-", "v": "100", "y": "117", "b": "120_", "a": "121_"})
+        self.assertEqual((q["z"], q["est"]), (120.5, True))

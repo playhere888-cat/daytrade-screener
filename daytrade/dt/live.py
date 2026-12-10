@@ -73,6 +73,8 @@ def parse_msg(m):
     bsz = [num(x) for x in str(m.get("g", "")).split("_") if x]   # 委買張數（對應 b）
     asz = [num(x) for x in str(m.get("f", "")).split("_") if x]   # 委賣張數（對應 a）
     z, est = num(m.get("z")), False
+    if z is None:   # 這一刻沒有新成交時 z 是「-」，pz 仍是最近一筆真實成交價
+        z = num(m.get("pz"))
     if z is None and bids and asks and bids[0] and asks[0]:
         z, est = (bids[0] + asks[0]) / 2, True  # 這一刻沒有成交價：用最佳買賣價中間價（只當參考，不觸發價格通知）
     return {"code": m.get("c"), "name": m.get("n", ""), "z": z, "est": est, "y": num(m.get("y")), "o": num(m.get("o")),
