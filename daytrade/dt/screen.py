@@ -5,7 +5,8 @@ from collections import Counter
 CHECK_ORDER = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可現股當沖", "昨日未跌停", "昨日收強", "昨日收在高檔",
                "三條價格可計算", "進場離漲停夠遠", "風報比"]
 LIMIT_GAP = 0.02   # 進場價至少離隔天漲停（做空：跌停）2%，避免貼著漲跌停追價
-LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67, "open_gap": [0.0, 3.0]}   # 開盤相對昨收在這區間才做（回測較佳）
+LONG_DEFAULT = {"chg_min": 2.0, "close_pos_min": 0.67, "open_gap": [0.0, 3.0],
+                "w_sector": 2.0, "w_inst": 1.5, "w_rev": 1.0}   # 排序加分權重   # 開盤相對昨收在這區間才做（回測較佳）
 BASE_CHECKS = CHECK_ORDER[:4]
 
 
@@ -290,8 +291,9 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
             tags.append("營收成長")
         if m["chg"] is not None and m["chg"] >= -c["limit_down_pct"]:
             tags.append("昨日漲停")
-        score = (2.0 if "族群帶頭" in tags else 0) + (1.5 if ("外資買超" in tags or "投信買超" in tags) else 0) \
-            + (1.0 if "營收成長" in tags else 0) + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
+        w = {**LONG_DEFAULT, **cfg.get("long", {})}
+        score = (w["w_sector"] if "族群帶頭" in tags else 0) + (w["w_inst"] if ("外資買超" in tags or "投信買超" in tags) else 0) \
+            + (w["w_rev"] if "營收成長" in tags else 0) + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
         reason = f"量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億、5日振幅{m['amp5']:.1f}%" + \
                  (f"、{sec}同族群{cluster[sec]}檔發動" if "族群帶頭" in tags else "") + \
                  ("、外資買超" if "外資買超" in tags else "") + ("、投信買超" if "投信買超" in tags else "") + \

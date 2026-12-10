@@ -237,5 +237,8 @@
         "Industry"
       ]
     }
+  },
+  "long": {
+    "w_inst": 0
   }
 }
