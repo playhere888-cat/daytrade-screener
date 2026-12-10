@@ -304,6 +304,6 @@ class InnerOuter(unittest.TestCase):
         m = live.Monitor({"AAA": {"name": "A", "side": None, "ex": "tse"}}, LC)
         m.feed(mk(100, 100, 99.9, 100), 1000)
         m.feed(mk(100, 200, 99.9, 100), 1015)       # 成交在委賣價 → 外盤
-        m.feed(mk(99.9, 300, 99.8, 99.9), 1030)     # 成交在上一刻委買價 → 內盤
+        m.feed(mk(99.9, 300, 99.8, 100), 1030)      # 成交在上一刻委買價 → 內盤
         m.feed(mk(99.9, 400, 99.8, 100), 1045)      # 價不變、在委買委賣之間 → 不明
         self.assertEqual([x[2] for x in m.state["AAA"]["win"]], [1, -1, 0])
