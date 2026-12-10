@@ -997,7 +997,11 @@ function ovMarket(box, O) {
   fs.sort(function (a, b) { return (F[b].date + (b === "night" ? "1" : "0")).localeCompare(F[a].date + (a === "night" ? "1" : "0")); });
   if (fs.length) {
     var f = F[fs[0]], prevC = f.ref;
-    var ds = f.date.slice(0, 4) + "/" + f.date.slice(4, 6) + "/" + f.date.slice(6, 8), tm = (f.time || "").replace(/^(\d\d)(\d\d)(\d\d)$/, "$1:$2:$3");
+    // 夜盤的日期是「交易日」：過了午夜（時間 < 15:00）實際是隔天
+    var dt0 = new Date(+f.date.slice(0, 4), +f.date.slice(4, 6) - 1, +f.date.slice(6, 8));
+    if (fs[0] === "night" && (f.time || "") < "150000") dt0.setDate(dt0.getDate() + 1);
+    var ds = dt0.getFullYear() + "/" + ("0" + (dt0.getMonth() + 1)).slice(-2) + "/" + ("0" + dt0.getDate()).slice(-2),
+        tm = (f.time || "").replace(/^(\d\d)(\d\d)(\d\d)$/, "$1:$2:$3");
     c.appendChild(h("div", {class: "chd"}, h("b", {}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")), h("span", {class: "meta"}, " " + ds + " " + tm),
       h("div", {class: "chv " + cls(f.diff)}, fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）")));
     c.appendChild(lineVolChart(f.ticks.map(function (t) {
