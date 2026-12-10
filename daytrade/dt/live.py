@@ -156,7 +156,13 @@ class Monitor:
                 out.append(f"👀 {label} 接近{word}進場價 現價 {z:g}，距進場 {t['entry']:g} 還差 {dist:.2f}%")
             if hit_entry and ("entry", code) not in self.sent:
                 self.sent.add(("entry", code))
-                gap = "（開盤就已在進場價之外，跳空過大不追）" if first else ""
+                o = q.get("o")
+                opened_past = (o >= t["entry"] if lo_side else o <= t["entry"]) if o else first
+                gap = ""
+                if opened_past:   # 開盤就越過進場價：依規則不追，之後的停損／目標只當參考
+                    self.sent.add(("gapskip", code))
+                    og = f"開盤 {o:g}（{(o - y) / y * 100:+.1f}%）" if o else "開盤"
+                    gap = f"（{og}已跳空越過進場價，依規則不追）"
                 if lo_side and z >= y * 1.1 * (1 - self.lc["limit_near_pct"] / 100):
                     gap += "（⚠️ 接近漲停，不追）"
                 if not lo_side:
@@ -164,10 +170,10 @@ class Monitor:
                 out.append(f"🎯 {label} {word}進場價到了 現價 {z:g}（進場 {t['entry']:g}／損 {t['stop']:g}／標 {t['target']:g}）{gap}")
             if hit_stop and ("entry", code) in self.sent and ("stop", code) not in self.sent:
                 self.sent.add(("stop", code))
-                out.append(f"🛑 {label} 觸及停損 現價 {z:g}（停損 {t['stop']:g}）")
+                out.append(f"🛑 {label} 觸及停損 現價 {z:g}（停損 {t['stop']:g}）" + ("（開盤跳空未進場，僅參考）" if ("gapskip", code) in self.sent else ""))
             if hit_tgt and ("entry", code) in self.sent and ("tgt", code) not in self.sent:
                 self.sent.add(("tgt", code))
-                out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）")
+                out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）" + ("（開盤跳空未進場，僅參考）" if ("gapskip", code) in self.sent else ""))
         # 1b) 自訂到價提醒（config.live.price_alerts）
         for i, a in enumerate(self.lc["price_alerts"]):
             if est or str(a.get("code")) != code or ("pa", i) in self.sent:
@@ -194,6 +200,8 @@ class Monitor:
         # 3) 大額成交（用累計量的增量估算）；距上次觀察超過一個視窗（例如中間連線失敗）就只更新基準，
         #    不然好幾分鐘的累積量會被當成「一瞬間的大單」
         gap_ok = st["ts"] is not None and now_ts - st["ts"] <= self.lc["big_window_sec"]
+        if not st["v"]:   # 當天第一筆成交量＝開盤集合競價（一次撮合），不是盤中大單：只當基準
+            gap_ok = False
         if gap_ok and st["v"] is not None and q["v"] > st["v"]:
             dv = (q["v"] - st["v"]) * 1000 * z          # 張→股→金額
             if st["z"] is not None:

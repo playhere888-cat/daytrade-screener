@@ -271,3 +271,27 @@ class OpenFilter(unittest.TestCase):
         self.assertFalse(any("今天不做" in x for x in out))
         out = m.feed({"code": "AAA", "name": "A", "z": 106.5, "y": 105.0, "o": 105.5, "v": 20, "est": False}, 1100)
         self.assertTrue(any("進場價到了" in x for x in out))
+
+
+class OpenAuctionAndGap(unittest.TestCase):
+    def _q(self, z, v, o=None, y=100.0):
+        d = {"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": str(y), "h": str(z), "l": str(z), "b": "", "a": ""}
+        if o is not None:
+            d["o"] = str(o)
+        return live.parse_msg(d)
+
+    def test_opening_auction_not_big_trade(self):
+        m = live.Monitor({"AAA": {"name": "A", "side": None, "ex": "tse"}}, LC)
+        m.feed(self._q(100, 0), 1000)                 # 試撮：還沒有成交量
+        out = m.feed(self._q(100, 50000, o=100), 1015)  # 09:00 集合競價 5 萬張
+        self.assertFalse(any("近60秒成交" in x for x in out), out)
+        out = m.feed(self._q(100.5, 80000, o=100), 1030)  # 開盤後真的大量成交
+        self.assertTrue(any("近60秒成交" in x for x in out), out)
+
+    def test_gap_open_marks_reference_only(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 101.0, "stop": 98.0, "target": 104.0, "ex": "tse"}}
+        m = live.Monitor(T, LC)
+        out = m.feed(self._q(101.5, 10, o=101.5), 1000)
+        self.assertTrue(any("依規則不追" in x and "+1.5%" in x for x in out), out)
+        out = m.feed(self._q(104.5, 20, o=101.5), 1100)
+        self.assertTrue(any("到達目標" in x and "僅參考" in x for x in out), out)
