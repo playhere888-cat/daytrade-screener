@@ -253,6 +253,14 @@ def get_trading_date(run, cfg, today=None):
             die(st, "取不到最近交易日", "確認 twse_calendar 端點；或手動帶 --date")
         st.info("最近交易日", best)
         res = best
+    # 月統計（FMTQIK）常到傍晚才加上今天；平日 14:30 後若還停在前一天，直接試今天的收盤行情（MI_INDEX 約 14:30 就有）
+    now = datetime.now(TZ)
+    iso = today.isoformat()
+    if res and res < iso and today.weekday() < 5 and iso not in cfg.get("skip_dates", []) \
+            and (today < now.date() or (now.hour, now.minute) >= (14, 30)):
+        if len(fetch_by_date(run, cfg, "twse", today)) >= cfg.get("min_rows", {}).get("twse", 500):
+            run.note(f"月統計還停在 {res}，但今天（{iso}）收盤行情已公布，改用今天")
+            res = iso
     return res
 
 
