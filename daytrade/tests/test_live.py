@@ -330,3 +330,16 @@ class LastTradePrice(unittest.TestCase):
         self.assertEqual((q["z"], q["est"]), (120.5, False))
         q = live.parse_msg({"c": "AAA", "n": "A", "z": "-", "pz": "-", "v": "100", "y": "117", "b": "120_", "a": "121_"})
         self.assertEqual((q["z"], q["est"]), (120.5, True))
+
+
+class CloseTime(unittest.TestCase):
+    def _ts(self, hh, mm):
+        return datetime(2026, 12, 10, hh, mm, tzinfo=TZ).timestamp()
+
+    def test_no_alerts_in_closing_auction_and_no_late_entry(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 101.0, "stop": 98.0, "target": 104.0, "ex": "tse"}}
+        m = live.Monitor(T, LC)
+        q = lambda z, v: live.parse_msg({"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": "100", "o": "100", "h": str(z), "l": "99", "b": "", "a": ""})
+        m.feed(q(100, 100), self._ts(12, 59))
+        self.assertFalse(any("進場價到了" in x for x in m.feed(q(101.5, 200), self._ts(13, 5))))
+        self.assertEqual(m.feed(q(104.5, 99999), self._ts(13, 30)), [])
