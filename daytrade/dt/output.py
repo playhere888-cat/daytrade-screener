@@ -6,6 +6,7 @@ import urllib.parse
 import urllib.request
 
 from .debug import TZ, redact  # noqa: F401
+from . import review
 
 DISCLAIMER = "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"
 
@@ -22,6 +23,11 @@ def pages_url():
 
 def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     os.makedirs(out_dir, exist_ok=True)
+    try:  # 覆蓋前先把上一份候選存檔，盤後檢討要用
+        with open(os.path.join(out_dir, "picks.json"), encoding="utf-8") as f:
+            review.archive_picks(json.load(f))
+    except (OSError, ValueError):
+        pass
     picks = result["picks"] if result and not reason else []
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
@@ -73,7 +79,8 @@ def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
         for p in result["picks"]:
             L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
-                     f"\n{e(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
+                     + (f"\n開盤需在 {p['openMin']:g}～{p['openMax']:g} 才做（開太高、開低都不進）" if p.get("openMin") is not None else "")
+                     + f"\n{e(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:
         L.append("\n<b>── 做空候選（先賣後買）──</b>")

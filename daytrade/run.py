@@ -348,6 +348,20 @@ def cmd_web(cfg, args):
     return finish(run)
 
 
+def cmd_backtest(cfg, args):
+    """用歷史快照回測做多候選（隔天開高低收模擬，與盤後檢討同一套規則）。"""
+    from collections import Counter
+    from dt import backtest
+    sectors = S.load_sectors(Run("backtest"), cfg)
+    rows = backtest.run(cfg, sectors, days=args.days)
+    s = backtest.summary(rows)
+    print(f"{s['days']} 個交易日、候選 {s['n']} 檔次、進場 {s['trades']}、勝率 {s['winRate']}%、"
+          f"平均每筆淨 {s['avgPct']:+.2f}%、每檔 1 張累計 {s['net']:+,} 元")
+    print("結果分布：", dict(Counter(r["result"] for r in rows)))
+    print("注意：日 K 無法得知盤中先後，處置名單／可當沖等當日資料無法回溯，結果偏樂觀，僅供比較參數。")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -360,10 +374,12 @@ def main():
     sub.add_parser("web")
     sub.add_parser("extra")
     sub.add_parser("live")
+    p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
-          "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live}[args.cmd]
+          "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
+          "backtest": cmd_backtest}[args.cmd]
     sys.exit(fn(cfg, args))
 
 

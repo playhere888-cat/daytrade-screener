@@ -94,6 +94,27 @@ class TLive(unittest.TestCase):
     def _mon(self):
         return live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 200.0, "stop": 190.0, "target": 210.0, "ex": "tse", "avgVal": 2e8}}, LC)
 
+    def test_orb_range_recorded_without_trade_price(self):
+        # 開盤前幾分鐘 MIS 常回 z="-"（只有中間價）：區間仍要用當日高低記錄
+        mon = self._mon()
+        mon.feed(self._q(100, 100, 100, 100), self._ts(9, 0))
+        est = live.parse_msg({"c": "AAA", "n": "A", "z": "-", "v": "300", "y": "100", "o": "100", "h": "102", "l": "99",
+                              "b": "101_", "a": "101.5_"})
+        mon.feed(est, self._ts(9, 3))
+        st = mon.state["AAA"]
+        self.assertEqual((st["orH"], st["orL"]), (102.0, 99.0))
+        mon.feed(self._q(101.8, 310, 102, 99), self._ts(9, 5))
+        out = mon.feed(self._q(102.5, 900, 102.5, 99), self._ts(9, 6))
+        self.assertTrue(any("ORB" in x and "99～102" in x for x in out), out)
+
+    def test_orb_late_breakout_marked(self):
+        mon = self._mon()
+        mon.feed(self._q(100, 100, 101, 99), self._ts(9, 1))
+        mon.feed(self._q(100.5, 200, 101, 99), self._ts(9, 3))
+        mon.feed(self._q(100.8, 210, 101, 99), self._ts(9, 6))
+        out = mon.feed(self._q(104, 900, 104, 99), self._ts(9, 7))
+        self.assertTrue(any("ORB" in x and "不追" in x for x in out), out)
+
     def test_orb_breakout_with_volume(self):
         mon = self._mon()
         self.assertEqual(mon.feed(self._q(100, 100, 101, 99), self._ts(9, 1)), [])
@@ -230,3 +251,59 @@ class TLive(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenFilter(unittest.TestCase):
+    def test_open_outside_range_skips_entry(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 106.5, "stop": 103.5, "target": 109.0, "ex": "tse",
+                     "openMin": 105.0, "openMax": 108.0}}
+        m = live.Monitor(T, LC)
+        out = m.feed({"code": "AAA", "name": "A", "z": 104.0, "y": 105.0, "o": 104.0, "v": 10, "est": False}, 1000)
+        self.assertTrue(any("今天不做" in x for x in out))
+        out = m.feed({"code": "AAA", "name": "A", "z": 107.0, "y": 105.0, "o": 104.0, "v": 20, "est": False}, 1100)
+        self.assertFalse(any("進場價到了" in x for x in out))
+
+    def test_open_inside_range_allows_entry(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 106.5, "stop": 103.5, "target": 109.0, "ex": "tse",
+                     "openMin": 105.0, "openMax": 108.0}}
+        m = live.Monitor(T, LC)
+        out = m.feed({"code": "AAA", "name": "A", "z": 105.5, "y": 105.0, "o": 105.5, "v": 10, "est": False}, 1000)
+        self.assertFalse(any("今天不做" in x for x in out))
+        out = m.feed({"code": "AAA", "name": "A", "z": 106.5, "y": 105.0, "o": 105.5, "v": 20, "est": False}, 1100)
+        self.assertTrue(any("進場價到了" in x for x in out))
+
+
+class OpenAuctionAndGap(unittest.TestCase):
+    def _q(self, z, v, o=None, y=100.0):
+        d = {"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": str(y), "h": str(z), "l": str(z), "b": "", "a": ""}
+        if o is not None:
+            d["o"] = str(o)
+        return live.parse_msg(d)
+
+    def test_opening_auction_not_big_trade(self):
+        m = live.Monitor({"AAA": {"name": "A", "side": None, "ex": "tse"}}, LC)
+        m.feed(self._q(100, 0), 1000)                 # 試撮：還沒有成交量
+        out = m.feed(self._q(100, 50000, o=100), 1015)  # 09:00 集合競價 5 萬張
+        self.assertFalse(any("近60秒成交" in x for x in out), out)
+        out = m.feed(self._q(100.5, 80000, o=100), 1030)  # 開盤後真的大量成交
+        self.assertTrue(any("近60秒成交" in x for x in out), out)
+
+    def test_gap_open_marks_reference_only(self):
+        T = {"AAA": {"name": "A", "side": "long", "entry": 101.0, "stop": 98.0, "target": 104.0, "ex": "tse"}}
+        m = live.Monitor(T, LC)
+        out = m.feed(self._q(101.5, 10, o=101.5), 1000)
+        self.assertTrue(any("依規則不追" in x and "+1.5%" in x for x in out), out)
+        out = m.feed(self._q(104.5, 20, o=101.5), 1100)
+        self.assertTrue(any("到達目標" in x and "僅參考" in x for x in out), out)
+
+
+class InnerOuter(unittest.TestCase):
+    def test_quote_rule(self):
+        mk = lambda z, v, b, a: live.parse_msg({"c": "AAA", "n": "A", "z": str(z), "v": str(v), "y": "100", "o": "100", "h": "101", "l": "99",
+                                                 "b": f"{b}_", "a": f"{a}_", "g": "10_", "f": "10_"})
+        m = live.Monitor({"AAA": {"name": "A", "side": None, "ex": "tse"}}, LC)
+        m.feed(mk(100, 100, 99.9, 100), 1000)
+        m.feed(mk(100, 200, 99.9, 100), 1015)       # 成交在委賣價 → 外盤
+        m.feed(mk(99.9, 300, 99.8, 100), 1030)      # 成交在上一刻委買價 → 內盤
+        m.feed(mk(99.9, 400, 99.8, 100), 1045)      # 價不變、在委買委賣之間 → 不明
+        self.assertEqual([x[2] for x in m.state["AAA"]["win"]], [1, -1, 0])

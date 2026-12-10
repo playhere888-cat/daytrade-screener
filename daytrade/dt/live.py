@@ -4,7 +4,7 @@
 通知類型：
   1. 價格觸發：突破進場價／觸及停損／到達目標（做多、做空各自方向）
   2. 漲跌幅跨過 ±3% / 5% / 7% / 9%（可在 config.live.pct_steps 改）
-  3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價相對前一筆判斷偏買／偏賣，只是粗估）
+  3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價對上一刻委買賣價判斷內外盤，只是粗估）
   4. 委買／委賣大單：最佳五檔裡單一價位掛單金額 ≥ 門檻（同一價位同方向 10 分鐘內只通知一次）
   5. 做多候選的盤中策略訊號（09:05 前不發，避開開盤情緒）：
      - ORB 開盤區間突破：突破開盤 5 分鐘高點且量增
@@ -14,7 +14,7 @@
      接近漲停（漲停價 2% 內）的訊號會加註「不追」。
   6. 做空候選的盤中訊號（09:15 前不發，先觀察 15 分鐘）：
      - 爆量漲不動：量能是開盤以來平均的 2 倍以上，價格卻沒創高、離高點 0.5% 以上
-     - 大單倒貨：近 60 秒大額成交偏賣，且價格在均價線下
+     - 大單倒貨：近 60 秒大額成交以內盤為主，且價格在均價線下
      - 五檔賣壓：委賣五檔總張數是委買的 2.5 倍以上，且價格在均價線下
      - 反彈均價線不過：跌破均價線 → 反彈到均價線附近 → 再跌 0.8%
      - 午盤空點：12:00 後大盤開高走低，弱勢股反彈 0.8% 後再轉弱
@@ -42,7 +42,7 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32
                 # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
                 "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
                 # 盤中策略（做多候選）
-                "orb_min": 5, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
+                "orb_min": 5, "orb_far_pct": 2.0, "strat_start": "09:10", "vol_burst": 1.5, "n_rise_pct": 2.0, "n_pull_pct": 1.0,
                 "vwap_band_pct": 0.3, "vwap_go_pct": 0.8, "vwap_cooldown_sec": 1200, "open_vol_min": 15, "open_vol_ratio": 0.2,
                 "limit_near_pct": 2.0,
                 # 做空訊號
@@ -108,6 +108,18 @@ class Monitor:
         return {"open_low": o <= y * (1 - self.lc["mkt_open_low_pct"] / 100),
                 "fade": o > y and z <= o * (1 - self.lc["mkt_fade_pct"] / 100)}
 
+    @staticmethod
+    def _side(z, st):
+        """內外盤：成交價 ≥ 上一刻委賣價＝外盤（買方主動）、≤ 委買價＝內盤（賣方主動）；
+        介於中間才看價格漲跌，價格沒變＝不明（不再沿用上一筆方向，避免整窗都算同一邊）。"""
+        if st.get("ba") and z >= st["ba"]:
+            return 1
+        if st.get("bb") and z <= st["bb"]:
+            return -1
+        if st.get("z") is not None and z != st["z"]:
+            return 1 if z > st["z"] else -1
+        return 0
+
     def _mins(self, now_ts):
         now = datetime.fromtimestamp(now_ts, TZ)
         return (now.hour * 60 + now.minute) - 9 * 60
@@ -135,7 +147,14 @@ class Monitor:
             st["seen"] = True
         # 1) 價格觸發（中間價是估的，不拿來觸發，避免沒成交就喊進場）
         side = t.get("side")
-        if side in ("long", "short") and t.get("entry") and not est:
+        if side == "long" and t.get("openMin") is not None and not est and ("open", code) not in self.sent:
+            o = q.get("o") or z    # 開盤濾網：開盤價不在區間就今天不做（不再發進場提醒）
+            self.sent.add(("open", code))
+            if not (t["openMin"] <= o <= t["openMax"]):
+                self.sent.add(("skip", code))
+                g = (o - y) / y * 100
+                out.append(f"🚫 {label} 開盤 {o:g}（{g:+.2f}%）不在 {t['openMin']:g}～{t['openMax']:g}，今天不做")
+        if side in ("long", "short") and t.get("entry") and not est and ("skip", code) not in self.sent:
             lo_side = side == "long"
             hit_entry = z >= t["entry"] if lo_side else z <= t["entry"]
             hit_stop = z <= t["stop"] if lo_side else z >= t["stop"]
@@ -149,7 +168,13 @@ class Monitor:
                 out.append(f"👀 {label} 接近{word}進場價 現價 {z:g}，距進場 {t['entry']:g} 還差 {dist:.2f}%")
             if hit_entry and ("entry", code) not in self.sent:
                 self.sent.add(("entry", code))
-                gap = "（開盤就已在進場價之外，跳空過大不追）" if first else ""
+                o = q.get("o")
+                opened_past = (o >= t["entry"] if lo_side else o <= t["entry"]) if o else first
+                gap = ""
+                if opened_past:   # 開盤就越過進場價：依規則不追，之後的停損／目標只當參考
+                    self.sent.add(("gapskip", code))
+                    og = f"開盤 {o:g}（{(o - y) / y * 100:+.1f}%）" if o else "開盤"
+                    gap = f"（{og}已跳空越過進場價，依規則不追）"
                 if lo_side and z >= y * 1.1 * (1 - self.lc["limit_near_pct"] / 100):
                     gap += "（⚠️ 接近漲停，不追）"
                 if not lo_side:
@@ -157,10 +182,10 @@ class Monitor:
                 out.append(f"🎯 {label} {word}進場價到了 現價 {z:g}（進場 {t['entry']:g}／損 {t['stop']:g}／標 {t['target']:g}）{gap}")
             if hit_stop and ("entry", code) in self.sent and ("stop", code) not in self.sent:
                 self.sent.add(("stop", code))
-                out.append(f"🛑 {label} 觸及停損 現價 {z:g}（停損 {t['stop']:g}）")
+                out.append(f"🛑 {label} 觸及停損 現價 {z:g}（停損 {t['stop']:g}）" + ("（開盤跳空未進場，僅參考）" if ("gapskip", code) in self.sent else ""))
             if hit_tgt and ("entry", code) in self.sent and ("tgt", code) not in self.sent:
                 self.sent.add(("tgt", code))
-                out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）")
+                out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）" + ("（開盤跳空未進場，僅參考）" if ("gapskip", code) in self.sent else ""))
         # 1b) 自訂到價提醒（config.live.price_alerts）
         for i, a in enumerate(self.lc["price_alerts"]):
             if est or str(a.get("code")) != code or ("pa", i) in self.sent:
@@ -187,12 +212,15 @@ class Monitor:
         # 3) 大額成交（用累計量的增量估算）；距上次觀察超過一個視窗（例如中間連線失敗）就只更新基準，
         #    不然好幾分鐘的累積量會被當成「一瞬間的大單」
         gap_ok = st["ts"] is not None and now_ts - st["ts"] <= self.lc["big_window_sec"]
+        if not st["v"]:   # 當天第一筆成交量＝開盤集合競價（一次撮合），不是盤中大單：只當基準
+            gap_ok = False
         if gap_ok and st["v"] is not None and q["v"] > st["v"]:
             dv = (q["v"] - st["v"]) * 1000 * z          # 張→股→金額
-            if st["z"] is not None:
-                st["dir"] = 1 if z > st["z"] else -1 if z < st["z"] else st["dir"]
-            st["win"].append((now_ts, dv, st["dir"]))
+            st["win"].append((now_ts, dv, 0 if est else self._side(z, st)))
         st["v"], st["z"], st["ts"] = q["v"], z, now_ts
+        bk = q.get("book") or {}
+        st["bb"] = bk["bid"][0][0] if bk.get("bid") and bk["bid"][0][0] else None
+        st["ba"] = bk["ask"][0][0] if bk.get("ask") and bk["ask"][0][0] else None
         w = st["win"]
         while w and now_ts - w[0][0] > self.lc["big_window_sec"]:
             w.popleft()
@@ -201,12 +229,20 @@ class Monitor:
             st["last_big"] = now_ts
             buy = sum(x[1] for x in w if x[2] > 0)
             sell = sum(x[1] for x in w if x[2] < 0)
-            lean = "偏買" if buy > sell * 1.3 else "偏賣" if sell > buy * 1.3 else "買賣均衡"
-            if lean == "偏賣":
+            mid = tot - buy - sell
+            lean = "外盤為主" if buy > sell * 1.3 + mid else "內盤為主" if sell > buy * 1.3 + mid else "內外盤均衡"
+            if lean == "內盤為主":
                 st["bigSellTs"] = now_ts
-            out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
+            rough = "，取樣少僅粗估" if len(w) < 3 else ""
+            out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：外盤 {buy / 1e8:.2f}／內盤 {sell / 1e8:.2f}"
+                       + (f"／不明 {mid / 1e8:.2f}" if mid > 0 else "") + f"{rough}），現價 {z:g}（{pct:+.1f}%）")
             self._event(now_ts, type="big", code=code, name=t["name"] or q["name"], val=round(tot), buy=round(buy), sell=round(sell),
                         lean=lean, z=z, pct=round(pct, 2))
+        # 開盤區間（ORB）：前 N 分鐘用當日高低記錄。開盤時 MIS 常回「-」（沒有成交價），
+        # 只在有成交價時記錄會漏掉、區間變成一個價位，所以這裡不看 est
+        if t.get("side") == "long" and q.get("h") and q.get("l") and 0 <= self._mins(now_ts) < self.lc["orb_min"]:
+            st["orH"] = max(st.get("orH") or 0, q["h"])
+            st["orL"] = min(st.get("orL") or q["l"], q["l"])
         # 5) 做多候選的盤中策略訊號
         if not est and t.get("side") == "long":
             out += self._strategies(q, t, st, label, z, y, pct, now_ts, tot)
@@ -256,14 +292,14 @@ class Monitor:
             val = st["pv"] * 1000
             if val >= t["avgVal"] * lc["open_vol_ratio"]:
                 sig("量能", f"🔊 {label} 開盤 {mins} 分鐘成交 {val / 1e8:.2f} 億，已是近5日均量的 {val / t['avgVal'] * 100:.0f}%（量能明顯放大），現價 {z:g}（{pct:+.1f}%）")
-        # ORB：開盤 N 分鐘內記錄區間；之後突破區間高點且量增
+        # ORB：開盤 N 分鐘內的區間在 feed() 記錄（含沒有成交價的報價）；之後突破區間高點且量增
         if mins < lc["orb_min"]:
-            if q.get("h") and q.get("l"):
-                st["orH"], st["orL"] = q["h"], q["l"]
             return out
         if st.get("orH") and ("orb", code) not in self.sent and z > st["orH"] and vol_ok:
             self.sent.add(("orb", code))
-            sig("ORB", f"🟢 {label} ORB 突破開盤 {lc['orb_min']} 分鐘高點 {st['orH']:g}（區間 {st['orL']:g}～{st['orH']:g}），量增 {burst:.1f} 倍，現價 {z:g}（{pct:+.1f}%）{vw}")
+            far = (z / st["orH"] - 1) * 100
+            late = f"；已離突破點 {far:.1f}%，不追" if far >= lc["orb_far_pct"] and not near_lim else ""
+            sig("ORB", f"🟢 {label} ORB 突破開盤 {lc['orb_min']} 分鐘高點 {st['orH']:g}（區間 {st['orL']:g}～{st['orH']:g}），量增 {burst:.1f} 倍，現價 {z:g}（{pct:+.1f}%）{vw}{late}")
         if mins < int(lc["strat_start"][3:]) + (int(lc["strat_start"][:2]) - 9) * 60 or not vwap:
             return out
         # 均價線回測不破
@@ -334,7 +370,7 @@ class Monitor:
             sig("爆量不漲", f"🧯 {label} 爆量漲不動：量能 {burst:.1f} 倍但沒創高（高 {q['h']:g}），現價 {z:g}（{pct:+.1f}%）{vw}，可找空點")
         # 大單倒貨
         if st.get("bigSellTs") == now_ts and below:
-            sig("大單倒貨", f"🔻 {label} 大單倒貨：近 {lc['big_window_sec']} 秒大額成交偏賣，價在均價線下，現價 {z:g}（{pct:+.1f}%）{vw}")
+            sig("大單倒貨", f"🔻 {label} 大單倒貨：近 {lc['big_window_sec']} 秒大額成交以內盤為主，價在均價線下，現價 {z:g}（{pct:+.1f}%）{vw}")
         # 五檔賣壓
         bk = q.get("book") or {}
         asks = sum(sz or 0 for _, sz in bk.get("ask", []))
@@ -428,7 +464,8 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
     for side, key in (("long", "picks"), ("short", "shorts")):
         for p in d.get(key, []):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
-                              "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc"}
+                              "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc",
+                              "openMin": p.get("openMin"), "openMax": p.get("openMax")}
     for code in list(lc["watch"]) + [a.get("code") for a in lc["price_alerts"]]:
         T.setdefault(str(code), {"name": "", "side": None, "ex": None})
     return T
