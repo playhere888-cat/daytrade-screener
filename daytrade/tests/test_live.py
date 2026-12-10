@@ -66,11 +66,11 @@ class TLive(unittest.TestCase):
         self.assertTrue(any("💰" in t for t in out))
 
     def test_threshold_scales_with_average_value(self):
-        T = {"AAA": {"name": "A", "side": None, "ex": "tse", "avgVal": 2e8},      # 均量 2 億 → 下限 1000 萬
+        T = {"AAA": {"name": "A", "side": None, "ex": "tse", "avgVal": 2e8},      # 均量 2 億 → 下限 3000 萬
              "BBB": {"name": "B", "side": None, "ex": "tse", "avgVal": 1e11},     # 均量 1000 億 → 上限 5 億
              "CCC": {"name": "C", "side": None, "ex": "tse"}}                     # 沒均量 → 固定 5000 萬
         mon = live.Monitor(T, LC)
-        self.assertEqual(mon.thr("AAA", "big"), 1e7)
+        self.assertEqual(mon.thr("AAA", "big"), 3e7)
         self.assertEqual(mon.thr("BBB", "big"), 5e8)
         self.assertEqual(mon.thr("CCC", "big"), 5e7)
 
@@ -307,3 +307,18 @@ class InnerOuter(unittest.TestCase):
         m.feed(mk(99.9, 300, 99.8, 100), 1030)      # 成交在上一刻委買價 → 內盤
         m.feed(mk(99.9, 400, 99.8, 100), 1045)      # 價不變、在委買委賣之間 → 不明
         self.assertEqual([x[2] for x in m.state["AAA"]["win"]], [1, -1, 0])
+
+
+
+class WallMerge(unittest.TestCase):
+    def test_walls_merged_and_escalate(self):
+        T = {"AAA": {"name": "A", "side": None, "ex": "tse", "avgVal": 2e8}}
+        mon = live.Monitor(T, LC)
+        m = dict(msg("AAA", "100", 10), b="99.5_", g="5_", a="100.5_101_101.5_", f="300_250_5_")
+        out = [x for x in mon.feed(live.parse_msg(m), 1000) if "委賣大單" in x]
+        self.assertEqual(len(out), 1)
+        self.assertIn("100.5×300張", out[0]); self.assertIn("101×250張", out[0])
+        m2 = dict(m, a="101_101.5_", f="320_5_")          # 冷卻中、沒有明顯更大 → 不再發
+        self.assertFalse(any("委賣大單" in x for x in mon.feed(live.parse_msg(m2), 1100)))
+        m3 = dict(m, a="102_", f="900_")                  # 比上次最大大一倍以上 → 再發
+        self.assertTrue(any("委賣大單" in x for x in mon.feed(live.parse_msg(m3), 1200)))

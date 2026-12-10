@@ -38,7 +38,7 @@ from .debug import TZ, Run, die, redact
 LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32", "pct_steps": [3, 5, 7, 9],
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
                 # 大額成交門檻＝近5日均成交值 × big_ratio，夾在 big_min～big_max；沒有均值時用 big_value
-                "big_ratio": 0.05, "big_min": 10_000_000, "big_max": 500_000_000,
+                "big_ratio": 0.05, "big_min": 30_000_000, "big_max": 500_000_000,
                 # 委買／委賣大單門檻＝近5日均成交值 × wall_ratio，夾在 wall_min～wall_max
                 "wall_ratio": 0.03, "wall_min": 20_000_000, "wall_max": 1_000_000_000, "wall_cooldown_sec": 600,
                 # 盤中策略（做多候選）
@@ -248,21 +248,28 @@ class Monitor:
             out += self._strategies(q, t, st, label, z, y, pct, now_ts, tot)
         if not est and t.get("side") == "short":
             out += self._short_signals(q, t, st, label, z, pct, now_ts, tot, prev_z)
-        # 4) 委買／委賣大單（最佳五檔裡單一價位的掛單金額）
+        # 4) 委買／委賣大單（最佳五檔裡單一價位的掛單金額）：同一檔同一邊合併成一則；
+        #    冷卻期內只有出現比上次最大掛單大一倍以上的才再通知（避免同一批掛單每個價位各發一則）
         if not est:
             walls = st.setdefault("walls", {})
             wthr = self.thr(code, "wall")
             for side, word in (("bid", "委買"), ("ask", "委賣")):
-                for price, size in (q.get("book") or {}).get(side, []):
-                    if not price or not size:
-                        continue
-                    val = size * 1000 * price
-                    key = (side, price)
-                    if val >= wthr and now_ts - walls.get(key, -1e9) >= self.lc["wall_cooldown_sec"]:
-                        walls[key] = now_ts
-                        out.append(f"🧱 {label} {word}大單 {size:,.0f} 張 @ {price:g}（約 {val / 1e8:.2f} 億），現價 {z:g}（{pct:+.1f}%）")
-                        self._event(now_ts, type="wall", code=code, name=t["name"] or q["name"], side=side, price=price,
-                                    size=size, val=round(val), z=z, pct=round(pct, 2))
+                big = [(price, size, size * 1000 * price) for price, size in (q.get("book") or {}).get(side, [])
+                       if price and size and size * 1000 * price >= wthr]
+                if not big:
+                    continue
+                last_ts, last_max = walls.get(side, (-1e9, 0))
+                top = max(v for _, _, v in big)
+                if now_ts - last_ts < self.lc["wall_cooldown_sec"] and top < last_max * 2:
+                    continue
+                walls[side] = (now_ts, top)
+                big.sort(key=lambda x: x[0], reverse=(side == "bid"))   # 由最接近成交價的開始列
+                lst = "、".join(f"{price:g}×{size:,.0f}張" for price, size, _ in big)
+                tot = sum(v for _, _, v in big)
+                out.append(f"🧱 {label} {word}大單 {lst}（共約 {tot / 1e8:.2f} 億），現價 {z:g}（{pct:+.1f}%）")
+                for price, size, val in big:
+                    self._event(now_ts, type="wall", code=code, name=t["name"] or q["name"], side=side, price=price,
+                                size=size, val=round(val), z=z, pct=round(pct, 2))
         return out
 
 
