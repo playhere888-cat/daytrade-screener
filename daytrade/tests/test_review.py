@@ -39,6 +39,17 @@ def test_open_filter():
     p = {**P, "openMin": 99.0, "openMax": 101.0}
     assert review.simulate(p, q(98.5, 105, 98, 104), RC)["result"] == "openskip"
     assert review.simulate(p, q(99.5, 105, 99, 104), RC)["result"] == "target"
+    assert review.simulate(p, q(100.5, 105, 100, 104), RC)["result"] == "gap"   # 預設：跳空不追
+
+
+def test_gap_entry_open_variant():
+    rc = {**RC, "gap_entry": "open"}
+    p = {**P, "openMin": 99.0, "openMax": 101.0, "prevClose": 99.0}
+    r = review.simulate(p, q(100.5, 105, 100, 104), rc)      # 開盤進場，停損目標平移 +0.5
+    assert r["result"] == "target" and r["gapEntry"] and r["entry"] == 100.5 and r["exit"] == 104.5
+    s = review.simulate(p, q(100.5, 101, 98.2, 99), rc)       # 開→高→低：碰平移後停損 98.5
+    assert s["result"] == "stop" and s["exit"] == 98.5
+    assert review.simulate(p, q(101.5, 105, 100, 104), rc)["result"] == "openskip"
 
 
 def test_cost_and_summary():

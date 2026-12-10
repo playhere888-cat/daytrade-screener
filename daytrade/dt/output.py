@@ -79,7 +79,7 @@ def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
         for p in result["picks"]:
             L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
-                     + (f"\n開盤需在 {p['openMin']:g}～{p['openMax']:g} 才做（開太高、開低都不進）" if p.get("openMin") is not None else "")
+                     + (f"\n開盤在 {p['openMin']:g}～{p.get('openHi', p['openMax']):g} 才做（開低不做；開到進場價以上算跳空不追）" if p.get("openMin") is not None else "")
                      + f"\n{e(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:

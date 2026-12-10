@@ -1106,7 +1106,7 @@ function rulesBox() {
         li("排序加分：同族群多檔一起發動、月營收年增 ≥ 20%（外資／投信買超只標示、不加分：回測加分反而較差）"),
         li("排除：處置／注意股、不可現股當沖、昨日跌停、進場價離隔天漲停不到 2%"),
         li("價位：進場＝昨高上方一檔；停損＝進場 − 0.7 × 前5日平均振幅；目標＝進場 + 0.7 × 前5日平均振幅（不超過漲停）"),
-        li("開盤濾網：開盤價在昨收的平盤～+3% 之間才做；開低（弱）或開太高（追高）都不進場。盤中監控 09:00 會通知「今天不做」"),
+        li("開盤濾網：開盤價在昨收的平盤～+3% 之間、而且還沒到進場價才做；開低（弱）不做，開盤就已越過進場價算跳空不追（回測：跳空改成開盤直接進場、或放寬到開低 1～2%，結果都更差）。昨天收在最高（例如漲停）的候選，等於只剩平盤開出才做。盤中監控 09:00 會通知「今天不做」或「跳空不追」"),
         li("昨日漲停的會標「昨日漲停」：隔天常跳空，開高不追"),
         li("以上價位與開盤濾網依過去約 125 個交易日回測調整；日 K 回測無法知道盤中先後，結果僅供參考")]),
       h("h4", {}, "盤中策略提醒（Telegram，只對做多候選）"),
@@ -1141,7 +1141,7 @@ function renderPicks() {
           h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
             h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")),
-            x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openMax) + " 才做") : null),
+            x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openHi != null ? x.openHi : x.openMax) + " 才做") : null),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
       });
@@ -1160,7 +1160,7 @@ function renderPicks() {
         h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
       h("div", {class: "sub"}, x.reason),
-      x.openMin != null ? h("div", {class: "sub"}, "開盤需在 " + f2(x.openMin) + "～" + f2(x.openMax) + "（昨收 " + f2(x.prevClose) + " 的平盤～+3%）才做；開太高、開低都不進場") : null,
+      x.openMin != null ? h("div", {class: "sub"}, "開盤需在 " + f2(x.openMin) + "～" + f2(x.openHi != null ? x.openHi : x.openMax) + " 才做（昨收 " + f2(x.prevClose) + "；開低不做，開到進場價 " + f2(x.entryPrice) + " 以上算跳空不追）" + (x.openHi != null && x.openHi <= x.openMin ? "。昨天收最高，等於只剩平盤開出才做" : "")) : null,
       x.posMax ? h("div", {class: "sub"}, "單筆上限約 " + fi(x.posMax[0]) + "～" + fi(x.posMax[1]) + " 萬（近5日均成交值的 1%～2%）") : null,
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
   };
