@@ -47,3 +47,24 @@ def test_cost_and_summary():
     rows = [review.simulate(P, q(99, 105, 99, 103), RC), review.simulate(P, q(101, 105, 100, 103), RC)]
     s = review._sum(rows)
     assert s["n"] == 2 and s["trades"] == 1 and s["skip"] == 1 and s["winRate"] == 100
+
+
+def test_provisional_then_final(tmp_path, monkeypatch):
+    import json, os
+    monkeypatch.chdir(tmp_path)
+    os.makedirs("docs/data")
+    doc = {"tradeDate": "2026-12-10", "picks": [dict(P, rank=1)], "shorts": []}
+    d = review.provisional({}, doc, {"1111": q(99, 105, 99, 103)}, out_dir="docs")
+    assert d["provisional"] and d["sum"]["trades"] == 1
+    cur = json.load(open("docs/data/review.json"))
+    assert cur["days"][0]["date"] == "2026-12-10" and cur["days"][0]["provisional"]
+    # 正式版（收盤快照）產生後，build() 只留正式版
+    monkeypatch.setattr(review.store, "dates", lambda: ["2026-12-10"])
+    monkeypatch.setattr(review.store, "load", lambda d: {"quotes": {"1111": q(99, 105, 99, 103)}})
+    json.dump(doc, open("docs/picks.json", "w"))
+    out = review.build({}, out_dir="docs")
+    assert len(out["days"]) == 1 and not out["days"][0].get("provisional")
+    # 沒有正式版的日子，暫定版保留
+    review.provisional({}, dict(doc, tradeDate="2026-12-11"), {"1111": q(99, 105, 99, 103)}, out_dir="docs")
+    out = review.build({}, out_dir="docs")
+    assert [x["date"] for x in out["days"]] == ["2026-12-11", "2026-12-10"]

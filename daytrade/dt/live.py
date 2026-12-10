@@ -141,6 +141,8 @@ class Monitor:
         if code not in self.T or z is None or not y:
             return []
         t, st, out = self.T[code], self._st(code), []
+        if not q.get("est") and q.get("o") and q.get("h") and q.get("l"):   # 收盤時算暫定盤後檢討用
+            st["ohlc"] = {"open": q["o"], "high": q["h"], "low": q["l"], "close": z}
         if self._mins(now_ts) >= self.lc["close_auction_min"]:
             return []   # 13:25 起是收盤集合競價、13:30 一次撮合：不是盤中交易，不再發任何通知
         prev_z = st["z"]
@@ -657,6 +659,16 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         backoff = min(4, 1 + streak // 5)
         sleep(max(1.0, lc["poll_sec"] * backoff - (now_fn() - t0).total_seconds()))
     write_events(mon, today.strftime("%Y-%m-%d"))
+    try:  # 盤後檢討（暫定）：用盤中最後的開高低收先算，網站 13:35 就看得到；晚上收盤快照進來後換正式版
+        from . import review
+        quotes = {c: st["ohlc"] for c, st in mon.state.items() if st.get("ohlc")}
+        d = read_picks()
+        if quotes and d.get("tradeDate") == today.strftime("%Y-%m-%d"):
+            rv = review.provisional(cfg, d, quotes)
+            if rv:
+                run.note(f"暫定盤後檢討：進場 {rv['sum']['trades']}/{rv['sum']['n']}，淨損益 {rv['sum']['net']:+,} 元（每檔 1 張）")
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"暫定盤後檢討失敗：{ex!r}"[:200])
     nb, nw = sum(e["type"] == "big" for e in mon.events), sum(e["type"] == "wall" for e in mon.events)
     ns = sum(e["type"] == "sig" for e in mon.events)
     if mon.index is None:
