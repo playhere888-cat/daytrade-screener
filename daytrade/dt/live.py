@@ -4,7 +4,7 @@
 通知類型：
   1. 價格觸發：突破進場價／觸及停損／到達目標（做多、做空各自方向）
   2. 漲跌幅跨過 ±3% / 5% / 7% / 9%（可在 config.live.pct_steps 改）
-  3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價相對前一筆判斷偏買／偏賣，只是粗估）
+  3. 大額成交：近 N 秒成交金額 ≥ 門檻（門檻依各檔近 5 日均成交值等比例調整；以成交價對上一刻委買賣價判斷內外盤，只是粗估）
   4. 委買／委賣大單：最佳五檔裡單一價位掛單金額 ≥ 門檻（同一價位同方向 10 分鐘內只通知一次）
   5. 做多候選的盤中策略訊號（09:05 前不發，避開開盤情緒）：
      - ORB 開盤區間突破：突破開盤 5 分鐘高點且量增
@@ -14,7 +14,7 @@
      接近漲停（漲停價 2% 內）的訊號會加註「不追」。
   6. 做空候選的盤中訊號（09:15 前不發，先觀察 15 分鐘）：
      - 爆量漲不動：量能是開盤以來平均的 2 倍以上，價格卻沒創高、離高點 0.5% 以上
-     - 大單倒貨：近 60 秒大額成交偏賣，且價格在均價線下
+     - 大單倒貨：近 60 秒大額成交以內盤為主，且價格在均價線下
      - 五檔賣壓：委賣五檔總張數是委買的 2.5 倍以上，且價格在均價線下
      - 反彈均價線不過：跌破均價線 → 反彈到均價線附近 → 再跌 0.8%
      - 午盤空點：12:00 後大盤開高走低，弱勢股反彈 0.8% 後再轉弱
@@ -107,6 +107,18 @@ class Monitor:
             return {"open_low": False, "fade": False}
         return {"open_low": o <= y * (1 - self.lc["mkt_open_low_pct"] / 100),
                 "fade": o > y and z <= o * (1 - self.lc["mkt_fade_pct"] / 100)}
+
+    @staticmethod
+    def _side(z, st):
+        """內外盤：成交價 ≥ 上一刻委賣價＝外盤（買方主動）、≤ 委買價＝內盤（賣方主動）；
+        介於中間才看價格漲跌，價格沒變＝不明（不再沿用上一筆方向，避免整窗都算同一邊）。"""
+        if st.get("ba") and z >= st["ba"]:
+            return 1
+        if st.get("bb") and z <= st["bb"]:
+            return -1
+        if st.get("z") is not None and z != st["z"]:
+            return 1 if z > st["z"] else -1
+        return 0
 
     def _mins(self, now_ts):
         now = datetime.fromtimestamp(now_ts, TZ)
@@ -204,10 +216,11 @@ class Monitor:
             gap_ok = False
         if gap_ok and st["v"] is not None and q["v"] > st["v"]:
             dv = (q["v"] - st["v"]) * 1000 * z          # 張→股→金額
-            if st["z"] is not None:
-                st["dir"] = 1 if z > st["z"] else -1 if z < st["z"] else st["dir"]
-            st["win"].append((now_ts, dv, st["dir"]))
+            st["win"].append((now_ts, dv, 0 if est else self._side(z, st)))
         st["v"], st["z"], st["ts"] = q["v"], z, now_ts
+        bk = q.get("book") or {}
+        st["bb"] = bk["bid"][0][0] if bk.get("bid") and bk["bid"][0][0] else None
+        st["ba"] = bk["ask"][0][0] if bk.get("ask") and bk["ask"][0][0] else None
         w = st["win"]
         while w and now_ts - w[0][0] > self.lc["big_window_sec"]:
             w.popleft()
@@ -216,10 +229,13 @@ class Monitor:
             st["last_big"] = now_ts
             buy = sum(x[1] for x in w if x[2] > 0)
             sell = sum(x[1] for x in w if x[2] < 0)
-            lean = "偏買" if buy > sell * 1.3 else "偏賣" if sell > buy * 1.3 else "買賣均衡"
-            if lean == "偏賣":
+            mid = tot - buy - sell
+            lean = "外盤為主" if buy > sell * 1.3 + mid else "內盤為主" if sell > buy * 1.3 + mid else "內外盤均衡"
+            if lean == "內盤為主":
                 st["bigSellTs"] = now_ts
-            out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：買 {buy / 1e8:.2f}／賣 {sell / 1e8:.2f}），現價 {z:g}（{pct:+.1f}%）")
+            rough = "，取樣少僅粗估" if len(w) < 3 else ""
+            out.append(f"💰 {label} 近{self.lc['big_window_sec']}秒成交 {tot / 1e8:.2f} 億（{lean}：外盤 {buy / 1e8:.2f}／內盤 {sell / 1e8:.2f}"
+                       + (f"／不明 {mid / 1e8:.2f}" if mid > 0 else "") + f"{rough}），現價 {z:g}（{pct:+.1f}%）")
             self._event(now_ts, type="big", code=code, name=t["name"] or q["name"], val=round(tot), buy=round(buy), sell=round(sell),
                         lean=lean, z=z, pct=round(pct, 2))
         # 開盤區間（ORB）：前 N 分鐘用當日高低記錄。開盤時 MIS 常回「-」（沒有成交價），
@@ -354,7 +370,7 @@ class Monitor:
             sig("爆量不漲", f"🧯 {label} 爆量漲不動：量能 {burst:.1f} 倍但沒創高（高 {q['h']:g}），現價 {z:g}（{pct:+.1f}%）{vw}，可找空點")
         # 大單倒貨
         if st.get("bigSellTs") == now_ts and below:
-            sig("大單倒貨", f"🔻 {label} 大單倒貨：近 {lc['big_window_sec']} 秒大額成交偏賣，價在均價線下，現價 {z:g}（{pct:+.1f}%）{vw}")
+            sig("大單倒貨", f"🔻 {label} 大單倒貨：近 {lc['big_window_sec']} 秒大額成交以內盤為主，價在均價線下，現價 {z:g}（{pct:+.1f}%）{vw}")
         # 五檔賣壓
         bk = q.get("book") or {}
         asks = sum(sz or 0 for _, sz in bk.get("ask", []))

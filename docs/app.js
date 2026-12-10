@@ -796,7 +796,7 @@ function ovLive(box) {
   });
   var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.val - a.val; });
   rows.forEach(function (g) {
-    var lean = g.buy > g.sell * 1.3 ? ["偏買", "up"] : g.sell > g.buy * 1.3 ? ["偏賣", "down"] : ["均衡", ""];
+    var lean = g.buy > g.sell * 1.3 ? ["外盤多", "up"] : g.sell > g.buy * 1.3 ? ["內盤多", "down"] : ["均衡", ""];
     var wb = g.walls.filter(function (w) { return w.side === "bid"; }).length, wa = g.walls.length - wb;
     c.appendChild(h("div", {class: "lr", onclick: BY_CODE[g.code] ? function () { openDetail(g.code); } : null},
       h("span", {class: "cl"}, h("b", {}, g.name || g.code), " ", h("span", {class: "meta"}, g.code)),
@@ -808,11 +808,11 @@ function ovLive(box) {
     h("div", {}, LIVE.events.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
         e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
-        e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: e.lean === "偏買" ? "up" : e.lean === "偏賣" ? "down" : ""}, e.lean))
+        e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: /偏買|外盤/.test(e.lean) ? "up" : /偏賣|內盤/.test(e.lean) ? "down" : ""}, e.lean))
           : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
     }))));
-  c.appendChild(h("p", {class: "note"}, "門檻依各檔近5日均成交值調整（大額成交：60 秒內約均值 5%；大掛單：單一價位約均值 3%）。偏買／偏賣是用成交價漲跌粗估，看不到是誰下單。盤中每 30 分鐘、收盤後更新。"));
+  c.appendChild(h("p", {class: "note"}, "門檻依各檔近5日均成交值調整（大額成交：60 秒內約均值 5%；大掛單：單一價位約均值 3%）。外盤／內盤是用成交價對委買賣價粗估（約 15 秒取樣一次），看不到是誰下單。盤中每 30 分鐘、收盤後更新。"));
   box.appendChild(c);
 }
 
