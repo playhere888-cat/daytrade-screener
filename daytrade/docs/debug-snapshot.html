@@ -6,100 +6,11 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：snapshot</h1><p>2026-12-10 16:34:39（台灣時間）　✅7 ⚠️1 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48505882194">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
-
-<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1789 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;1028B application/json;charset=UTF-8&quot;,
+<body><main><h1>除錯報告：snapshot</h1><p>2026-12-10 20:06:39（台灣時間）　✅1 ⚠️0 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48542133381">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<h2>備註</h2><ul><li>2026-12-10 快照已存在且含法人資料，略過</li></ul>
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1041 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;1203B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&amp;response=json&quot;,
  &quot;最近交易日&quot;: &quot;2026-12-10&quot;
-}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>twse_quotes</td><td>2216 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 主來源還沒更新，改用指定日期的資料（1084 檔）</div><div class='h'>💡 晚一點再跑，或確認排程時間是否早於資料發布時間</div><pre>{
- &quot;http&quot;: &quot;322360B application/json&quot;,
- &quot;url&quot;: &quot;https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL&quot;,
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;Code&quot;,
-  &quot;name&quot;: &quot;Name&quot;,
-  &quot;open&quot;: &quot;OpeningPrice&quot;,
-  &quot;high&quot;: &quot;HighestPrice&quot;,
-  &quot;low&quot;: &quot;LowestPrice&quot;,
-  &quot;close&quot;: &quot;ClosingPrice&quot;,
-  &quot;change&quot;: &quot;Change&quot;,
-  &quot;volume&quot;: &quot;TradeVolume&quot;,
-  &quot;value&quot;: &quot;TradeValue&quot;,
-  &quot;date&quot;: &quot;Date&quot;
- },
- &quot;筆數&quot;: &quot;1086 檔（略過 312）&quot;,
- &quot;資料日期&quot;: [
-  &quot;2026-12-09&quot;
- ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backfill_twse_2026-12-10</td><td>1468 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;246573B application/json;charset=UTF-8&quot;,
- &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261210&amp;type=ALLBUT0999&amp;response=json&quot;,
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;證券代號&quot;,
-  &quot;name&quot;: &quot;證券名稱&quot;,
-  &quot;open&quot;: &quot;開盤價&quot;,
-  &quot;high&quot;: &quot;最高價&quot;,
-  &quot;low&quot;: &quot;最低價&quot;,
-  &quot;close&quot;: &quot;收盤價&quot;,
-  &quot;change&quot;: &quot;漲跌價差&quot;,
-  &quot;volume&quot;: &quot;成交股數&quot;,
-  &quot;value&quot;: &quot;成交金額&quot;,
-  &quot;date&quot;: null
- },
- &quot;筆數&quot;: &quot;1084 檔（略過 315）&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_quotes</td><td>11642 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;5357400B application/json&quot;,
- &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes&quot;,
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;,
-  &quot;name&quot;: &quot;CompanyName&quot;,
-  &quot;open&quot;: &quot;Open&quot;,
-  &quot;high&quot;: &quot;High&quot;,
-  &quot;low&quot;: &quot;Low&quot;,
-  &quot;close&quot;: &quot;Close&quot;,
-  &quot;change&quot;: &quot;Change&quot;,
-  &quot;volume&quot;: &quot;TradingShares&quot;,
-  &quot;value&quot;: &quot;TransactionAmount&quot;,
-  &quot;date&quot;: &quot;Date&quot;
- },
- &quot;筆數&quot;: &quot;875 檔（略過 12930）&quot;,
- &quot;資料日期&quot;: [
-  &quot;2026-12-10&quot;
- ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>twse_inst</td><td>2244 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;1758451B application/json;charset=UTF-8&quot;,
- &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fund/T86?date=20261210&amp;selectType=ALL&amp;response=json&quot;,
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;證券代號&quot;,
-  &quot;foreign&quot;: &quot;外陸資買賣超股數(不含外資自營商)&quot;,
-  &quot;trust&quot;: &quot;投信買賣超股數&quot;,
-  &quot;date&quot;: null
- },
- &quot;筆數&quot;: 13712
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>tpex_inst</td><td>2496 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;825942B application/json&quot;,
- &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading&quot;,
- &quot;欄位候選.foreign&quot;: [
-  &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference&quot;,
-  &quot;ForeignInvestorsInclude MainlandAreaInvestors-Difference&quot;
- ],
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;,
-  &quot;foreign&quot;: &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference&quot;,
-  &quot;trust&quot;: &quot;SecuritiesInvestmentTrustCompanies-Difference&quot;,
-  &quot;date&quot;: &quot;Date&quot;
- },
- &quot;筆數&quot;: 874,
- &quot;資料日期&quot;: [
-  &quot;2026-12-10&quot;
- ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>save_snapshot <b>(關鍵)</b></td><td>91 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;快照&quot;: &quot;2026-12-10: 上市1084 上櫃875 法人14586&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>web</td><td>3890 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;盤後檢討&quot;: [
-  &quot;2026-12-10&quot;,
-  &quot;2026-12-09&quot;
- ],
- &quot;K線資料&quot;: &quot;413 檔 × 130 天（2026-06-03～2026-12-10），2.0 MB&quot;
 }</pre></details></td></tr></table>
 <p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>
