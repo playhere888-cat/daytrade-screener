@@ -124,12 +124,33 @@ def build(cfg, out_dir="docs"):
             with open(rp, "w", encoding="utf-8") as fh:
                 json.dump(review_day(doc, store.load(d), rc), fh, ensure_ascii=False, separators=(",", ":"))
     days = sorted((f for f in os.listdir(REVIEW_DIR) if f.endswith(".json")), reverse=True)[:rc["keep_days"]]
+    final = [x for x in (_load(os.path.join(REVIEW_DIR, f)) for f in days) if x]
+    have_final = {x["date"] for x in final}
+    # 盤中監控收盤時算的暫定檢討：還沒有正式（收盤快照）版本的日子先保留
+    old = _load(os.path.join(out_dir, "data", "review.json")) or {}
+    prov = [x for x in old.get("days", []) if x.get("provisional") and x["date"] not in have_final]
     out = {"cost": {k: rc[k] for k in ("fee_rate", "fee_discount", "tax_rate", "shares")},
-           "days": [x for x in (_load(os.path.join(REVIEW_DIR, f)) for f in days) if x]}
+           "days": sorted(final + prov, key=lambda x: x["date"], reverse=True)[:rc["keep_days"]]}
     os.makedirs(os.path.join(out_dir, "data"), exist_ok=True)
     with open(os.path.join(out_dir, "data", "review.json"), "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     return out
+
+
+def provisional(cfg, doc, quotes, out_dir="docs"):
+    """盤中監控收盤時：用即時行情的開高低收先算一份暫定檢討（晚上收盤快照進來後由 build() 換成正式版）。"""
+    if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts")):
+        return None
+    day = {**review_day(doc, {"quotes": quotes}, review_cfg(cfg)), "provisional": True}
+    path = os.path.join(out_dir, "data", "review.json")
+    cur = _load(path) or {"cost": {k: review_cfg(cfg)[k] for k in ("fee_rate", "fee_discount", "tax_rate", "shares")}, "days": []}
+    if any(x["date"] == day["date"] and not x.get("provisional") for x in cur["days"]):
+        return None   # 已經有正式版
+    cur["days"] = sorted([x for x in cur["days"] if x["date"] != day["date"]] + [day], key=lambda x: x["date"], reverse=True)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(cur, f, ensure_ascii=False, separators=(",", ":"))
+    return day
 
 
 def _load(path):

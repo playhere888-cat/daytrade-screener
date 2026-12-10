@@ -1186,7 +1186,9 @@ function reviewBox() {
   var sel = 0;
   try { sel = Math.min(+(sessionStorage.getItem("dt_rv_day") || 0), days.length - 1) || 0; } catch (e) {}
   var D = days[sel];
-  box.appendChild(h("h3", {}, "盤後檢討 " + D.date.slice(5).replace("-", "/") + (D.date === (PICKS && PICKS.tradeDate) ? "（今天）" : "")));
+  box.appendChild(h("h3", {}, "盤後檢討 " + D.date.slice(5).replace("-", "/") + (D.date === (PICKS && PICKS.tradeDate) ? "（今天）" : ""),
+    D.provisional ? h("span", {class: "badge warn"}, "暫定") : null));
+  if (D.provisional) box.appendChild(h("p", {class: "note"}, "用盤中監控收盤時的即時開高低收先算；晚上收盤資料更新後會換成正式版本。"));
   if (days.length > 1) box.appendChild(h("div", {class: "chips"}, days.slice(0, 10).map(function (d, i) {
     return h("button", {class: "chip btn" + (i === sel ? " on" : ""), onclick: function () {
       try { sessionStorage.setItem("dt_rv_day", i); } catch (e) {} render(); }},

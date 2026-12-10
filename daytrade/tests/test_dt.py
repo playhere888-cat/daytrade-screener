@@ -239,7 +239,14 @@ class T(unittest.TestCase):
         old = S.fetch_first; S.fetch_first = fake
         try:
             from datetime import date
+            self.assertEqual(S.get_trading_date(Run("t"), CFG, today=date(2026, 12, 7)), "2026-12-07")
+            # 月統計還停在 12/07，但 12/08 的收盤行情已經有了 → 用 12/08；沒有 → 維持 12/07
+            oldb = S.fetch_by_date
+            S.fetch_by_date = lambda run, cfg, mk, d: {str(i): {} for i in range(900)}
+            self.assertEqual(S.get_trading_date(Run("t"), CFG, today=date(2026, 12, 8)), "2026-12-08")
+            S.fetch_by_date = lambda run, cfg, mk, d: {}
             self.assertEqual(S.get_trading_date(Run("t"), CFG, today=date(2026, 12, 8)), "2026-12-07")
+            S.fetch_by_date = oldb
         finally:
             S.fetch_first = old
 
