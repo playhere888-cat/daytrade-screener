@@ -308,6 +308,8 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
                       "sector": sec, "tags": tags, "reason": reason,
                       "posMax": pos_cap(q, [s["quotes"][code] for s in hist_snaps if code in s["quotes"]]),
                       **open_range(q["close"], cfg)})
+        if "openMax" in picks[-1]:   # 開盤 ≥ 進場價屬跳空不追，所以實際能做的開盤上限是進場價下一檔
+            picks[-1]["openHi"] = min(picks[-1]["openMax"], round(m["entry"] - tick(m["entry"] * 0.9999), 2))
     picks.sort(key=lambda x: -x["score"])
     picks = picks[:c["max_picks"]]
     for n, pk in enumerate(picks, 1):

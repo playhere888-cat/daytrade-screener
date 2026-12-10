@@ -61,6 +61,16 @@ def _walk(pts, en, sp, tp):
     return ("close", pts[-1]) if entered else ("miss", None)
 
 
+def _walk_from_open(pts, sp, tp):
+    """開盤就進場：從開盤沿路徑看先碰停損還是目標。"""
+    for a, b in zip(pts, pts[1:]):
+        if b <= sp:
+            return "stop", sp
+        if b >= tp:
+            return "target", tp
+    return "close", pts[-1]
+
+
 def simulate(p, q, rc, short=False):
     """單檔模擬。q = 快照的當日行情（open/high/low/close）。"""
     en, sp, tp = p["entryPrice"], p["stopPrice"], p["targetPrice"]
@@ -71,14 +81,20 @@ def simulate(p, q, rc, short=False):
         return {**base, "result": "nodata"}
     if p.get("openMin") is not None and not (p["openMin"] <= o <= p["openMax"]):
         return {**base, "result": "openskip"}     # 開盤不在濾網區間（例如開低、或開太高）：今天不做
-    if (o <= en) if short else (o >= en):
+    gapped = (o <= en) if short else (o >= en)
+    if gapped and not (rc.get("gap_entry") == "open" and not short and p.get("openMin") is not None):
         return {**base, "result": "gap"}          # 跳空越過進場價：不追
+    if gapped:   # 開盤已越過進場價、但仍在開盤區間內：開盤直接進場，停損／目標照同樣距離平移
+        d = o - en
+        cap = p["prevClose"] * 1.1 if p.get("prevClose") else float("inf")   # 漲停價（約）
+        en, sp, tp = o, round(sp + d, 2), round(min(tp + d, cap), 2)
+        base.update(entry=en, stop=sp, target=tp, gapEntry=True)
     pts = _path(o, hi, lo, c)
     if short:   # 價格取負號，做空就變成做多同一套走法
         res, ex = _walk([-x for x in pts], -en, -sp, -tp)
         ex = None if ex is None else -ex
     else:
-        res, ex = _walk(pts, en, sp, tp)
+        res, ex = _walk_from_open(pts, sp, tp) if gapped else _walk(pts, en, sp, tp)
     if res == "miss":
         return {**base, "result": "miss"}
     amb = (hi >= sp and lo <= tp) if short else (lo <= sp and hi >= tp)   # 停損、目標當天都碰到：先後是推估的
