@@ -6,6 +6,7 @@ import urllib.parse
 import urllib.request
 
 from .debug import TZ, redact  # noqa: F401
+from . import review
 
 DISCLAIMER = "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"
 
@@ -22,6 +23,11 @@ def pages_url():
 
 def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     os.makedirs(out_dir, exist_ok=True)
+    try:  # 覆蓋前先把上一份候選存檔，盤後檢討要用
+        with open(os.path.join(out_dir, "picks.json"), encoding="utf-8") as f:
+            review.archive_picks(json.load(f))
+    except (OSError, ValueError):
+        pass
     picks = result["picks"] if result and not reason else []
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:

@@ -425,7 +425,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DT;
 // ====================== 以下為畫面（只在瀏覽器執行） ======================
 if (typeof document === "undefined" || !document.getElementById("app")) return;
 
-var MARKET = null, PICKS = null, LIVE = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
+var MARKET = null, PICKS = null, LIVE = null, REVIEW = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
 var state = {tab: "picks", rules: [], sortKey: "turnover", sortDir: -1, text: "", picker: false, open: {}};
 
 function h(tag, attrs) {
@@ -473,11 +473,13 @@ async function init() {
   try {
     var res = await Promise.all([fetch("data/market.json", {cache: "no-cache"}),
                                  fetch("picks.json", {cache: "no-cache"}).catch(function () { return null; }),
-                                 fetch("data/live_events.json", {cache: "no-cache"}).catch(function () { return null; })]);
+                                 fetch("data/live_events.json", {cache: "no-cache"}).catch(function () { return null; }),
+                                 fetch("data/review.json", {cache: "no-cache"}).catch(function () { return null; })]);
     if (!res[0].ok) throw new Error("data/market.json HTTP " + res[0].status);
     MARKET = await res[0].json();
     PICKS = res[1] && res[1].ok ? await res[1].json() : null;
     try { LIVE = res[2] && res[2].ok ? await res[2].json() : null; } catch (e) { LIVE = null; }
+    try { REVIEW = res[3] && res[3].ok ? await res[3].json() : null; } catch (e) { REVIEW = null; }
   } catch (e) {
     app.textContent = "資料載入失敗：" + e.message + "。請到 GitHub Actions 執行 backfill 或 snapshot 產生資料。";
     return;
@@ -1122,6 +1124,7 @@ function renderPicks() {
     box.appendChild(sh.length ? table(sh, "short") : h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
     if (sh.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
+    box.appendChild(reviewBox());
     box.appendChild(rulesBox());
     return box;
   }
@@ -1142,7 +1145,65 @@ function renderPicks() {
   if (!shorts.length) box.appendChild(h("p", {class: "note"}, "今天沒有任何一檔通過做空條件。"));
   shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
   if (shorts.length) box.appendChild(h("p", {class: "warn"}, "⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。"));
+  box.appendChild(reviewBox());
   box.appendChild(rulesBox());
+  return box;
+}
+
+// ---------- 盤後檢討 ----------
+var RV_LABEL = {target: ["✅", "停利"], stop: ["🛑", "停損"], both: ["🛑", "停損*"], close: ["⏹", "收盤出場"],
+                miss: ["⏭", "未觸發"], gap: ["⤴", "跳空未追"], nodata: ["—", "無資料"]};
+function money(v) { return (v > 0 ? "+" : "") + Math.round(v).toLocaleString(); }
+function rvCls(v) { return v > 0 ? "up" : v < 0 ? "down" : ""; }
+function reviewBox() {
+  var box = h("div", {class: "card flat rv"});
+  var days = (REVIEW && REVIEW.days) || [];
+  if (!days.length) {
+    box.appendChild(h("h3", {}, "盤後檢討"));
+    box.appendChild(h("p", {class: "note"}, "收盤快照（約 18:30）更新後，會把當天候選照計畫操作的結果與盈虧列在這裡。"));
+    return box;
+  }
+  var sel = 0;
+  try { sel = Math.min(+(sessionStorage.getItem("dt_rv_day") || 0), days.length - 1) || 0; } catch (e) {}
+  var D = days[sel];
+  box.appendChild(h("h3", {}, "盤後檢討 " + D.date.slice(5).replace("-", "/") + (D.date === (PICKS && PICKS.tradeDate) ? "（今天）" : "")));
+  if (days.length > 1) box.appendChild(h("div", {class: "chips"}, days.slice(0, 10).map(function (d, i) {
+    return h("button", {class: "chip btn" + (i === sel ? " on" : ""), onclick: function () {
+      try { sessionStorage.setItem("dt_rv_day", i); } catch (e) {} render(); }},
+      d.date.slice(5).replace("-", "/") + " ", h("span", {class: rvCls(d.sum.net)}, money(d.sum.net))); })));
+  var S = D.sum;
+  box.appendChild(h("div", {class: "rvsum"},
+    [["進場", S.trades + "/" + S.n], ["停利", S.target], ["停損", S.stop], ["收盤出場", S.close], ["未進場", S.skip],
+     ["勝率", S.winRate == null ? "—" : S.winRate + "%"]].map(function (x) {
+      return h("div", {}, h("div", {class: "tag"}, x[0]), h("b", {}, String(x[1]))); }).concat([
+      h("div", {}, h("div", {class: "tag"}, "淨損益（每檔1張）"), h("b", {class: rvCls(S.net)}, money(S.net) + " 元"))])));
+  var tbl = function (rows, side, sm) {
+    var t = h("table", {class: "tbl picks rvt"}, h("tr", {}, h("th", {}, "股票"),
+      h("th", {}, "結果／" + (side === "short" ? "空進" : "進場") + "→出場"), h("th", {}, "淨損益")));
+    var n = function (v) { return v == null ? "—" : String(+(+v).toFixed(2)); };
+    rows.forEach(function (r) {
+      var L = RV_LABEL[r.result] || ["", r.result], tr = r.net != null;
+      t.appendChild(h("tr", {onclick: function () { if (BY_CODE[r.symbol]) openDetail(r.symbol, side); }},
+        h("td", {}, h("b", {}, r.symbol), " " + r.name,
+          h("div", {class: "tag"}, "開" + n(r.open) + " 高" + n(r.high) + " 低" + n(r.low) + " 收" + n(r.close))),
+        h("td", {}, L[0] + " " + L[1], h("div", {class: "tag"}, h("span", {class: "en"}, n(r.entry)), tr ? " → " + n(r.exit) : "")),
+        h("td", {class: tr ? rvCls(r.net) : ""}, tr ? money(r.net) : "—",
+          tr ? h("div", {class: "tag " + rvCls(r.pct)}, (r.pct > 0 ? "+" : "") + f2(r.pct) + "%") : null)));
+    });
+    return [h("h4", {}, (side === "short" ? "做空" : "做多") + "　淨 ", h("span", {class: rvCls(sm.net)}, money(sm.net) + " 元"),
+      "　勝率 " + (sm.winRate == null ? "—" : sm.winRate + "%") + "（" + sm.win + "/" + sm.trades + "）"), h("div", {class: "wrap"}, t)];
+  };
+  if (D.longs.length) tbl(D.longs, "long", D.sumLong).forEach(function (e) { box.appendChild(e); });
+  if (D.shorts.length) tbl(D.shorts, "short", D.sumShort).forEach(function (e) { box.appendChild(e); });
+  if (days.length > 1) {
+    var tot = 0, tr = 0, win = 0;
+    days.forEach(function (d) { tot += d.sum.net; tr += d.sum.trades; win += d.sum.win; });
+    box.appendChild(h("p", {}, "近 " + days.length + " 個交易日累計：", h("b", {class: rvCls(tot)}, money(tot) + " 元"),
+      "，共 " + tr + " 筆，勝率 " + (tr ? Math.round(win / tr * 100) + "%" : "—")));
+  }
+  var c = REVIEW.cost || {};
+  box.appendChild(h("p", {class: "note"}, "以當日開高低收模擬：做多開盤已高於進場價視為跳空不追、盤中碰到進場價才算進場；同一天同時碰到停損與目標無法得知先後，保守以停損計（標 *）；都沒碰到以收盤價出場。" +
+    "成本含手續費 " + ((c.fee_rate || 0.001425) * 100).toFixed(4) + "%×" + (c.fee_discount || 0.6) + " 折（買賣各一次）＋當沖證交稅 " + ((c.tax_rate || 0.0015) * 100).toFixed(2) + "%，每檔 1 張。僅供檢討，不代表實際成交。"));
   return box;
 }
 
