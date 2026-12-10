@@ -348,6 +348,37 @@ def cmd_web(cfg, args):
     return finish(run)
 
 
+def cmd_backfill_inst(cfg, args):
+    """回補快照裡缺少的三大法人（外資、投信）：上市用 T86、上櫃用櫃買 www 版，依日期查。"""
+    import time
+    run = Run("backfill-inst")
+    ds = store.dates()[-args.days:]
+    done = 0
+    for d in ds:
+        snap = store.load(d)
+        have = snap.get("inst") or {}
+        mk = {q.get("market") for c, q in snap["quotes"].items() if c in have}
+        if "TWSE" in mk and "TPEX" in mk:
+            continue
+        inst = dict(have)
+        for name, fn in (("TWSE", S.fetch_inst_twse_by_date), ("TPEX", S.fetch_inst_tpex_by_date)):
+            if name in mk:
+                continue
+            try:
+                inst.update(fn(run, cfg, d))
+            except Exception as ex:  # noqa: BLE001
+                run.note(f"{d} {name} 法人回補失敗：{ex!r}"[:200])
+            time.sleep(cfg.get("request_delay", 1.5))
+        if len(inst) > len(have):
+            snap["inst"] = inst
+            snap.setdefault("meta", {})["inst"] = len(inst)
+            store.save(snap, keep_n(cfg))
+            done += 1
+    run.note(f"回補 {done} 天的法人資料（共檢查 {len(ds)} 天）")
+    web.build_web(run, cfg)
+    return finish(run)
+
+
 def cmd_backtest(cfg, args):
     """用歷史快照回測做多候選（隔天開高低收模擬，與盤後檢討同一套規則）。"""
     from collections import Counter
@@ -375,11 +406,12 @@ def main():
     sub.add_parser("extra")
     sub.add_parser("live")
     p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
+    p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
-          "backtest": cmd_backtest}[args.cmd]
+          "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst}[args.cmd]
     sys.exit(fn(cfg, args))
 
 

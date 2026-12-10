@@ -279,6 +279,24 @@ def fetch_inst(run, cfg, market, td):
     return out
 
 
+def fetch_inst_twse_by_date(run, cfg, td):
+    """回補用：指定日期的上市個股法人（證交所 T86 rwd 版，依欄位名找外資(不含自營)、投信）。"""
+    out = {}
+    with run.step(f"twse_inst_{td}") as st:
+        obj = get_json(st, f"https://www.twse.com.tw/rwd/zh/fund/T86?date={td.replace('-', '')}&selectType=ALL&response=json", cfg)
+        fields = obj.get("fields") or [] if isinstance(obj, dict) else []
+        fi = next((i for i, f in enumerate(fields) if "外陸資買賣超股數" in f and "不含" in f), None)
+        ti = next((i for i, f in enumerate(fields) if "投信買賣超股數" in f), None)
+        if fi is None or ti is None:
+            die(st, f"{td} T86 欄位不符：{fields[:6]}")
+        for r in obj.get("data") or []:
+            out[str(r[0]).strip()] = {"foreign": num(r[fi]) or 0.0, "trust": num(r[ti]) or 0.0}
+        st.info("筆數", len(out))
+        if not out:
+            die(st, f"{td} 上市法人沒有資料")
+    return out
+
+
 def fetch_inst_tpex_by_date(run, cfg, td):
     """回補用：指定日期的上櫃個股法人（櫃買 www 版，欄位名重複所以用位置：外資(不含自營) 第4欄、投信 第13欄）。"""
     out = {}
