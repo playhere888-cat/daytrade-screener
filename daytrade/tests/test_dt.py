@@ -367,7 +367,7 @@ class T(unittest.TestCase):
 
     def test_debug_report_and_secret_redaction(self):
         run = Run("unit")
-        with run.step("a") as st: st.warn("url https://api.telegram.org/bot123:ABCdef_ghi/sendMessage"); st.hint("試試看")
+        with run.step("a") as st: st.warn("url https://example.com/api?token=ABCdef_ghi"); st.hint("試試看")
         with run.step("dc") as st: st.warn("hook https://discord.com/api/webhooks/123456789/DCTOKENsecret-abc_123")
         with run.step("b", critical=True) as st: raise StepError("壞了 token=SECRET123")
         run.funnel = [("全部", 5)]; run.write()
