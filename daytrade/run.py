@@ -310,7 +310,8 @@ def cmd_diagnose(cfg, args):
                 S.normalize_inst(st, cfg, rows, td)
     from dt import outlook  # 大盤預估的兩個資料源（步驟 outlook:us / outlook:taiex）
     outlook.fetch_us(run, cfg)
-    outlook.fetch_taiex(run, cfg)
+    _rows = outlook.fetch_taiex(run, cfg)
+    outlook.fetch_txo(run, cfg, _rows[-1][1] if _rows else 0)
     discover(run, cfg)
     text = f"🔧 診斷完成 {run.summary()}\n" + "\n".join(f"{s.status}: {s.name}" for s in run.problems()[:10])
     return finish(run, text if args.notify else None)
