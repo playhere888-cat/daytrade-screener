@@ -1,0 +1,81 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>debug optimize</title>
+<style>:root{--bg:#f6f7f9;--c:#fff;--t:#1c1e21;--m:#7a808a}
+@media(prefers-color-scheme:dark){:root{--bg:#111318;--c:#1a1d24;--t:#e8eaee;--m:#8b919c}}
+body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
+td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
+<body><main><h1>除錯報告：optimize</h1><p>2026-12-11 17:01:04（台灣時間）　✅2 ⚠️0 ❌0</p>
+<h2>備註</h2><ul><li>做多：建議 criteria.max_picks 改成 5：平均每筆 -0.64% → -0.50%，每年都不比現行差（但仍是負的，只能少虧，不建議當正式策略）</li><li>做空：沒有比現行好 0.1 個百分點以上、而且每年都不差的單一參數調整；維持現行（現行平均每筆 -0.68%）</li></ul>
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>sectors</td><td>0 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;來源&quot;: &quot;快取（7 天內）&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>backtest</td><td>898352 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;做多現行&quot;: {
+  &quot;n&quot;: 834,
+  &quot;avg&quot;: -0.635,
+  &quot;win&quot;: 34,
+  &quot;years&quot;: {
+   &quot;2023&quot;: {
+    &quot;n&quot;: 29,
+    &quot;avg&quot;: -0.487,
+    &quot;win&quot;: 41
+   },
+   &quot;2024&quot;: {
+    &quot;n&quot;: 303,
+    &quot;avg&quot;: -0.987,
+    &quot;win&quot;: 29
+   },
+   &quot;2025&quot;: {
+    &quot;n&quot;: 265,
+    &quot;avg&quot;: -0.647,
+    &quot;win&quot;: 34
+   },
+   &quot;2026&quot;: {
+    &quot;n&quot;: 237,
+    &quot;avg&quot;: -0.189,
+    &quot;win&quot;: 40
+   }
+  },
+  &quot;recent&quot;: {
+   &quot;n&quot;: 59,
+   &quot;avg&quot;: 0.348,
+   &quot;win&quot;: 42
+  }
+ },
+ &quot;做多結論&quot;: &quot;建議 criteria.max_picks 改成 5：平均每筆 -0.64% → -0.50%，每年都不比現行差（但仍是負的，只能少虧，不建議當正式策略）&quot;,
+ &quot;做空現行&quot;: {
+  &quot;n&quot;: 1624,
+  &quot;avg&quot;: -0.679,
+  &quot;win&quot;: 30,
+  &quot;years&quot;: {
+   &quot;2023&quot;: {
+    &quot;n&quot;: 63,
+    &quot;avg&quot;: -0.579,
+    &quot;win&quot;: 30
+   },
+   &quot;2024&quot;: {
+    &quot;n&quot;: 573,
+    &quot;avg&quot;: -0.742,
+    &quot;win&quot;: 28
+   },
+   &quot;2025&quot;: {
+    &quot;n&quot;: 514,
+    &quot;avg&quot;: -0.645,
+    &quot;win&quot;: 30
+   },
+   &quot;2026&quot;: {
+    &quot;n&quot;: 474,
+    &quot;avg&quot;: -0.654,
+    &quot;win&quot;: 32
+   }
+  },
+  &quot;recent&quot;: {
+   &quot;n&quot;: 113,
+   &quot;avg&quot;: -0.693,
+   &quot;win&quot;: 37
+  }
+ },
+ &quot;做空結論&quot;: &quot;沒有比現行好 0.1 個百分點以上、而且每年都不差的單一參數調整；維持現行（現行平均每筆 -0.68%）&quot;
+}</pre></details></td></tr></table>
+<p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>

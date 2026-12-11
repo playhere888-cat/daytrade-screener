@@ -1,0 +1,32 @@
+{
+ "run": "rereview",
+ "run_id": "20261211-171527",
+ "started": "2026-12-11T17:15:27.692416+08:00",
+ "summary": "✅2 ⚠️0 ❌0",
+ "notes": [],
+ "funnel": [],
+ "steps": [
+  {
+   "name": "sectors",
+   "status": "ok",
+   "critical": false,
+   "ms": 0,
+   "infos": {
+    "來源": "快取（7 天內）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "refill_shorts",
+   "status": "ok",
+   "critical": false,
+   "ms": 436,
+   "infos": {},
+   "warnings": [],
+   "error": null,
+   "hints": []
+  }
+ ]
+}
