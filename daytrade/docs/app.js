@@ -2288,12 +2288,15 @@ function buildOverlay() {
   overlay.appendChild(maLegend);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
-  overlay.appendChild(cv);
-  var zbar = h("div", {class: "chips", style: "justify-content:center"});
-  zbar.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
-  zbar.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
-  zbar.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
-  overlay.appendChild(zbar);
+  var cvWrap = h("div", {style: "position:relative"});
+  cvWrap.appendChild(cv);
+  var zcol = h("div", {style: "position:absolute;right:2px;top:42%;display:flex;flex-direction:column;gap:4px;z-index:3"});
+  var zbtn = function (label, fn) { return h("button", {style: "width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.9);font-size:14px;line-height:1;cursor:pointer;padding:0", onclick: fn}, label); };
+  zcol.appendChild(zbtn("＋", function () { zoomBy(0.75); }));
+  zcol.appendChild(zbtn("－", function () { zoomBy(1.33); }));
+  zcol.appendChild(h("button", {style: "width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.9);font-size:9px;line-height:1;cursor:pointer;padding:0", onclick: function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }}, "重設"));
+  cvWrap.appendChild(zcol);
+  overlay.appendChild(cvWrap);
   var selBar = h("div", {style: "display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 2px;border-top:1px solid var(--line)"});
   var selTab = function (label, on, fn) {
     var b = h("button", {style: "background:none;border:none;font-size:14px;padding:4px 2px;color:" + (on ? "#f76707" : "#868e96") + ";font-weight:" + (on ? "700" : "400") + ";cursor:pointer", onclick: fn}, label);
