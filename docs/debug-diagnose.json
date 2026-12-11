@@ -1,8 +1,8 @@
 {
  "run": "diagnose",
- "run_id": "20261211-114203",
- "started": "2026-12-11T11:42:03.917186+08:00",
- "summary": "✅17 ⚠️1 ❌0",
+ "run_id": "20261211-164704",
+ "started": "2026-12-11T16:47:04.267615+08:00",
+ "summary": "✅18 ⚠️1 ❌1",
  "notes": [],
  "funnel": [],
  "steps": [
@@ -10,11 +10,11 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 999,
+   "ms": 1228,
    "infos": {
-    "http": "1203B application/json;charset=UTF-8",
+    "http": "1113B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
-    "最近交易日": "2026-12-10"
+    "最近交易日": "2026-12-11"
    },
    "warnings": [],
    "error": null,
@@ -22,9 +22,9 @@
   },
   {
    "name": "probe:twse_quotes",
-   "status": "ok",
+   "status": "error",
    "critical": false,
-   "ms": 2429,
+   "ms": 2306,
    "infos": {
     "http": "322208B application/json",
     "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
@@ -72,18 +72,20 @@
     ]
    },
    "warnings": [],
-   "error": null,
-   "hints": []
+   "error": "資料日期 ['2026-12-10'] ≠ 最近交易日 2026-12-11，來源可能還沒更新",
+   "hints": [
+    "晚一點再跑，或確認排程時間是否早於資料發布時間"
+   ]
   },
   {
    "name": "probe:tpex_quotes",
    "status": "ok",
    "critical": false,
-   "ms": 14439,
+   "ms": 12807,
    "infos": {
-    "http": "5357401B application/json",
+    "http": "5330388B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
-    "筆數": "875 檔（略過 12930）",
+    "筆數": "863 檔（略過 12883）",
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -105,22 +107,22 @@
      "NextLimitDown"
     ],
     "第一筆": {
-     "Date": "1151210",
+     "Date": "1151211",
      "SecuritiesCompanyCode": "00411A",
      "CompanyName": "主動統一前沿科技",
-     "Close": "8.94",
-     "Change": "0.00 ",
-     "Open": "9.07",
-     "High": "9.08",
-     "Low": "8.83",
-     "Average": "8.93",
-     "TradingShares": "3254775",
-     "TransactionAmount": "29073299",
-     "TransactionNumber": "584",
-     "LatestBidPrice": "8.93",
-     "LatesAskPrice": "8.94",
-     "Capitals": "475076000",
-     "NextReferencePrice": "8.94",
+     "Close": "8.57",
+     "Change": "-0.37 ",
+     "Open": "8.70",
+     "High": "8.70",
+     "Low": "8.53",
+     "Average": "8.56",
+     "TradingShares": "5308345",
+     "TransactionAmount": "45457988",
+     "TransactionNumber": "720",
+     "LatestBidPrice": "8.57",
+     "LatesAskPrice": "8.58",
+     "Capitals": "479076000",
+     "NextReferencePrice": "8.57",
      "NextLimitUp": "99999.95",
      "NextLimitDown": "0.01"
     },
@@ -137,7 +139,7 @@
      "date": "Date"
     },
     "資料日期": [
-     "2026-12-10"
+     "2026-12-11"
     ]
    },
    "warnings": [],
@@ -148,11 +150,11 @@
    "name": "probe:twse_inst",
    "status": "ok",
    "critical": false,
-   "ms": 1945,
+   "ms": 3238,
    "infos": {
-    "http": "1758800B application/json;charset=UTF-8",
-    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261210&selectType=ALL&response=json",
-    "筆數": 13715,
+    "http": "1671478B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&selectType=ALL&response=json",
+    "筆數": 12952,
     "實際欄位": [
      "證券代號",
      "證券名稱",
@@ -175,25 +177,25 @@
      "三大法人買賣超股數"
     ],
     "第一筆": {
-     "證券代號": "009830",
-     "證券名稱": "中信金屬及礦業  ",
-     "外陸資買進股數(不含外資自營商)": "94,000",
-     "外陸資賣出股數(不含外資自營商)": "194,000",
-     "外陸資買賣超股數(不含外資自營商)": "-100,000",
+     "證券代號": "00632R",
+     "證券名稱": "元大台灣50反1   ",
+     "外陸資買進股數(不含外資自營商)": "12,133,000",
+     "外陸資賣出股數(不含外資自營商)": "7,294,000",
+     "外陸資買賣超股數(不含外資自營商)": "4,839,000",
      "外資自營商買進股數": "0",
      "外資自營商賣出股數": "0",
      "外資自營商買賣超股數": "0",
      "投信買進股數": "0",
      "投信賣出股數": "0",
      "投信買賣超股數": "0",
-     "自營商買賣超股數": "21,786,258",
-     "自營商買進股數(自行買賣)": "0",
-     "自營商賣出股數(自行買賣)": "1,000,000",
-     "自營商買賣超股數(自行買賣)": "-1,000,000",
-     "自營商買進股數(避險)": "27,731,391",
-     "自營商賣出股數(避險)": "4,945,133",
-     "自營商買賣超股數(避險)": "22,786,258",
-     "三大法人買賣超股數": "21,686,258"
+     "自營商買賣超股數": "45,665,062",
+     "自營商買進股數(自行買賣)": "4,964,000",
+     "自營商賣出股數(自行買賣)": "2,175,000",
+     "自營商買賣超股數(自行買賣)": "2,789,000",
+     "自營商買進股數(避險)": "76,549,062",
+     "自營商賣出股數(避險)": "33,673,000",
+     "自營商買賣超股數(避險)": "42,876,062",
+     "三大法人買賣超股數": "50,504,062"
     },
     "欄位對應": {
      "code": "證券代號",
@@ -210,11 +212,11 @@
    "name": "probe:tpex_inst",
    "status": "ok",
    "critical": false,
-   "ms": 2852,
+   "ms": 2283,
    "infos": {
-    "http": "825951B application/json",
+    "http": "849174B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
-    "筆數": 874,
+    "筆數": 897,
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -238,26 +240,26 @@
      "TotalDifference"
     ],
     "第一筆": {
-     "Date": "1151210",
+     "Date": "1151211",
      "SecuritiesCompanyCode": "00411A",
      "CompanyName": "主動統一前沿科技",
-     "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Buy": "273000",
-     " Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Sell": "462000",
-     "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference": "-189000",
+     "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Buy": "1367000",
+     " Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Sell": "1342471",
+     "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference": "24529",
      "Foreign Dealers-Total Buy": "0",
      "Foreign Dealers-TotalSell": "0",
      "ForeignDealers-Difference": "0",
-     "ForeignInvestorsIncludeMainlandAreaInvestors-TotalBuy": "273000",
-     "ForeignInvestorsIncludeMainlandAreaInvestors-TotalSell": "462000",
-     "ForeignInvestorsInclude MainlandAreaInvestors-Difference": "-189000",
+     "ForeignInvestorsIncludeMainlandAreaInvestors-TotalBuy": "1367000",
+     "ForeignInvestorsIncludeMainlandAreaInvestors-TotalSell": "1342471",
+     "ForeignInvestorsInclude MainlandAreaInvestors-Difference": "24529",
      "SecuritiesInvestmentTrustCompanies-TotalBuy": "0",
      "SecuritiesInvestmentTrustCompanies-TotalSell": "0",
      "SecuritiesInvestmentTrustCompanies-Difference": "0",
-     "Dealers-TotalBuy": "1365000",
-     "Dealers-TotalSell": "2154609",
-     "Dealers-Difference": "-789609",
-     "Dealers -TotalSell": "2154609",
-     "TotalDifference": "-978609"
+     "Dealers-TotalBuy": "3162000",
+     "Dealers-TotalSell": "206748",
+     "Dealers-Difference": "2955252",
+     "Dealers -TotalSell": "206748",
+     "TotalDifference": "2979781"
     },
     "欄位候選.foreign": [
      "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference",
@@ -270,7 +272,7 @@
      "date": "Date"
     },
     "資料日期": [
-     "2026-12-10"
+     "2026-12-11"
     ]
    },
    "warnings": [],
@@ -281,7 +283,7 @@
    "name": "probe:twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 525,
+   "ms": 717,
    "infos": {
     "http": "8885B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
@@ -322,34 +324,12 @@
    "name": "probe:twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 2652,
+   "ms": 1778,
    "infos": {
-    "http": "3355B application/json;charset=UTF-8",
-    "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate=20261210&endDate=20261210",
-    "筆數": 13,
-    "實際欄位": [
-     "編號",
-     "證券代號",
-     "證券名稱",
-     "累計次數",
-     "注意交易資訊",
-     "日期",
-     "收盤價",
-     "本益比"
-    ],
-    "第一筆": {
-     "編號": 1,
-     "證券代號": "064436",
-     "證券名稱": "GIS統一66購01",
-     "累計次數": "1",
-     "注意交易資訊": "最近六個營業日累積收盤價漲幅達35.34%﹝第一款﹞。",
-     "日期": "115.12.10",
-     "收盤價": "0.84",
-     "本益比": "-----"
-    },
-    "欄位對應": {
-     "code": "證券代號"
-    }
+    "http": "463B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate=20261211&endDate=20261211",
+    "備註": "回傳 0 筆（stat=OK），視為名單為空",
+    "筆數": 0
    },
    "warnings": [],
    "error": null,
@@ -359,11 +339,11 @@
    "name": "probe:tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 846,
+   "ms": 2166,
    "infos": {
-    "http": "23809B application/json",
+    "http": "20664B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
-    "筆數": 22,
+    "筆數": 19,
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -390,13 +370,13 @@
   },
   {
    "name": "probe:tpex_warning",
-   "status": "warn",
+   "status": "ok",
    "critical": false,
-   "ms": 16573,
+   "ms": 238,
    "infos": {
-    "http": "13955B application/json",
+    "http": "8079B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
-    "筆數": 44,
+    "筆數": 26,
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -417,19 +397,15 @@
      "code": "SecuritiesCompanyCode"
     }
    },
-   "warnings": [
-    "第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information → URLError(ConnectionResetError(104, 'Connection reset by peer'))"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
-   ]
+   "hints": []
   },
   {
    "name": "probe:twse_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 1323,
+   "ms": 821,
    "infos": {
     "http": "897B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json",
@@ -456,7 +432,7 @@
    "name": "probe:tpex_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 264,
+   "ms": 1163,
    "infos": {
     "http": "4382B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_cmode",
@@ -473,7 +449,7 @@
      " FinancialAnnouncements"
     ],
     "第一筆": {
-     "Date": "1151210",
+     "Date": "1151211",
      "SecuritiesCompanyCode": "2067",
      "CompanyName": "嘉鋼",
      "AlteredTrading": "Ｙ",
@@ -495,7 +471,7 @@
    "name": "probe:twse_sector",
    "status": "ok",
    "critical": false,
-   "ms": 2012,
+   "ms": 1501,
    "infos": {
     "http": "1331174B application/json",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
@@ -583,7 +559,7 @@
    "name": "probe:tpex_sector",
    "status": "ok",
    "critical": false,
-   "ms": 2561,
+   "ms": 3565,
    "infos": {
     "http": "1083076B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
@@ -669,7 +645,7 @@
    "name": "outlook:us",
    "status": "ok",
    "critical": false,
-   "ms": 8131,
+   "ms": 8146,
    "infos": {
     "http": "2332B application/json;charset=utf-8",
     "檔數": 5
@@ -682,13 +658,25 @@
    "name": "outlook:taiex",
    "status": "ok",
    "critical": false,
-   "ms": 3062,
+   "ms": 2677,
    "infos": {
     "http": "2317B application/json;charset=UTF-8",
     "月份補抓": 2,
-    "交易日數": 492
+    "交易日數": 493
    },
    "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "outlook:txo",
+   "status": "warn",
+   "critical": false,
+   "ms": 921,
+   "infos": {},
+   "warnings": [
+    "TXO 無成對買賣權（解析 28 筆，範例 ['TXO38000C7-O', 'TXO39000C7-O', 'TXO40000C7-O']）"
+   ],
    "error": null,
    "hints": []
   },
@@ -696,7 +684,7 @@
    "name": "swagger_twse",
    "status": "ok",
    "critical": false,
-   "ms": 1376,
+   "ms": 2164,
    "infos": {
     "http": "309984B application/json",
     "base": "/v1",
@@ -739,7 +727,7 @@
    "name": "swagger_tpex",
    "status": "ok",
    "critical": false,
-   "ms": 972,
+   "ms": 9971,
    "infos": {
     "http": "476923B application/json",
     "base": [
@@ -797,10 +785,22 @@
    "hints": []
   },
   {
+   "name": "discord_alerts",
+   "status": "ok",
+   "critical": false,
+   "ms": 397,
+   "infos": {
+    "alerts webhook": "已送出測試訊息"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
    "name": "discord",
    "status": "ok",
    "critical": false,
-   "ms": 584,
+   "ms": 1245,
    "infos": {
     "結果": "已送出"
    },

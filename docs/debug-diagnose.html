@@ -6,13 +6,13 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：diagnose</h1><p>2026-12-11 11:42:03（台灣時間）　✅17 ⚠️1 ❌0</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/daytrade-screener/actions/runs/48707729510">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<body><main><h1>除錯報告：diagnose</h1><p>2026-12-11 16:47:04（台灣時間）　✅18 ⚠️1 ❌1</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/gongbei/actions/runs/48747931002">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
 
-<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>999 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;1203B application/json;charset=UTF-8&quot;,
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1228 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;1113B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&amp;response=json&quot;,
- &quot;最近交易日&quot;: &quot;2026-12-10&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_quotes</td><td>2429 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;最近交易日&quot;: &quot;2026-12-11&quot;
+}</pre></details></td></tr><tr class='error'><td>❌</td><td>probe:twse_quotes</td><td>2306 ms</td><td><details open><summary>細節</summary><pre class='err'>資料日期 [&#x27;2026-12-10&#x27;] ≠ 最近交易日 2026-12-11，來源可能還沒更新</pre><div class='h'>💡 晚一點再跑，或確認排程時間是否早於資料發布時間</div><pre>{
  &quot;http&quot;: &quot;322208B application/json&quot;,
  &quot;url&quot;: &quot;https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL&quot;,
  &quot;筆數&quot;: &quot;1084 檔（略過 315）&quot;,
@@ -57,10 +57,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;資料日期&quot;: [
   &quot;2026-12-10&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_quotes</td><td>14439 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;5357401B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_quotes</td><td>12807 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;5330388B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes&quot;,
- &quot;筆數&quot;: &quot;875 檔（略過 12930）&quot;,
+ &quot;筆數&quot;: &quot;863 檔（略過 12883）&quot;,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -82,22 +82,22 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;NextLimitDown&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
   &quot;SecuritiesCompanyCode&quot;: &quot;00411A&quot;,
   &quot;CompanyName&quot;: &quot;主動統一前沿科技&quot;,
-  &quot;Close&quot;: &quot;8.94&quot;,
-  &quot;Change&quot;: &quot;0.00 &quot;,
-  &quot;Open&quot;: &quot;9.07&quot;,
-  &quot;High&quot;: &quot;9.08&quot;,
-  &quot;Low&quot;: &quot;8.83&quot;,
-  &quot;Average&quot;: &quot;8.93&quot;,
-  &quot;TradingShares&quot;: &quot;3254775&quot;,
-  &quot;TransactionAmount&quot;: &quot;29073299&quot;,
-  &quot;TransactionNumber&quot;: &quot;584&quot;,
-  &quot;LatestBidPrice&quot;: &quot;8.93&quot;,
-  &quot;LatesAskPrice&quot;: &quot;8.94&quot;,
-  &quot;Capitals&quot;: &quot;475076000&quot;,
-  &quot;NextReferencePrice&quot;: &quot;8.94&quot;,
+  &quot;Close&quot;: &quot;8.57&quot;,
+  &quot;Change&quot;: &quot;-0.37 &quot;,
+  &quot;Open&quot;: &quot;8.70&quot;,
+  &quot;High&quot;: &quot;8.70&quot;,
+  &quot;Low&quot;: &quot;8.53&quot;,
+  &quot;Average&quot;: &quot;8.56&quot;,
+  &quot;TradingShares&quot;: &quot;5308345&quot;,
+  &quot;TransactionAmount&quot;: &quot;45457988&quot;,
+  &quot;TransactionNumber&quot;: &quot;720&quot;,
+  &quot;LatestBidPrice&quot;: &quot;8.57&quot;,
+  &quot;LatesAskPrice&quot;: &quot;8.58&quot;,
+  &quot;Capitals&quot;: &quot;479076000&quot;,
+  &quot;NextReferencePrice&quot;: &quot;8.57&quot;,
   &quot;NextLimitUp&quot;: &quot;99999.95&quot;,
   &quot;NextLimitDown&quot;: &quot;0.01&quot;
  },
@@ -114,12 +114,12 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;date&quot;: &quot;Date&quot;
  },
  &quot;資料日期&quot;: [
-  &quot;2026-12-10&quot;
+  &quot;2026-12-11&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_inst</td><td>1945 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;1758800B application/json;charset=UTF-8&quot;,
- &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fund/T86?date=20261210&amp;selectType=ALL&amp;response=json&quot;,
- &quot;筆數&quot;: 13715,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_inst</td><td>3238 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;1671478B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&amp;selectType=ALL&amp;response=json&quot;,
+ &quot;筆數&quot;: 12952,
  &quot;實際欄位&quot;: [
   &quot;證券代號&quot;,
   &quot;證券名稱&quot;,
@@ -142,25 +142,25 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;三大法人買賣超股數&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;證券代號&quot;: &quot;009830&quot;,
-  &quot;證券名稱&quot;: &quot;中信金屬及礦業  &quot;,
-  &quot;外陸資買進股數(不含外資自營商)&quot;: &quot;94,000&quot;,
-  &quot;外陸資賣出股數(不含外資自營商)&quot;: &quot;194,000&quot;,
-  &quot;外陸資買賣超股數(不含外資自營商)&quot;: &quot;-100,000&quot;,
+  &quot;證券代號&quot;: &quot;00632R&quot;,
+  &quot;證券名稱&quot;: &quot;元大台灣50反1   &quot;,
+  &quot;外陸資買進股數(不含外資自營商)&quot;: &quot;12,133,000&quot;,
+  &quot;外陸資賣出股數(不含外資自營商)&quot;: &quot;7,294,000&quot;,
+  &quot;外陸資買賣超股數(不含外資自營商)&quot;: &quot;4,839,000&quot;,
   &quot;外資自營商買進股數&quot;: &quot;0&quot;,
   &quot;外資自營商賣出股數&quot;: &quot;0&quot;,
   &quot;外資自營商買賣超股數&quot;: &quot;0&quot;,
   &quot;投信買進股數&quot;: &quot;0&quot;,
   &quot;投信賣出股數&quot;: &quot;0&quot;,
   &quot;投信買賣超股數&quot;: &quot;0&quot;,
-  &quot;自營商買賣超股數&quot;: &quot;21,786,258&quot;,
-  &quot;自營商買進股數(自行買賣)&quot;: &quot;0&quot;,
-  &quot;自營商賣出股數(自行買賣)&quot;: &quot;1,000,000&quot;,
-  &quot;自營商買賣超股數(自行買賣)&quot;: &quot;-1,000,000&quot;,
-  &quot;自營商買進股數(避險)&quot;: &quot;27,731,391&quot;,
-  &quot;自營商賣出股數(避險)&quot;: &quot;4,945,133&quot;,
-  &quot;自營商買賣超股數(避險)&quot;: &quot;22,786,258&quot;,
-  &quot;三大法人買賣超股數&quot;: &quot;21,686,258&quot;
+  &quot;自營商買賣超股數&quot;: &quot;45,665,062&quot;,
+  &quot;自營商買進股數(自行買賣)&quot;: &quot;4,964,000&quot;,
+  &quot;自營商賣出股數(自行買賣)&quot;: &quot;2,175,000&quot;,
+  &quot;自營商買賣超股數(自行買賣)&quot;: &quot;2,789,000&quot;,
+  &quot;自營商買進股數(避險)&quot;: &quot;76,549,062&quot;,
+  &quot;自營商賣出股數(避險)&quot;: &quot;33,673,000&quot;,
+  &quot;自營商買賣超股數(避險)&quot;: &quot;42,876,062&quot;,
+  &quot;三大法人買賣超股數&quot;: &quot;50,504,062&quot;
  },
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;,
@@ -168,10 +168,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;trust&quot;: &quot;投信買賣超股數&quot;,
   &quot;date&quot;: null
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_inst</td><td>2852 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;825951B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_inst</td><td>2283 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;849174B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading&quot;,
- &quot;筆數&quot;: 874,
+ &quot;筆數&quot;: 897,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -195,26 +195,26 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;TotalDifference&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
   &quot;SecuritiesCompanyCode&quot;: &quot;00411A&quot;,
   &quot;CompanyName&quot;: &quot;主動統一前沿科技&quot;,
-  &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Buy&quot;: &quot;273000&quot;,
-  &quot; Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Sell&quot;: &quot;462000&quot;,
-  &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference&quot;: &quot;-189000&quot;,
+  &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Buy&quot;: &quot;1367000&quot;,
+  &quot; Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Total Sell&quot;: &quot;1342471&quot;,
+  &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference&quot;: &quot;24529&quot;,
   &quot;Foreign Dealers-Total Buy&quot;: &quot;0&quot;,
   &quot;Foreign Dealers-TotalSell&quot;: &quot;0&quot;,
   &quot;ForeignDealers-Difference&quot;: &quot;0&quot;,
-  &quot;ForeignInvestorsIncludeMainlandAreaInvestors-TotalBuy&quot;: &quot;273000&quot;,
-  &quot;ForeignInvestorsIncludeMainlandAreaInvestors-TotalSell&quot;: &quot;462000&quot;,
-  &quot;ForeignInvestorsInclude MainlandAreaInvestors-Difference&quot;: &quot;-189000&quot;,
+  &quot;ForeignInvestorsIncludeMainlandAreaInvestors-TotalBuy&quot;: &quot;1367000&quot;,
+  &quot;ForeignInvestorsIncludeMainlandAreaInvestors-TotalSell&quot;: &quot;1342471&quot;,
+  &quot;ForeignInvestorsInclude MainlandAreaInvestors-Difference&quot;: &quot;24529&quot;,
   &quot;SecuritiesInvestmentTrustCompanies-TotalBuy&quot;: &quot;0&quot;,
   &quot;SecuritiesInvestmentTrustCompanies-TotalSell&quot;: &quot;0&quot;,
   &quot;SecuritiesInvestmentTrustCompanies-Difference&quot;: &quot;0&quot;,
-  &quot;Dealers-TotalBuy&quot;: &quot;1365000&quot;,
-  &quot;Dealers-TotalSell&quot;: &quot;2154609&quot;,
-  &quot;Dealers-Difference&quot;: &quot;-789609&quot;,
-  &quot;Dealers -TotalSell&quot;: &quot;2154609&quot;,
-  &quot;TotalDifference&quot;: &quot;-978609&quot;
+  &quot;Dealers-TotalBuy&quot;: &quot;3162000&quot;,
+  &quot;Dealers-TotalSell&quot;: &quot;206748&quot;,
+  &quot;Dealers-Difference&quot;: &quot;2955252&quot;,
+  &quot;Dealers -TotalSell&quot;: &quot;206748&quot;,
+  &quot;TotalDifference&quot;: &quot;2979781&quot;
  },
  &quot;欄位候選.foreign&quot;: [
   &quot;Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference&quot;,
@@ -227,9 +227,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;date&quot;: &quot;Date&quot;
  },
  &quot;資料日期&quot;: [
-  &quot;2026-12-10&quot;
+  &quot;2026-12-11&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_punish</td><td>525 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_punish</td><td>717 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;8885B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/punish?response=json&quot;,
  &quot;筆數&quot;: 6,
@@ -260,37 +260,15 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_notice</td><td>2652 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;3355B application/json;charset=UTF-8&quot;,
- &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&amp;querytype=1&amp;startDate=20261210&amp;endDate=20261210&quot;,
- &quot;筆數&quot;: 13,
- &quot;實際欄位&quot;: [
-  &quot;編號&quot;,
-  &quot;證券代號&quot;,
-  &quot;證券名稱&quot;,
-  &quot;累計次數&quot;,
-  &quot;注意交易資訊&quot;,
-  &quot;日期&quot;,
-  &quot;收盤價&quot;,
-  &quot;本益比&quot;
- ],
- &quot;第一筆&quot;: {
-  &quot;編號&quot;: 1,
-  &quot;證券代號&quot;: &quot;064436&quot;,
-  &quot;證券名稱&quot;: &quot;GIS統一66購01&quot;,
-  &quot;累計次數&quot;: &quot;1&quot;,
-  &quot;注意交易資訊&quot;: &quot;最近六個營業日累積收盤價漲幅達35.34%﹝第一款﹞。&quot;,
-  &quot;日期&quot;: &quot;115.12.10&quot;,
-  &quot;收盤價&quot;: &quot;0.84&quot;,
-  &quot;本益比&quot;: &quot;-----&quot;
- },
- &quot;欄位對應&quot;: {
-  &quot;code&quot;: &quot;證券代號&quot;
- }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_disposal</td><td>846 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;23809B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_notice</td><td>1778 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;463B application/json;charset=UTF-8&quot;,
+ &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&amp;querytype=1&amp;startDate=20261211&amp;endDate=20261211&quot;,
+ &quot;備註&quot;: &quot;回傳 0 筆（stat=OK），視為名單為空&quot;,
+ &quot;筆數&quot;: 0
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_disposal</td><td>2166 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;20664B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_disposal_information&quot;,
- &quot;筆數&quot;: 22,
+ &quot;筆數&quot;: 19,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -310,10 +288,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>probe:tpex_warning</td><td>16573 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information → URLError(ConnectionResetError(104, &#x27;Connection reset by peer&#x27;))</div><div class='h'>💡 HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。</div><pre>{
- &quot;http&quot;: &quot;13955B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_warning</td><td>238 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;8079B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information&quot;,
- &quot;筆數&quot;: 44,
+ &quot;筆數&quot;: 26,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -333,7 +311,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_full_delivery</td><td>1323 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_full_delivery</td><td>821 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;897B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json&quot;,
  &quot;筆數&quot;: 10,
@@ -350,7 +328,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_full_delivery</td><td>264 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_full_delivery</td><td>1163 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;4382B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_cmode&quot;,
  &quot;筆數&quot;: 20,
@@ -366,7 +344,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot; FinancialAnnouncements&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
   &quot;SecuritiesCompanyCode&quot;: &quot;2067&quot;,
   &quot;CompanyName&quot;: &quot;嘉鋼&quot;,
   &quot;AlteredTrading&quot;: &quot;Ｙ&quot;,
@@ -379,7 +357,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_sector</td><td>2012 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_sector</td><td>1501 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1331174B application/json&quot;,
  &quot;url&quot;: &quot;https://openapi.twse.com.tw/v1/opendata/t187ap03_L&quot;,
  &quot;筆數&quot;: 1098,
@@ -457,7 +435,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;code&quot;: &quot;公司代號&quot;,
   &quot;industry&quot;: &quot;產業別&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_sector</td><td>2561 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_sector</td><td>3565 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1083076B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O&quot;,
  &quot;筆數&quot;: 900,
@@ -533,14 +511,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;,
   &quot;industry&quot;: &quot;SecuritiesIndustryCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:us</td><td>8131 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:us</td><td>8146 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;2332B application/json;charset=utf-8&quot;,
  &quot;檔數&quot;: 5
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:taiex</td><td>3062 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:taiex</td><td>2677 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;2317B application/json;charset=UTF-8&quot;,
  &quot;月份補抓&quot;: 2,
- &quot;交易日數&quot;: 492
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_twse</td><td>1376 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;交易日數&quot;: 493
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>outlook:txo</td><td>921 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ TXO 無成對買賣權（解析 28 筆，範例 [&#x27;TXO38000C7-O&#x27;, &#x27;TXO39000C7-O&#x27;, &#x27;TXO40000C7-O&#x27;]）</div></details></td></tr><tr class='ok'><td>✅</td><td>swagger_twse</td><td>2164 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;309984B application/json&quot;,
  &quot;base&quot;: &quot;/v1&quot;,
  &quot;端點總數&quot;: 143,
@@ -573,7 +551,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;/opendata/t187ap03_L&quot;,
   &quot;/opendata/t187ap03_P&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_tpex</td><td>972 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_tpex</td><td>9971 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;476923B application/json&quot;,
  &quot;base&quot;: [
   {
@@ -624,7 +602,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;/mopsfin_t187ap03_O&quot;,
   &quot;/mopsfin_t187ap03_R&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord</td><td>584 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord_alerts</td><td>397 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;alerts webhook&quot;: &quot;已送出測試訊息&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord</td><td>1245 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;結果&quot;: &quot;已送出&quot;
 }</pre></details></td></tr></table>
 <p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>
