@@ -457,6 +457,36 @@ def fetch_txo(run, cfg, spot):
         from collections import Counter as _C
         st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}")
         if not any(r["cp"] == "P" for r in rows):
+            try:   # 用買權代號推賣權代號，逐檔查明細
+                _calls = [r for r in rows if r["cp"] == "C"]
+                _calls.sort(key=lambda r: abs(r["strike"] - spot))
+                for _c in _calls[:24]:
+                    _psym = re.sub(r"(\d)C(\d)", r"\g<1>P\g<2>", _c["sym"])
+                    for _path, _body in (("getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO", "SymbolID": _psym, "RowSize": "全部", "PageNo": "1"}),
+                                         ("getQuoteDetail", {"SymbolID": _psym})):
+                        try:
+                            _q = _taifex(st, _path, _body, cfg)
+                        except Exception:
+                            continue
+                        _lst = _q.get("QuoteList") or ([_q] if _q.get("SymbolID") else [])
+                        _hit = False
+                        for x in _lst:
+                            if str(x.get("SymbolID") or "") != _psym:
+                                continue
+                            _pr = None
+                            for _k in ("CLastPrice", "CRefPrice"):
+                                if x.get(_k) not in (None, "", "-"):
+                                    _pr = float(str(x[_k]).replace(",", ""))
+                                    break
+                            if _pr is not None:
+                                rows.append({"sym": _psym, "strike": _c["strike"], "cp": "P", "price": _pr, "exp": _c["exp"]})
+                                _hit = True
+                        if _hit:
+                            break
+                st.info("txo賣權明細", f"補入 {sum(1 for r in rows if r['cp'] == 'P')} 筆")
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"TXO 賣權明細查詢失敗：{ex}"[:160])
+        if not any(r["cp"] == "P" for r in rows):
             try:
                 from .overview import _taifex_csv
                 _d = datetime.now()
