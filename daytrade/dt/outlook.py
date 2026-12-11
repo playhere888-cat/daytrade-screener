@@ -451,8 +451,10 @@ def fetch_txo(run, cfg, spot):
                 rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
                              "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
         from collections import Counter as _C
-        _praw = next((x for x in (q.get("QuoteList") or []) if re.search(r"\dP\d", str(x.get("SymbolID") or ""))), None)
-        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，賣權原始範例 {({k: _praw.get(k) for k in list(_praw)[:14]} if _praw else None)}")
+        _sids = [str(x.get("SymbolID") or "") for x in (q.get("QuoteList") or [])]
+        _ps = [x for x in _sids if "P" in x][:5]
+        _keys = list((q.get("QuoteList") or [{}])[0].keys())
+        st.info("txo解析", f"原始 {len(_sids)} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，含P代號 {_ps}，欄位 {_keys}")
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
