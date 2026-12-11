@@ -598,6 +598,24 @@ def cmd_backtest(cfg, args):
     return 0
 
 
+def cmd_optimize(cfg, args):
+    """盤後策略優化：3 年回測現行參數與單一參數變體，建議寫進 docs/data/optimize.json（不自動改設定）。"""
+    from dt import optimize
+    run = Run("optimize")
+    sectors = S.load_sectors(run, cfg)
+    with run.step("backtest") as st:
+        doc = optimize.run(cfg, sectors, progress=lambda i, n: print(f"  {i}/{n}", flush=True))
+        for side in ("long", "short"):
+            st.info(("做多" if side == "long" else "做空") + "現行", doc[side]["base"])
+            st.info(("做多" if side == "long" else "做空") + "結論", doc[side]["note"])
+        os.makedirs(os.path.join("docs", "data"), exist_ok=True)
+        with open(os.path.join("docs", "data", "optimize.json"), "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+    for side in ("long", "short"):
+        run.note(("做多：" if side == "long" else "做空：") + doc[side]["note"])
+    return finish(run)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -615,12 +633,13 @@ def main():
     sub.add_parser("afternoon")
     p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
     p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
+    sub.add_parser("optimize")
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
           "futnight": cmd_futnight, "afternoon": cmd_afternoon,
-          "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst}[args.cmd]
+          "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst, "optimize": cmd_optimize}[args.cmd]
     sys.exit(fn(cfg, args))
 
 

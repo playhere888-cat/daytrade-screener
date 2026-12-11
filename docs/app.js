@@ -443,7 +443,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = DT;
 // ====================== 以下為畫面（只在瀏覽器執行） ======================
 if (typeof document === "undefined" || !document.getElementById("app")) return;
 
-var MARKET = null, PICKS = null, LIVE = null, REVIEW = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
+var MARKET = null, PICKS = null, LIVE = null, REVIEW = null, OPT = null, STOCKS = [], BY_CODE = {}, PICK_BY_CODE = {}, SHORT_BY_CODE = {};
 var state = {tab: "picks", rules: [], sortKey: "turnover", sortDir: -1, text: "", picker: false, open: {}};
 
 function h(tag, attrs) {
@@ -492,12 +492,14 @@ async function init() {
     var res = await Promise.all([fetch("data/market.json", {cache: "no-cache"}),
                                  fetch("picks.json", {cache: "no-cache"}).catch(function () { return null; }),
                                  fetch("data/live_events.json", {cache: "no-cache"}).catch(function () { return null; }),
-                                 fetch("data/review.json", {cache: "no-cache"}).catch(function () { return null; })]);
+                                 fetch("data/review.json", {cache: "no-cache"}).catch(function () { return null; }),
+                                 fetch("data/optimize.json", {cache: "no-cache"}).catch(function () { return null; })]);
     if (!res[0].ok) throw new Error("data/market.json HTTP " + res[0].status);
     MARKET = await res[0].json();
     try { PICKS = res[1] && res[1].ok ? await res[1].json() : null; } catch (e) { PICKS = null; }   // picks 壞了只影響候選頁，不要拖垮全站
     try { LIVE = res[2] && res[2].ok ? await res[2].json() : null; } catch (e) { LIVE = null; }
     try { REVIEW = res[3] && res[3].ok ? await res[3].json() : null; } catch (e) { REVIEW = null; }
+    try { OPT = res[4] && res[4].ok ? await res[4].json() : null; } catch (e) { OPT = null; }
   } catch (e) {
     app.textContent = "資料載入失敗：" + e.message + "。請到 GitHub Actions 執行 backfill 或 snapshot 產生資料。";
     return;
@@ -2000,6 +2002,20 @@ function renderPicks() {
   return box;
 }
 
+// ---------- 策略優化（每晚回測） ----------
+function optBox() {
+  if (!OPT || !OPT.long) return null;
+  var line = function (lab, o) {
+    if (!o || !o.base) return null;
+    var b = o.base, ys = Object.keys(b.years || {}).map(function (y) { return y + " " + fp(b.years[y].avg); }).join("、");
+    return h("div", {}, h("b", {}, lab + "現行："), "平均每筆 ", h("b", {class: cls(b.avg)}, fp(b.avg)), "（" + b.n + " 筆，勝率 " + b.win + "%；" + ys +
+      "；近 60 日 " + fp(b.recent && b.recent.avg) + "）", h("div", {class: "small " + (o.best ? "up" : "")}, (o.best ? "💡 " : "") + o.note));
+  };
+  return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "策略優化（" + (OPT.generatedAt || "").slice(5, 16).replace("T", " ") + " 回測）")),
+    h("div", {style: "padding:4px 12px 10px"}, line("做多", OPT.long), line("做空", OPT.short),
+      h("p", {class: "note"}, "每晚 21:40 用 " + (OPT.from || "") + "～" + (OPT.to || "") + " 的日 K 重跑選股，比較現行參數和「一次改一個參數」的變體。只有平均每筆至少好 " + OPT.minGain + " 個百分點、而且每一年都不比現行差才建議；建議不會自動套用，要確認後才改。每筆取日 K 推估與悲觀（同日碰停損算停損）的平均，已扣手續費與證交稅。")));
+}
+
 // ---------- 盤後檢討 ----------
 var RV_LABEL = {target: ["✅", "停利"], stop: ["🛑", "停損"], both: ["🛑", "停損*"], close: ["⏹", "收盤出場"],
                 miss: ["⏭", "未觸發"], gap: ["⤴", "跳空未追"], openskip: ["🚫", "開盤不符"], nodata: ["—", "無資料"]};
@@ -2055,6 +2071,8 @@ function reviewBox() {
     box.appendChild(h("p", {}, "近 " + days.length + " 個交易日累計：", h("b", {class: rvCls(tot)}, money(tot) + " 元"),
       "，共 " + tr + " 筆，勝率 " + (tr ? Math.round(win / tr * 100) + "%" : "—")));
   }
+  var ob = optBox();
+  if (ob) box.appendChild(ob);
   var c = REVIEW.cost || {};
   box.appendChild(h("p", {class: "note"}, "以當日開高低收模擬：開盤不在候選的開盤區間不做；開盤已高於進場價視為跳空不追；盤中碰到進場價才算進場。盤中先後用日 K 推估（開盤靠近低點視為先走低再走高，反之先高後低），先碰停損就停損、先碰目標就停利，都沒碰到以收盤價出場。" +
     "成本含手續費 " + ((c.fee_rate || 0.001425) * 100).toFixed(4) + "%×" + (c.fee_discount || 0.6) + " 折（買賣各一次）＋當沖證交稅 " + ((c.tax_rate || 0.0015) * 100).toFixed(2) + "%，每檔 1 張。僅供檢討，不代表實際成交。"));
