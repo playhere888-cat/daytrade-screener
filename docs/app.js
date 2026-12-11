@@ -1158,7 +1158,7 @@ function renderOutlook() {
   bar.appendChild(h("i", {style: "left:" + pct + "%"}));
   c1.appendChild(bar);
   c1.appendChild(h("div", {class: "biaslab"}, h("span", {}, "偏空"), h("span", {}, "中性"), h("span", {}, "偏多")));
-  (b.notes || []).forEach(function (n) { c1.appendChild(h("p", {class: "note"}, "・" + n)); });
+  c1.appendChild(h("div", {class: "notes2"}, (b.notes || []).map(function (n) { return h("div", {class: "note"}, "・" + n); })));
   box.appendChild(c1);
   box.appendChild(futCard());
   // 美股隔夜
@@ -1361,7 +1361,7 @@ function drawOutlook(cv, O) {
     g.font = "bold 12px system-ui, sans-serif";
     var tw = g.measureText(m[2]).width + 8;
     xx = Math.min(Math.max(xx, tw / 2 + 2), W - padR - tw / 2 - 2);
-    var cands = [[xx, yy - 17], [xx, yy + 17], [xx - 16, yy - 17], [xx + 16, yy + 17], [xx - 16, yy + 17], [xx + 16, yy - 17], [xx, yy - 32], [xx, yy + 32]];
+    var cands = [[xx, yy - 17], [xx, yy + 17], [xx - 18, yy - 17], [xx + 18, yy + 17], [xx - 18, yy + 17], [xx + 18, yy - 17], [xx, yy - 34], [xx, yy + 34], [xx - 30, yy], [xx + 30, yy], [xx - 30, yy - 30], [xx + 30, yy + 30]];
     var pick = cands[0];
     for (var ci = 0; ci < cands.length; ci++) {
       var cx = Math.min(Math.max(cands[ci][0], tw / 2 + 2), W - padR - tw / 2 - 2), cy = Math.min(Math.max(cands[ci][1], 10), H - padB - 4);
@@ -1405,7 +1405,8 @@ function drawFibLadder(cv, O) {
   });
   // 價格軸
   g.fillStyle = "rgba(128,128,128,0.9)"; g.textAlign = "left";
-  for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4; g.fillText(Math.round(v).toLocaleString(), W - padR + 52, y(v)); }
+  var fibYs2 = retr.map(function (r) { return y(r.price); });
+  for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4, vy = y(v); if (fibYs2.some(function (fy) { return Math.abs(fy - vy) < 13; })) continue; g.fillText(Math.round(v).toLocaleString(), W - padR + 52, vy); }
   // 走勢線
   g.strokeStyle = "#2563eb"; g.lineWidth = 1.8; g.beginPath();
   view.forEach(function (c, i) { if (i === 0) g.moveTo(x(i), y(c)); else g.lineTo(x(i), y(c)); });
@@ -1466,7 +1467,7 @@ function drawPayoffs(O) {
     marks.forEach(function (m) {
       if (m.s < lo || m.s > hi) return;
       var mx = x(m.s), tw = g.measureText(m.label).width + 6, row = 0;
-      while (placed.some(function (q) { return q.row === row && Math.abs(q.x - mx) < (q.w + tw) / 2 + 4; })) row++;
+      while (placed.some(function (q) { return q.row === row && Math.abs(q.x - mx) < (q.w + tw) / 2 + 12; })) row++;
       placed.push({x: mx, w: tw, row: row});
       g.strokeStyle = m.color; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(mx, padT); g.lineTo(mx, H - padB); g.stroke(); g.setLineDash([]);
       g.fillStyle = m.color; g.textAlign = "center"; g.fillText(m.label, mx, H - padB + 8 + row * 11);
