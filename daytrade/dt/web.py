@@ -1744,6 +1744,58 @@ function tvOpts(hgt) {
 }
 function maOf(arr, n) { var out = []; for (var i = 0; i < arr.length; i++) { if (i < n - 1) continue; var s = 0; for (var j = i - n + 1; j <= i; j++) s += arr[j]; out.push(s / n); } return out; }
 
+
+function zigzagIdx(closes, pct) {
+  var piv = [], hi = 0, lo = 0, dir = 0;
+  for (var i = 1; i < closes.length; i++) {
+    if (closes[i] > closes[hi]) hi = i;
+    if (closes[i] < closes[lo]) lo = i;
+    if (dir <= 0 && closes[i] >= closes[lo] * (1 + pct)) { piv.push(lo); dir = 1; hi = i; }
+    else if (dir >= 0 && closes[i] <= closes[hi] * (1 - pct)) { piv.push(hi); dir = -1; lo = i; }
+  }
+  piv.push(dir >= 0 ? hi : lo);
+  return piv.filter(function (v, i, a) { return i === 0 || v !== a[i - 1]; });
+}
+function fitLine(pts) {
+  var n = pts.length; if (n < 2) return null;
+  var sx = 0, sy = 0, sxx = 0, sxy = 0;
+  pts.forEach(function (p) { sx += p[0]; sy += p[1]; sxx += p[0] * p[0]; sxy += p[0] * p[1]; });
+  var d = n * sxx - sx * sx; if (!d) return null;
+  var m = (n * sxy - sx * sy) / d, b = (sy - m * sx) / n;
+  return {m: m, b: b};
+}
+function autoTrend(closes) {
+  var piv = zigzagIdx(closes, 0.04);
+  var highs = [], lows = [];
+  piv.forEach(function (idx, k) {
+    var isHigh = (k === 0) ? closes[piv[1]] < closes[idx] : closes[idx] > closes[piv[k - 1]];
+    (isHigh ? highs : lows).push([idx, closes[idx]]);
+  });
+  var up = fitLine(highs.slice(-3)), dn = fitLine(lows.slice(-3));
+  var res = {up: up, dn: dn, highs: highs, lows: lows, triangle: null};
+  if (up && dn && up.m < 0 && dn.m > 0) {
+    var apexX = (dn.b - up.b) / (up.m - dn.m);
+    var last = closes.length - 1;
+    if (apexX > last) {
+      var height = Math.abs((up.m * highs[highs.length - 1][0] + up.b) - (dn.m * lows[lows.length - 1][0] + dn.b));
+      res.triangle = {apexIn: Math.round(apexX - last), height: Math.round(height), upTarget: Math.round(closes[last] + height), dnTarget: Math.round(closes[last] - height)};
+    }
+  }
+  return res;
+}
+function bollinger(closes, n, k) {
+  var mid = [], up = [], dn = [];
+  for (var i = 0; i < closes.length; i++) {
+    if (i < n - 1) { mid.push(null); up.push(null); dn.push(null); continue; }
+    var s2 = 0, j;
+    for (j = i - n + 1; j <= i; j++) s2 += closes[j];
+    var mean = s2 / n, v = 0;
+    for (j = i - n + 1; j <= i; j++) v += (closes[j] - mean) * (closes[j] - mean);
+    var sd = Math.sqrt(v / n);
+    mid.push(mean); up.push(mean + k * sd); dn.push(mean - k * sd);
+  }
+  return {mid: mid, up: up, dn: dn};
+}
 function tvDrawing(chart, series, box, key) {
   box.style.position = "relative";
   var cv = document.createElement("canvas");
@@ -1765,7 +1817,55 @@ function tvDrawing(chart, series, box, key) {
   };
   bar.appendChild(mkBtn("✏️趨勢線", "trend"));
   bar.appendChild(mkBtn("✏️水平線", "hline"));
+  var autoState = {trend: false, bb: false, series: []};
+  var infoLine = h("p", {class: "note", style: "width:100%"});
+  var clearAuto = function () { autoState.series.forEach(function (x) { try { chart.removeSeries(x); } catch (e) {} }); autoState.series = []; };
+  var trendBtn = h("button", {class: "chip btn", onclick: function () {
+    autoState.trend = !autoState.trend;
+    trendBtn.classList.toggle("on", autoState.trend);
+    clearAuto();
+    if (!autoState.trend) { infoLine.textContent = ""; if (autoState.bb) drawBB(); return; }
+    var D = window.__tvData && window.__tvData[key];
+    if (!D) return;
+    var at = autoTrend(D.closes), last = D.closes.length - 1, ext = Math.min(20, Math.round(last * 0.05));
+    var mk = function (fit, color, pts) {
+      if (!fit || !pts.length) return;
+      var s2 = chart.addLineSeries({ color: color, lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
+      var x0 = pts[0][0], x1 = last + ext, data = [];
+      for (var i = x0; i <= Math.min(x1, last); i++) data.push({ time: D.dates[i], value: Math.round((fit.m * i + fit.b) * 10) / 10 });
+      s2.setData(data); autoState.series.push(s2);
+    };
+    mk(at.up, "#e03131", at.highs.slice(-3));
+    mk(at.dn, "#2b8a3e", at.lows.slice(-3));
+    var msgs = [];
+    if (at.up) msgs.push("上緣壓力線（近3個高點）");
+    if (at.dn) msgs.push("下緣支撐線（近3個低點）");
+    if (at.triangle) msgs.push("三角收斂：約 " + at.triangle.apexIn + " 個交易日後收斂至尖端；突破上看 " + at.triangle.upTarget.toLocaleString() + "、跌破下看 " + at.triangle.dnTarget.toLocaleString());
+    infoLine.textContent = msgs.join("；");
+    if (autoState.bb) drawBB();
+  }}, "自動趨勢線");
+  var drawBB = function () {
+    var D = window.__tvData && window.__tvData[key];
+    if (!D) return;
+    var bb = bollinger(D.closes, 20, 2);
+    [["up", "#f08c00"], ["dn", "#f08c00"], ["mid", "#868e96"]].forEach(function (cfg) {
+      var s2 = chart.addLineSeries({ color: cfg[1], lineWidth: 1, lineStyle: cfg[0] === "mid" ? 2 : 0, priceLineVisible: false, lastValueVisible: false });
+      var data = [];
+      bb[cfg[0]].forEach(function (v, i) { if (v != null) data.push({ time: D.dates[i], value: Math.round(v * 10) / 10 }); });
+      s2.setData(data); autoState.series.push(s2);
+    });
+  };
+  var bbBtn = h("button", {class: "chip btn", onclick: function () {
+    autoState.bb = !autoState.bb;
+    bbBtn.classList.toggle("on", autoState.bb);
+    clearAuto();
+    if (autoState.trend) trendBtn.onclick();
+    else if (autoState.bb) drawBB();
+  }}, "BBAND");
+  bar.appendChild(trendBtn);
+  bar.appendChild(bbBtn);
   bar.appendChild(h("button", {class: "chip btn", onclick: function () { items = []; save(); redraw(); }}, "清除畫線"));
+  bar.appendChild(infoLine);
   box.parentNode.insertBefore(bar, box.nextSibling);
   function save() { try { localStorage.setItem("tvdraw:" + key, JSON.stringify(items)); } catch (e) {} }
   function redraw() {
@@ -1849,6 +1949,7 @@ function drawOutlookTV(box, O) {
   markers.sort(function (a, b) { return a.time < b.time ? -1 : 1; });
   price.setMarkers(markers);
   chart.timeScale().fitContent();
+  window.__tvData = window.__tvData || {}; window.__tvData.wave = {dates: dates, closes: closes};
   tvDrawing(chart, price, box, "wave");
 }
 function drawFibTV(box, O) {
@@ -1865,7 +1966,7 @@ function drawFibTV(box, O) {
   var cur = O.taiex.close, ff = O.fib_forecast || {}, showAll = !!state.fibAll;
   ((O.fib || {}).retr || []).forEach(function (r) {
     var key = r.ratio.toFixed(3);
-    if (!showAll && key !== "0.382" && key !== "0.500" && key !== "0.618") return;
+    if (!showAll && key !== "0.382" && key !== "0.500") return;
     price.createPriceLine({ price: r.price, color: colors[key] || "#888", lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: key });
   });
   var zones = (ff.zones || []).slice().sort(function (a, b) { return Math.abs(a.mid - cur) - Math.abs(b.mid - cur); });
@@ -1881,6 +1982,7 @@ function drawFibTV(box, O) {
   });
   chart.timeScale().fitContent();
   window.__tvFib = { chart: chart, price: price };
+  window.__tvData = window.__tvData || {}; window.__tvData.fib = {dates: dates, closes: closes};
   tvDrawing(chart, price, box, "fib");
 }
 function drawOutlook(cv, O) {
@@ -2572,6 +2674,9 @@ function buildOverlay() {
   ctr.appendChild(chip("✏️趨勢線", CH.drawMode === "trend", function () { CH.drawMode = CH.drawMode === "trend" ? null : "trend"; buildOverlay(); }));
   ctr.appendChild(chip("✏️水平線", CH.drawMode === "hline", function () { CH.drawMode = CH.drawMode === "hline" ? null : "hline"; buildOverlay(); }));
   ctr.appendChild(chip("清除畫線", false, function () { CH.drawings = []; saveDrawings(); redrawChart(); }));
+  ctr.appendChild(chip("自動趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
+  ctr.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
+  ctr.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
   overlay.appendChild(ctr);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
@@ -2648,6 +2753,48 @@ function buildOverlay() {
 
 function drawUserLines(cv, S) {
   if (!S.geo) return;
+  var p = S.s.p, geo = S.geo;
+  var gx = function (k) { return geo.padL + (k - geo.s0 + 0.5) * geo.bw; };
+  var gy = function (v) { return geo.padT + (geo.hi - v) / (geo.hi - geo.lo) * geo.priceH; };
+  var g0 = cv.getContext("2d");
+  g0.save();
+  if (S.show.bb) {
+    var bb = bollinger(p.c, 20, 2);
+    [["up", "#f08c00", []], ["dn", "#f08c00", []], ["mid", "#868e96", [4, 3]]].forEach(function (cfg) {
+      g0.strokeStyle = cfg[1]; g0.lineWidth = 1; g0.setLineDash(cfg[2]); g0.beginPath();
+      var started = false;
+      for (var i = geo.s0; i < geo.s0 + geo.N; i++) { var v = bb[cfg[0]][i]; if (v == null) continue; if (!started) { g0.moveTo(gx(i), gy(v)); started = true; } else g0.lineTo(gx(i), gy(v)); }
+      g0.stroke(); g0.setLineDash([]);
+    });
+  }
+  if (S.show.auto) {
+    var at = autoTrend(p.c.slice(0, geo.s0 + geo.N));
+    var drawFit = function (fit, pts, color) {
+      if (!fit || !pts.length) return;
+      g0.strokeStyle = color; g0.lineWidth = 1.8; g0.beginPath();
+      g0.moveTo(gx(pts[0][0]), gy(fit.m * pts[0][0] + fit.b));
+      g0.lineTo(gx(geo.s0 + geo.N - 1), gy(fit.m * (geo.s0 + geo.N - 1) + fit.b));
+      g0.stroke();
+    };
+    drawFit(at.up, at.highs.slice(-3), "#e03131");
+    drawFit(at.dn, at.lows.slice(-3), "#2b8a3e");
+    if (at.triangle) {
+      g0.fillStyle = "#9775fa"; g0.font = "bold 12px system-ui, sans-serif"; g0.textAlign = "left";
+      g0.fillText("三角收斂：約 " + at.triangle.apexIn + " 日後收斂，突破 " + at.triangle.upTarget + "／跌破 " + at.triangle.dnTarget, geo.padL + 4, geo.padT + 10);
+    }
+  }
+  if (S.show.fib) {
+    var seg = p.c.slice(geo.s0, geo.s0 + geo.N);
+    var hiI = geo.s0 + seg.indexOf(Math.max.apply(null, seg)), loI = geo.s0 + seg.indexOf(Math.min.apply(null, seg));
+    var hiV = p.c[hiI], loV = p.c[loI], upTrend = hiI > loI;
+    [["0.382", "#f08c00"], ["0.500", "#2b8a3e"], ["0.618", "#0ca678"]].forEach(function (cfg) {
+      var r = parseFloat(cfg[0]), v = upTrend ? hiV - (hiV - loV) * r : loV + (hiV - loV) * r;
+      g0.strokeStyle = cfg[1]; g0.lineWidth = 1; g0.beginPath(); g0.moveTo(geo.padL, gy(v)); g0.lineTo(geo.W - 54, gy(v)); g0.stroke();
+      g0.fillStyle = cfg[1]; g0.font = "11px system-ui, sans-serif"; g0.textAlign = "left";
+      g0.fillText(cfg[0] + " " + v.toFixed(v < 100 ? 2 : 1), geo.W - 52, gy(v));
+    });
+  }
+  g0.restore();
   var g = cv.getContext("2d"), geo = S.geo;
   var x = function (k) { return geo.padL + (k - geo.s0 + 0.5) * geo.bw; };
   var y = function (v) { return geo.padT + (geo.hi - v) / (geo.hi - geo.lo) * geo.priceH; };
