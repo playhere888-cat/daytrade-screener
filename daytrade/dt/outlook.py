@@ -516,17 +516,18 @@ def fetch_txo(run, cfg, spot):
             try:
                 from .overview import _taifex_csv
                 _d = datetime.now()
-                for _back in range(4):
+                for _back in range(5):
                     _qd = (_d - timedelta(days=_back)).strftime("%Y/%m/%d")
                     try:
                         _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
                                            {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
-                    except Exception as _ex:   # 連線中斷時用已讀到的部分
+                    except Exception as _ex:   # 連線中斷時用已讀到的部分；查無資料換前一天
                         import http.client as _hc, csv as _csvmod, io as _io
                         if isinstance(_ex, _hc.IncompleteRead) and _ex.partial:
                             _csv = list(_csvmod.reader(_io.StringIO(_ex.partial.decode("cp950", errors="replace"))))
                         else:
-                            raise
+                            st.info("txo結算CSV", f"{_qd} {_ex}"[:100])
+                            continue
                     _hdr = [c.strip() for c in _csv[0]] if _csv else []
                     def _col(*names):
                         for n in names:
