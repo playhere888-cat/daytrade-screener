@@ -341,7 +341,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
 .row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
-.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}.lq{font-size:12px;font-weight:600;margin-left:6px}.lq:empty{display:none}
+.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}.lq{display:block;font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap}.lq:empty{display:none}.stk .tag{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .brd{margin:2px 0 10px}.brd .bh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
 .sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.sbar i{display:block;height:100%}
@@ -383,7 +383,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}
-.tbl.picks th,.tbl.picks td{padding:6px 5px;vertical-align:top}.tbl.picks th:nth-child(2),.tbl.picks td:nth-child(2){text-align:left;white-space:normal;min-width:110px}
+.tbl.picks th,.tbl.picks td{padding:6px 5px;vertical-align:top}.tbl.picks th:nth-child(2),.tbl.picks td:nth-child(2){text-align:left;white-space:normal;min-width:132px}.tbl.picks td{padding:6px 4px}
 .tbl.picks .tag{font-size:11px;margin-top:2px}.tbl.picks td.en{font-weight:700}
 #app h3{margin:12px 0 6px}
 .rv h4{margin:10px 0 4px;font-size:14px}.rvt td,.rvt th{white-space:normal}.rvt td:first-child{min-width:0}.rvsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:6px 0}
@@ -965,7 +965,7 @@ function applyLiveQuotes(qs) {
   document.querySelectorAll("[data-lq]").forEach(function (el) {
     var q = qs[el.getAttribute("data-lq")];
     if (!q || q.p == null) return;
-    el.textContent = "即時 " + q.p + "（" + (q.chg > 0 ? "+" : "") + q.chg + "%）" + (q.t ? " " + q.t : "");
+    el.textContent = "即時 " + q.p + " " + (q.chg > 0 ? "+" : "") + q.chg + "%" + (q.t ? " " + q.t.slice(0, 5) : "");
     el.className = "lq " + (q.chg > 0 ? "up" : q.chg < 0 ? "down" : "");
   });
 }
@@ -1989,9 +1989,9 @@ function renderPicks() {
       list.forEach(function (x) {
         var s = BY_CODE[x.symbol];
         t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
-          h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
+          h("td", {}, x.rank), h("td", {class: "stk"}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
-            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")), lqSpan(x.symbol),
+            h("div", {class: "tag"}, x.sector || ""), x.posMax ? h("div", {class: "tag"}, "單筆≤" + fi(x.posMax[1]) + "萬") : null, lqSpan(x.symbol),
             x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openHi != null ? x.openHi : x.openMax) + " 才做") : null),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));

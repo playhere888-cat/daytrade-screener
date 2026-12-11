@@ -558,7 +558,7 @@ function applyLiveQuotes(qs) {
   document.querySelectorAll("[data-lq]").forEach(function (el) {
     var q = qs[el.getAttribute("data-lq")];
     if (!q || q.p == null) return;
-    el.textContent = "即時 " + q.p + "（" + (q.chg > 0 ? "+" : "") + q.chg + "%）" + (q.t ? " " + q.t : "");
+    el.textContent = "即時 " + q.p + " " + (q.chg > 0 ? "+" : "") + q.chg + "%" + (q.t ? " " + q.t.slice(0, 5) : "");
     el.className = "lq " + (q.chg > 0 ? "up" : q.chg < 0 ? "down" : "");
   });
 }
@@ -1582,9 +1582,9 @@ function renderPicks() {
       list.forEach(function (x) {
         var s = BY_CODE[x.symbol];
         t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
-          h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
+          h("td", {}, x.rank), h("td", {class: "stk"}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
-            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")), lqSpan(x.symbol),
+            h("div", {class: "tag"}, x.sector || ""), x.posMax ? h("div", {class: "tag"}, "單筆≤" + fi(x.posMax[1]) + "萬") : null, lqSpan(x.symbol),
             x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openHi != null ? x.openHi : x.openMax) + " 才做") : null),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
