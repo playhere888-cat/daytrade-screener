@@ -1,8 +1,8 @@
 {
  "run": "diagnose",
- "run_id": "20261211-172019",
- "started": "2026-12-11T17:20:19.602235+08:00",
- "summary": "✅17 ⚠️2 ❌1",
+ "run_id": "20261211-175152",
+ "started": "2026-12-11T17:51:52.869342+08:00",
+ "summary": "✅18 ⚠️1 ❌1",
  "notes": [],
  "funnel": [],
  "steps": [
@@ -10,9 +10,9 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 962,
+   "ms": 1841,
    "infos": {
-    "http": "1113B application/json;charset=UTF-8",
+    "http": "1288B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
     "最近交易日": "2026-12-11"
    },
@@ -24,7 +24,7 @@
    "name": "probe:twse_quotes",
    "status": "error",
    "critical": false,
-   "ms": 1834,
+   "ms": 2793,
    "infos": {
     "http": "322208B application/json",
     "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
@@ -81,7 +81,7 @@
    "name": "probe:tpex_quotes",
    "status": "ok",
    "critical": false,
-   "ms": 48980,
+   "ms": 12331,
    "infos": {
     "http": "5330388B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
@@ -150,7 +150,7 @@
    "name": "probe:twse_inst",
    "status": "ok",
    "critical": false,
-   "ms": 1959,
+   "ms": 2089,
    "infos": {
     "http": "1671478B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&selectType=ALL&response=json",
@@ -210,9 +210,9 @@
   },
   {
    "name": "probe:tpex_inst",
-   "status": "warn",
+   "status": "ok",
    "critical": false,
-   "ms": 40760,
+   "ms": 6941,
    "infos": {
     "http": "849174B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
@@ -275,23 +275,19 @@
      "2026-12-11"
     ]
    },
-   "warnings": [
-    "第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading → TimeoutError('The read operation timed out')"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
-   ]
+   "hints": []
   },
   {
    "name": "probe:twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 848,
+   "ms": 1349,
    "infos": {
-    "http": "8885B application/json;charset=UTF-8",
+    "http": "10358B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
-    "筆數": 6,
+    "筆數": 7,
     "實際欄位": [
      "編號",
      "公布日期",
@@ -328,12 +324,34 @@
    "name": "probe:twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 1975,
+   "ms": 1556,
    "infos": {
-    "http": "463B application/json;charset=UTF-8",
+    "http": "5714B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate=20261211&endDate=20261211",
-    "備註": "回傳 0 筆（stat=OK），視為名單為空",
-    "筆數": 0
+    "筆數": 25,
+    "實際欄位": [
+     "編號",
+     "證券代號",
+     "證券名稱",
+     "累計次數",
+     "注意交易資訊",
+     "日期",
+     "收盤價",
+     "本益比"
+    ],
+    "第一筆": {
+     "編號": 1,
+     "證券代號": "045198",
+     "證券名稱": "南亞中信6C購01",
+     "累計次數": "1",
+     "注意交易資訊": "最近六個營業日累積收盤價跌幅達42.64%﹝第一款﹞。",
+     "日期": "115.12.11",
+     "收盤價": "0.95",
+     "本益比": "-----"
+    },
+    "欄位對應": {
+     "code": "證券代號"
+    }
    },
    "warnings": [],
    "error": null,
@@ -343,7 +361,7 @@
    "name": "probe:tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 17846,
+   "ms": 985,
    "infos": {
     "http": "20664B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
@@ -376,7 +394,7 @@
    "name": "probe:tpex_warning",
    "status": "ok",
    "critical": false,
-   "ms": 698,
+   "ms": 1812,
    "infos": {
     "http": "8079B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
@@ -409,7 +427,7 @@
    "name": "probe:twse_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 814,
+   "ms": 975,
    "infos": {
     "http": "897B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json",
@@ -436,7 +454,7 @@
    "name": "probe:tpex_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 1184,
+   "ms": 1212,
    "infos": {
     "http": "4382B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_cmode",
@@ -475,7 +493,7 @@
    "name": "probe:twse_sector",
    "status": "ok",
    "critical": false,
-   "ms": 1673,
+   "ms": 2370,
    "infos": {
     "http": "1331174B application/json",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
@@ -563,7 +581,7 @@
    "name": "probe:tpex_sector",
    "status": "ok",
    "critical": false,
-   "ms": 1735,
+   "ms": 3397,
    "infos": {
     "http": "1083076B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
@@ -649,7 +667,7 @@
    "name": "outlook:us",
    "status": "ok",
    "critical": false,
-   "ms": 8077,
+   "ms": 8125,
    "infos": {
     "http": "2332B application/json;charset=utf-8",
     "檔數": 5
@@ -662,7 +680,7 @@
    "name": "outlook:taiex",
    "status": "ok",
    "critical": false,
-   "ms": 2441,
+   "ms": 2793,
    "infos": {
     "http": "2317B application/json;charset=UTF-8",
     "月份補抓": 2,
@@ -676,12 +694,15 @@
    "name": "outlook:txo",
    "status": "warn",
    "critical": false,
-   "ms": 14172,
+   "ms": 28659,
    "infos": {
-    "txo解析": "原始 19722 筆，解析 168 筆，CP分布 {'C': 168}，含P代號 []，欄位 ['SymbolID', 'SpotID', 'DispCName', 'DispEName', 'Status', 'CBidPrice1', 'CBidSize1', 'CAskPrice1', 'CAskSize1', 'CTotalVolume', 'COpenPrice', 'CHighPrice', 'CLowPrice', 'CLastPrice', 'CRefPrice', 'CCeilPrice', 'CFloorPrice', 'SettlementPrice', 'OpenInterest', 'CDate', 'CTime', 'CTestTime', 'CDiff', 'CDiffRate', 'CAmpRate', 'CBestBidPrice', 'CBestAskPrice', 'CBestBidSize', 'CBestAskSize', 'CTestPrice', 'CTestVolume']"
+    "txo查詢": "{'CP': 'P', 'ExpireMonth': '202612'} 新筆 0 賣權 False"
    },
    "warnings": [
-    "TXO 無成對買賣權（解析 168 筆，範例 ['TXO38000C7-O', 'TXO39000C7-O', 'TXO40000C7-O']）"
+    "期交所 getQuoteList 第1次失敗：RtCode=2 查無資料",
+    "期交所 getQuoteList 第2次失敗：RtCode=2 查無資料",
+    "期交所 getQuoteList 第3次失敗：RtCode=2 查無資料",
+    "TXO 行情未取得：期交所 getQuoteList 失敗：RtCode=2 查無資料"
    ],
    "error": null,
    "hints": []
@@ -690,7 +711,7 @@
    "name": "swagger_twse",
    "status": "ok",
    "critical": false,
-   "ms": 1194,
+   "ms": 2016,
    "infos": {
     "http": "309984B application/json",
     "base": "/v1",
@@ -733,7 +754,7 @@
    "name": "swagger_tpex",
    "status": "ok",
    "critical": false,
-   "ms": 958,
+   "ms": 2118,
    "infos": {
     "http": "476923B application/json",
     "base": [
@@ -794,7 +815,7 @@
    "name": "discord_alerts",
    "status": "ok",
    "critical": false,
-   "ms": 207,
+   "ms": 240,
    "infos": {
     "alerts webhook": "已送出測試訊息"
    },
@@ -806,7 +827,7 @@
    "name": "discord",
    "status": "ok",
    "critical": false,
-   "ms": 227,
+   "ms": 181,
    "infos": {
     "結果": "已送出"
    },

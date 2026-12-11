@@ -407,10 +407,11 @@ def fetch_txo(run, cfg, spot):
             from .overview import _taifex
             q = {"QuoteList": []}
             _seen = set()
-            # TAIFEX 清單預設只回買權；賣權需帶 CP 參數另查一輪合併
-            for _extra in ({}, {"CP": "P"}, {"CallPut": "P"}):
+            _ym = datetime.now().strftime("%Y%m")
+            # TAIFEX 清單預設只回買權；逐一試賣權查詢參數組合並合併
+            for _extra in ({}, {"CP": "P"}, {"CallPut": "P"}, {"ExpireMonth": _ym}, {"CP": "P", "ExpireMonth": _ym}, {"KindID": "2"}):
                 _got_p = False
-                for _pg in range(1, 7):   # 分頁抓齊（單頁只有部分履約價）
+                for _pg in range(1, 4):
                     _body = {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
                              "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}
                     _body.update(_extra)
@@ -424,6 +425,7 @@ def fetch_txo(run, cfg, spot):
                     q["QuoteList"].extend(_fresh)
                     if len(_fresh) < 20:
                         break
+                st.info("txo查詢", f"{_extra} 新筆 {len(_fresh)} 賣權 {_got_p}")
                 if _got_p:
                     break
         except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
