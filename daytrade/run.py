@@ -20,10 +20,10 @@ def keep_n(cfg):
     return max(cfg.get("keep_snapshots", 15), cfg.get("web", {}).get("history_days", 130) + 5)
 
 
-def finish(run, notify_text=None):
+def finish(run, notify_text=None, on_sent=None):
     """寫除錯報告；必要時推播；有關鍵步驟失敗就以非 0 結束（讓 Actions 變紅、寄信）。"""
-    if notify_text:
-        output.send_telegram(run, notify_text)
+    if notify_text and output.send_telegram(run, notify_text) and on_sent:
+        on_sent()
     run.write()
     print(f"\n=== {run.name}: {run.summary()} ===")
     for s in run.problems():
@@ -77,22 +77,53 @@ def cmd_snapshot(cfg, args):
 
 
 # ---------- screen ----------
+NOTIFIED = os.path.join("data", "notified.json")
+
+
+def next_trading_day(d, cfg):
+    """d（YYYY-MM-DD）之後的下一個平日（略過 skip_dates）。"""
+    x = datetime.strptime(d, "%Y-%m-%d").date()
+    while True:
+        x += timedelta(days=1)
+        if x.weekday() < 5 and x.isoformat() not in cfg.get("skip_dates", []):
+            return x.isoformat()
+
+
+def notified_date():
+    try:
+        with open(NOTIFIED, encoding="utf-8") as f:
+            return json.load(f).get("date")
+    except (OSError, ValueError):
+        return None
+
+
+def mark_notified(d):
+    os.makedirs("data", exist_ok=True)
+    with open(NOTIFIED, "w", encoding="utf-8") as f:
+        json.dump({"date": d, "at": datetime.now(TZ).isoformat(timespec="seconds")}, f)
+
+
 def cmd_screen(cfg, args):
     run = Run("screen")
-    today = datetime.now(TZ).date()
+    now = datetime.now(TZ)
+    today = now.date()
     trade_date = args.date or today.isoformat()
     reason, warnings, result, excl, sectors = None, [], None, {}, {}
+    if getattr(args, "next", False) and not args.date:
+        # 前一晚就先選好「下一個交易日」的候選（GitHub 早上的排程常延遲 1 小時以上，趕不上開盤）
+        last = store.dates()[-1] if store.dates() else None
+        trade_date = next_trading_day(last, cfg) if last else today.isoformat()
+        if trade_date < today.isoformat() or (trade_date == today.isoformat() and now.hour >= 9):
+            run.note(f"最新快照 {last} 的下一個交易日 {trade_date} 已開盤或已過（今天收盤快照還沒存？），略過")
+            return finish(run)
+        if trade_date != today.isoformat():
+            args.no_notify = True   # 前一晚先選：只更新網站，推播留給當天早上
     if trade_date in cfg.get("skip_dates", []):
         run.note(f"{trade_date} 在 skip_dates（休市），不出候選")
         return finish(run)
-    if getattr(args, "skip_if_done", False):  # 排程延遲：手動已經跑過今天的就不要再推播一次
-        try:
-            with open("docs/picks.json", encoding="utf-8") as f:
-                done = json.load(f).get("tradeDate") == trade_date
-        except (OSError, ValueError):
-            done = False
-        if done:
-            run.note(f"{trade_date} 的候選已經產生過，略過（不重複推播）")
+    if getattr(args, "skip_if_done", False):  # 排程延遲：已經推播過這天的候選就不要再推一次
+        if notified_date() == trade_date:
+            run.note(f"{trade_date} 的候選已經推播過，略過（不重複推播）")
             return finish(run)
     need = cfg["criteria"]["avg_days"] + 1
     snaps = [s for s in store.load_last(max(need, screen.SHORT_LOOK + 1)) if s]   # 做空看前 20 日高點、均線
@@ -165,7 +196,7 @@ def cmd_screen(cfg, args):
     text = output.telegram_text(trade_date, result, reason, warnings, run)
     if output.pages_url():
         text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}#query">條件查詢</a>　<a href="{output.pages_url()}#disp">處置／注意</a>\n僅依公開資料', 1)
-    code = finish(run, None if args.no_notify else text)
+    code = finish(run, None if args.no_notify else text, on_sent=lambda: mark_notified(trade_date))
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
 
 
@@ -399,6 +430,7 @@ def main():
     p = sub.add_parser("snapshot"); p.add_argument("--date"); p.add_argument("--force", action="store_true")
     p = sub.add_parser("screen"); p.add_argument("--date"); p.add_argument("--no-notify", action="store_true")
     p.add_argument("--skip-if-done", action="store_true")
+    p.add_argument("--next", action="store_true", help="選「最新快照的下一個交易日」的候選（前一晚先跑）")
     p = sub.add_parser("diagnose"); p.add_argument("--notify", action="store_true")
     p = sub.add_parser("backfill"); p.add_argument("--days", type=int, default=10)
     p = sub.add_parser("explain"); p.add_argument("codes", nargs="+")

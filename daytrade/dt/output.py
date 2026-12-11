@@ -106,13 +106,15 @@ def send_telegram(run, text):
         token, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
         if not (token and chat):
             st.warn("沒有設定 TG_BOT_TOKEN / TG_CHAT_ID，略過通知", "到 repo Settings → Secrets 新增")
-            return
+            return False
         data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
                                        "disable_web_page_preview": "true"}).encode()
         try:
             urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
             st.info("結果", "已送出")
+            return True
         except Exception as ex:  # noqa: BLE001
             body = getattr(ex, "read", lambda: b"")()[:300]
             st.fail(f"Telegram 失敗: {redact(repr(ex))} {redact(body)}",
                     "401=token 錯；400 chat not found=chat id 錯或還沒對 bot 說過話；400 can't parse=訊息含非法 HTML")
+            return False
