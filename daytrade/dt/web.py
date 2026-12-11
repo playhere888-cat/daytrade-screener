@@ -1692,6 +1692,7 @@ function renderOutlook() {
   var c4 = ovCard("斐波那契數列", "三錨點回檔共振區：重疊處支撐壓力較強");
   var fibCv = h("div", {class: "tvchart", id: "fibcv"});
   c4.appendChild(fibCv);
+  c4.appendChild(h("button", {class: "btn sm", onclick: function () { state.fibAll = !state.fibAll; this.textContent = state.fibAll ? "只看重點點位" : "顯示全部點位"; drawFibTV(fibCv, O); }}, "顯示全部點位"));
   if (ff && (ff.zones || []).length) {
     var supZ = ff.zones.filter(function (z) { return z.mid < O.taiex.close; }).pop();
     var resZ = ff.zones.filter(function (z) { return z.mid > O.taiex.close; })[0];
@@ -1757,22 +1758,26 @@ function drawFibTV(box, O) {
   if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "chart"; box.appendChild(cv); drawFibLadder(cv, O); return; }
   var dates = (O.series && O.series.dates) || [], closes = (O.series && O.series.closes) || [];
   if (!dates.length) return;
+  box.innerHTML = "";
   var chart = LightweightCharts.createChart(box, tvOpts(280));
   var price = chart.addLineSeries({ color: "#2563eb", lineWidth: 2, priceLineVisible: true, lastValueVisible: true });
   price.setData(dates.map(function (d, i) { return { time: d, value: closes[i] }; }));
   var colors = { "0.236": "#e03131", "0.382": "#f08c00", "0.500": "#2b8a3e", "0.618": "#0ca678", "0.786": "#1c7ed6" };
+  var cur = O.taiex.close, ff = O.fib_forecast || {}, showAll = !!state.fibAll;
   ((O.fib || {}).retr || []).forEach(function (r) {
     var key = r.ratio.toFixed(3);
+    if (!showAll && key !== "0.382" && key !== "0.500" && key !== "0.618") return;
     price.createPriceLine({ price: r.price, color: colors[key] || "#888", lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: key });
   });
-  var cur = O.taiex.close, ff = O.fib_forecast || {};
-  (ff.zones || []).forEach(function (z) {
-    if (z.n < 2) return;
+  var zones = (ff.zones || []).slice().sort(function (a, b) { return Math.abs(a.mid - cur) - Math.abs(b.mid - cur); });
+  var picked = showAll ? zones : zones.filter(function (z) { return z.n >= 2; }).slice(0, 2);
+  if (!showAll && picked.length < 2) picked = zones.slice(0, 2);
+  picked.forEach(function (z) {
     var sup = z.mid < cur;
-    price.createPriceLine({ price: z.mid, color: sup ? "#2b8a3e" : "#e03131", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: (sup ? "支撐 " : "壓力 ") + Math.round(z.mid).toLocaleString() + "★" });
+    price.createPriceLine({ price: z.mid, color: sup ? "#2b8a3e" : "#e03131", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: (sup ? "支撐 " : "壓力 ") + Math.round(z.mid).toLocaleString() + (z.n >= 2 ? "★" : "") });
   });
   chart.timeScale().fitContent();
-  window.__tvFib = { chart: chart, price: price, curLine: null };
+  window.__tvFib = { chart: chart, price: price };
 }
 function drawOutlook(cv, O) {
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
