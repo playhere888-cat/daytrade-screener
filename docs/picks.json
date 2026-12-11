@@ -2,77 +2,27 @@
  "tradeDate": "2026-12-11",
  "reason": null,
  "warnings": [
-  "大盤預估偏空（-100），做多候選上限 2 檔：做多候選由 8 檔減為 2 檔（只留排名最前面的）"
+  "大盤預估偏空（-100），做多候選上限 0 檔：強偏空不做多，做多候選全數取消（8 檔）"
  ],
- "picks": [
-  {
-   "market": "TWSE",
-   "symbol": "3653",
-   "name": "健策",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 5105.0,
-   "stopPrice": 4795.0,
-   "targetPrice": 5410.0,
-   "riskReward": 0.98,
-   "volumeRatio": 2.73,
-   "changePct": 9.91,
-   "turnoverYi": 71.74,
-   "amp5": 8.58,
-   "sector": "電子零組件",
-   "tags": [
-    "族群帶頭",
-    "投信買超",
-    "營收成長",
-    "昨日漲停"
-   ],
-   "reason": "量2.7倍、成交71.7億、5日振幅8.6%、電子零組件同族群4檔發動、投信買超、月營收年增81%、昨日漲停（隔天常跳空，開高不追）",
-   "posMax": [
-    3614,
-    7227
-   ],
-   "prevClose": 5100.0,
-   "openMin": 5100.0,
-   "openMax": 5250.0,
-   "openHi": 5100.0,
-   "rank": 1
-  },
-  {
-   "market": "TWSE",
-   "symbol": "2467",
-   "name": "志聖",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 296.5,
-   "stopPrice": 282.0,
-   "targetPrice": 310.5,
-   "riskReward": 0.97,
-   "volumeRatio": 2.61,
-   "changePct": 6.8,
-   "turnoverYi": 7.72,
-   "amp5": 6.96,
-   "sector": "電子零組件",
-   "tags": [
-    "族群帶頭",
-    "投信買超",
-    "營收成長"
-   ],
-   "reason": "量2.6倍、成交7.7億、5日振幅7.0%、電子零組件同族群4檔發動、投信買超、月營收年增81%",
-   "posMax": [
-    385,
-    771
-   ],
-   "prevClose": 290.5,
-   "openMin": 290.5,
-   "openMax": 299.0,
-   "openHi": 296.0,
-   "rank": 2
-  }
- ],
+ "picks": [],
  "shorts": [],
  "outlookFilter": {
   "score": -100.0,
   "label": "偏空",
-  "cap": 2,
+  "cap": 0,
   "before": 8,
-  "after": 2
+  "after": 0,
+  "mode": "limgap",
+  "kept": [],
+  "cut": [
+   "3653",
+   "5536",
+   "2374",
+   "4583",
+   "2634",
+   "1795",
+   "2467",
+   "4541"
+  ]
  }
 }

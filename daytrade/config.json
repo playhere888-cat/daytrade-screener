@@ -21,10 +21,11 @@
   "outlook_filter": {
     "enabled": true,
     "tiers": [
-      [-80, 2],
-      [-50, 4],
-      [-30, 6]
-    ]
+      [-80, 0],
+      [-50, 2],
+      [-30, 4]
+    ],
+    "mode": "limgap"
   },
   "price": {
     "stop_pct": 0.02,

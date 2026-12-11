@@ -400,8 +400,10 @@ def cmd_extra(cfg, args):
 
 
 def apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings):
-    """大盤偏空時縮減做多候選（只留排名最前面的）。前一晚 --next 預選不套用（美股還沒收盤，
-    隔天早上 06:05 的正式篩選會用最新隔夜數據重算）；美股資料太舊也不套用。"""
+    """大盤偏空時縮減做多候選。保留排序由 config outlook_filter.mode 決定：
+    limgap＝進場價離漲停距離最大者優先（昨收貼近最高點的強勢收盤股，回測在偏空日表現較好），
+    rank＝原排名。前一晚 --next 預選不套用（美股還沒收盤，隔天早上 06:05 的正式篩選會用
+    最新隔夜數據重算）；美股資料太舊也不套用。"""
     if not result or not outlook_data:
         return
     if getattr(args, "next", False):
@@ -418,12 +420,23 @@ def apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings
     if cap is None:
         return
     before = len(result["picks"])
+    mode = ((cfg.get("outlook_filter") or {}).get("mode") or "rank").lower()
+    picks = result["picks"]
+    if mode == "limgap":
+        def limgap(p):
+            pc, ep = p.get("prevClose"), p.get("entryPrice")
+            return (pc * 1.1 / ep - 1) * 100 if pc and ep else -1e9
+        picks = sorted(picks, key=lambda p: (-limgap(p), p.get("rank") or 999))
+    kept = picks[:cap]
     result["outlook_filter"] = {"score": score, "label": (outlook_data.get("bias") or {}).get("label"),
-                                "cap": cap, "before": before, "after": min(before, cap)}
+                                "cap": cap, "before": before, "after": len(kept), "mode": mode,
+                                "kept": [p.get("symbol") for p in kept],
+                                "cut": [p.get("symbol") for p in picks[cap:]]}
     if before > cap:
-        result["picks"] = result["picks"][:cap]
-        warnings.append(f"{note}：做多候選由 {before} 檔減為 {cap} 檔（只留排名最前面的）")
-        run.note(f"偏向檔數上限：{before} → {cap} 檔")
+        result["picks"] = kept
+        how = "依進場價離漲停距離由大到小保留" if mode == "limgap" else "只留排名最前面的"
+        warnings.append(f"{note}：做多候選由 {before} 檔減為 {cap} 檔（{how}）" if cap else f"{note}：強偏空不做多，做多候選全數取消（{before} 檔）")
+        run.note(f"偏向檔數上限：{before} → {cap} 檔（{mode}）")
 
 
 def build_outlook(run, cfg):

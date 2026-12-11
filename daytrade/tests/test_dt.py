@@ -232,6 +232,27 @@ class T(unittest.TestCase):
         res3 = mk()
         R.apply_outlook_cap(Run("t"), cfg, res3, od, "2026-12-21", SimpleNamespace(next=False), [])
         self.assertEqual(len(res3["picks"]), 8)  # 美股資料距交易日 11 天，不套用
+        # 收緊版：≤-80 歸零、limGap 排序（進場離漲停遠者優先，原 rank 保留）
+        cfg2 = {"outlook_filter": {"enabled": True, "tiers": [[-80, 0], [-50, 2], [-30, 4]], "mode": "limgap"}}
+        self.assertEqual(OL.pick_cap(-100, cfg2)[0], 0)
+        self.assertEqual(OL.pick_cap(-65, cfg2)[0], 2)
+        self.assertEqual(OL.pick_cap(-30, cfg2)[0], 4)
+        res4, warns4 = mk(), []
+        R.apply_outlook_cap(Run("t"), cfg2, res4, od, "2026-12-11", SimpleNamespace(next=False), warns4)
+        self.assertEqual(res4["picks"], [])
+        self.assertTrue(any("強偏空不做多" in w for w in warns4))
+        self.assertEqual(res4["outlook_filter"]["cut"], [str(i) for i in range(1, 9)])
+        mk2 = lambda: {"picks": [
+            {"symbol": "A", "rank": 1, "prevClose": 100.0, "entryPrice": 108.0},   # limGap≈1.9
+            {"symbol": "B", "rank": 2, "prevClose": 100.0, "entryPrice": 101.0},   # limGap≈8.9
+            {"symbol": "C", "rank": 3, "prevClose": 100.0, "entryPrice": 104.0},   # limGap≈5.8
+            {"symbol": "D", "rank": 4, "prevClose": 100.0, "entryPrice": 109.0}]}  # limGap≈0.9
+        od2 = {"bias": {"score": -65, "label": "偏空"}, "us": {"^SPX": {"date": "2026-12-10"}}}
+        res5 = mk2()
+        R.apply_outlook_cap(Run("t"), cfg2, res5, od2, "2026-12-11", SimpleNamespace(next=False), [])
+        self.assertEqual([p["symbol"] for p in res5["picks"]], ["B", "C"])
+        self.assertEqual(res5["outlook_filter"]["kept"], ["B", "C"])
+        self.assertEqual(res5["outlook_filter"]["cut"], ["A", "D"])
 
     def test_screen_pipeline(self):
         snaps = make_snaps()
