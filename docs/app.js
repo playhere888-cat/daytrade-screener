@@ -2279,21 +2279,24 @@ function buildOverlay() {
   markRow.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
   markRow.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
   overlay.appendChild(markRow);
-  var maLegend = h("div", {style: "font-size:12px;margin:2px 0"});
+  var maLegend = h("div", {style: "font-size:11px;margin:2px 0;white-space:nowrap;overflow:hidden"});
   var lastI = p.c.length - 1;
   MA_PERIODS.forEach(function (n) {
     var v = p.ma[n] && p.ma[n][lastI];
-    maLegend.appendChild(h("span", {style: "color:" + MA_COLORS[n] + ";margin-right:8px"}, "MA" + n + ":" + (v == null ? "—" : v.toFixed(2))));
+    maLegend.appendChild(h("span", {style: "color:" + MA_COLORS[n] + ";margin-right:6px"}, "MA" + n + ":" + (v == null ? "—" : v.toFixed(v < 100 ? 2 : 1))));
   });
   overlay.appendChild(maLegend);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
-  overlay.appendChild(cv);
-  var zbar = h("div", {class: "chips", style: "justify-content:center"});
-  zbar.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
-  zbar.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
-  zbar.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
-  overlay.appendChild(zbar);
+  var cvWrap = h("div", {style: "position:relative"});
+  cvWrap.appendChild(cv);
+  var zcol = h("div", {style: "position:absolute;right:56px;bottom:20px;display:flex;flex-direction:row;gap:4px;z-index:3"});
+  var zbtn = function (label, fn) { return h("button", {style: "width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.9);font-size:14px;line-height:1;cursor:pointer;padding:0", onclick: fn}, label); };
+  zcol.appendChild(zbtn("＋", function () { zoomBy(0.75); }));
+  zcol.appendChild(zbtn("－", function () { zoomBy(1.33); }));
+  zcol.appendChild(h("button", {style: "width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.9);font-size:9px;line-height:1;cursor:pointer;padding:0", onclick: function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }}, "重設"));
+  cvWrap.appendChild(zcol);
+  overlay.appendChild(cvWrap);
   var selBar = h("div", {style: "display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 2px;border-top:1px solid var(--line)"});
   var selTab = function (label, on, fn) {
     var b = h("button", {style: "background:none;border:none;font-size:14px;padding:4px 2px;color:" + (on ? "#f76707" : "#868e96") + ";font-weight:" + (on ? "700" : "400") + ";cursor:pointer", onclick: fn}, label);
@@ -2428,8 +2431,10 @@ function drawUserLines(cv, S) {
     [["0.382", "#f08c00"], ["0.500", "#2b8a3e"], ["0.618", "#0ca678"]].forEach(function (cfg) {
       var r = parseFloat(cfg[0]), v = upTrend ? hiV - (hiV - loV) * r : loV + (hiV - loV) * r;
       g0.strokeStyle = cfg[1]; g0.lineWidth = 1; g0.beginPath(); g0.moveTo(geo.padL, gy(v)); g0.lineTo(geo.W - 54, gy(v)); g0.stroke();
-      g0.fillStyle = cfg[1]; g0.font = "11px system-ui, sans-serif"; g0.textAlign = "left";
-      g0.fillText(cfg[0] + " " + v.toFixed(v < 100 ? 2 : 1), geo.W - 52, gy(v));
+      g0.font = "11px system-ui, sans-serif"; g0.textAlign = "left";
+      var ftxt = cfg[0] + " " + v.toFixed(v < 100 ? 2 : 1), fw = g0.measureText(ftxt).width + 6;
+      g0.fillStyle = "rgba(255,255,255,0.85)"; g0.fillRect(geo.padL + 2, gy(v) - 7, fw, 14);
+      g0.fillStyle = cfg[1]; g0.fillText(ftxt, geo.padL + 5, gy(v) + 3);
     });
   }
   g0.restore();
@@ -2468,7 +2473,9 @@ function redrawChart() {
   drawUserLines(cv, CH);
   var p = CH.s.p, i = CH.cross == null ? chartEnd() - 1 : Math.max(0, Math.min(CH.cross, p.c.length - 1));
   var ma = MA_PERIODS.map(function (n) { return "MA" + n + " " + f2(p.ma[n][i]); }).join("　");
-  document.getElementById("info").textContent = p.dates[i] + "　開" + f2(p.o[i]) + " 高" + f2(p.h[i]) + " 低" + f2(p.l[i]) + " 收" + f2(p.c[i]) + "　量" + fi(p.v[i]) + "張　" + ma;
+  var _pc = i > 0 ? p.c[i - 1] : p.c[i];
+  var _cc = p.c[i] > _pc ? "#e03131" : p.c[i] < _pc ? "#2b8a3e" : "#868e96";
+  document.getElementById("info").innerHTML = "<b style=\"color:#1971c2\">" + p.dates[i] + "</b>　開" + f2(p.o[i]) + " 高<span style=\"color:#e03131\">" + f2(p.h[i]) + "</span> 低<span style=\"color:#2b8a3e\">" + f2(p.l[i]) + "</span> 收<b style=\"color:" + _cc + "\">" + f2(p.c[i]) + "</b>　量" + fi(p.v[i]) + "張";
 }
 
 function css(name, d) {
@@ -2615,7 +2622,7 @@ function drawChart(cv, S) {
     if (bars) for (var i3 = s0; i3 < n; i3++) { mn = Math.min(mn, bars[i3]); mx = Math.max(mx, bars[i3]); }
     (od.refs || []).forEach(function (r) { mn = Math.min(mn, r); mx = Math.max(mx, r); });
     if (mx <= mn) { mx = mn + 1; }
-    var oy = function (v) { return top + (mx - v) / (mx - mn) * ph; };
+    var oy = function (v) { return top + 14 + (mx - v) / (mx - mn) * (ph - 14); };
     g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, top); g.lineTo(W - padR, top); g.stroke();
     (od.refs || []).forEach(function (r) { g.strokeStyle = "#868e96"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(padL, oy(r)); g.lineTo(W - padR, oy(r)); g.stroke(); g.setLineDash([]); });
     if (bars) for (var i4 = s0; i4 < n; i4++) { g.fillStyle = bars[i4] >= 0 ? up : down; g.globalAlpha = 0.6; g.fillRect(x(i4) - bw * 0.3, Math.min(oy(bars[i4]), oy(0)), Math.max(1, bw * 0.6), Math.abs(oy(bars[i4]) - oy(0))); }
@@ -2625,6 +2632,7 @@ function drawChart(cv, S) {
       for (var i5 = s0; i5 < n; i5++) { var v = ln.v[i5]; if (v == null) continue; if (!started) { g.moveTo(x(i5), oy(v)); started = true; } else g.lineTo(x(i5), oy(v)); }
       g.stroke();
     });
+    g.fillStyle = "rgba(255,255,255,0.85)"; g.fillRect(padL + 2, top + 1, W - padR - padL - 4, 14);
     g.font = "bold 11px system-ui, sans-serif"; g.textAlign = "left";
     var hx = padL + 4;
     g.fillStyle = fg; g.fillText(od.title || od.name, hx, top + 11); hx += g.measureText(od.title || od.name).width + 8;

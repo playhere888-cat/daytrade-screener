@@ -41,6 +41,9 @@ def cmd_snapshot(cfg, args):
     if not td:
         return finish(run, "⚠️ 快照失敗：取不到最近交易日，請看除錯報告")
     existing = store.load(td)
+    if existing and (existing.get("meta") or {}).get("provisional") and not args.force:
+        run.note(f"{td} 為盤後暫定快照，改抓官方收盤資料覆蓋")
+        existing = None
     if existing and existing.get("inst") and not args.force:
         run.note(f"{td} 快照已存在且含法人資料，略過")
         return finish(run)
@@ -60,6 +63,8 @@ def cmd_snapshot(cfg, args):
     with run.step("save_snapshot", critical=True) as st:
         if not twse:
             die(st, "上市收盤資料缺失，不存快照", "看 twse_quotes 步驟的錯誤與 debug/raw 原始回應")
+        if len(twse) + len(tpex) < 800:
+            die(st, f"收盤資料不完整（上市{len(twse)} 上櫃{len(tpex)}），可能尚未公布，不存快照", "等下一個排程（18:30）再抓")
         quotes = {**twse, **tpex}
         prev = store.latest_before(td)
         fp = store.fingerprint(quotes)
@@ -103,6 +108,54 @@ def mark_notified(d):
     os.makedirs("data", exist_ok=True)
     with open(NOTIFIED, "w", encoding="utf-8") as f:
         json.dump({"date": d, "at": datetime.now(TZ).isoformat(timespec="seconds")}, f)
+
+
+def cmd_afternoon(cfg, args):
+    """盤後 13:40 暫定更新：用 MIS 最終價建暫定快照並預選隔日候選（18:30 官方資料覆蓋）。"""
+    run = Run("afternoon")
+    td = S.get_trading_date(run, cfg)
+    if not td:
+        return finish(run, "⚠️ 盤後更新失敗：取不到最近交易日")
+    existing = store.load(td)
+    if existing and not (existing.get("meta") or {}).get("provisional"):
+        run.note(f"{td} 官方快照已存在，略過暫定更新")
+        return finish(run)
+    prev = store.latest_before(td) or existing
+    if not prev:
+        return finish(run, "⚠️ 盤後更新失敗：沒有前一快照可取股票清單")
+    from dt.live import Mis
+    mis = Mis()
+    exch = []
+    for code, r in prev["quotes"].items():
+        exch.append(("tse_" if r.get("market") == "twse" else "otc_") + code + ".tw")
+    quotes = {}
+    for i in range(0, len(exch), 40):
+        try:
+            _, arr = mis.fetch(exch[i:i + 40])
+        except Exception as ex:  # noqa: BLE001
+            run.note(f"MIS 批次失敗（{i}）：{ex}")
+            continue
+        for m in arr:
+            code = str(m.get("c", "")).strip()
+            z, y = S.num(m.get("z")), S.num(m.get("y"))
+            o, h, l = S.num(m.get("o")), S.num(m.get("h")), S.num(m.get("l"))
+            v = S.num(m.get("v"))
+            if not code or None in (z, o, h, l, v) or z <= 0 or v <= 0:
+                continue
+            vol = v * 1000
+            quotes[code] = {"code": code, "name": str(m.get("n", "")).strip(),
+                            "market": "twse" if str(m.get("ex", "")).startswith("tse") else "tpex",
+                            "open": o, "high": h, "low": l, "close": z, "volume": vol,
+                            "value": round(z * vol), "change": round(z - y, 2) if y else None,
+                            "prev_close": y}
+    if len(quotes) < 800:
+        return finish(run, f"⚠️ 盤後暫定更新略過：MIS 只取得 {len(quotes)} 檔（<800），等 18:30 官方排程")
+    store.save({"date": td, "fingerprint": store.fingerprint(quotes), "quotes": quotes, "inst": {},
+                "meta": {"provisional": True, "source": "mis", "rows": len(quotes)}}, keep_n(cfg))
+    run.note(f"{td} 暫定快照已存：{len(quotes)} 檔（MIS 最終價，成交值為估算）")
+    finish(run)
+    import types
+    return cmd_screen(cfg, types.SimpleNamespace(date=None, no_notify=True, skip_if_done=False, next=True))
 
 
 def cmd_screen(cfg, args):
@@ -522,13 +575,14 @@ def main():
     sub.add_parser("extra")
     sub.add_parser("live")
     sub.add_parser("futnight")
+    sub.add_parser("afternoon")
     p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
     p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
-          "futnight": cmd_futnight,
+          "futnight": cmd_futnight, "afternoon": cmd_afternoon,
           "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst}[args.cmd]
     sys.exit(fn(cfg, args))
 
