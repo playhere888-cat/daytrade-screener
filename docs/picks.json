@@ -1,6 +1,6 @@
 {
  "tradeDate": "2026-12-14",
- "generatedAt": "2026-12-11T18:27:05+08:00",
+ "generatedAt": "2026-12-11T18:33:33+08:00",
  "reason": null,
  "warnings": [],
  "picks": [
@@ -157,150 +157,10 @@
    "rank": 5
   }
  ],
- "shorts": [
-  {
-   "side": "short",
-   "market": "TWSE",
-   "symbol": "2359",
-   "name": "所羅門",
-   "tradeDate": "2026-12-14",
-   "entryPrice": 97.1,
-   "stopPrice": 99.1,
-   "targetPrice": 92.3,
-   "riskReward": 2.4,
-   "volumeRatio": 8.05,
-   "changePct": 2.0,
-   "turnoverYi": 45.88,
-   "amp5": 8.17,
-   "sector": "其他電子",
-   "tags": [
-    "放量不漲",
-    "族群同弱",
-    "外資賣超",
-    "爆量"
-   ],
-   "reason": "前日大漲後放量不漲（+2.0%）、量8.0倍、成交45.9億、其他電子同族群5檔轉弱、外資賣超",
-   "posMax": [
-    1284,
-    2569
-   ],
-   "rank": 1
-  },
-  {
-   "side": "short",
-   "market": "TPEX",
-   "symbol": "6147",
-   "name": "頎邦",
-   "tradeDate": "2026-12-14",
-   "entryPrice": 126.5,
-   "stopPrice": 129.5,
-   "targetPrice": 121.0,
-   "riskReward": 1.83,
-   "volumeRatio": 1.62,
-   "changePct": -9.29,
-   "turnoverYi": 27.61,
-   "amp5": 7.53,
-   "sector": "半導體",
-   "tags": [
-    "收弱",
-    "族群同弱",
-    "外資賣超",
-    "均線轉弱"
-   ],
-   "reason": "收跌9.3%、量1.6倍、成交27.6億、半導體同族群6檔轉弱、外資賣超",
-   "posMax": [
-    1856,
-    3712
-   ],
-   "rank": 2
-  },
-  {
-   "side": "short",
-   "market": "TWSE",
-   "symbol": "3533",
-   "name": "嘉澤",
-   "tradeDate": "2026-12-14",
-   "entryPrice": 1395.0,
-   "stopPrice": 1425.0,
-   "targetPrice": 1355.0,
-   "riskReward": 1.33,
-   "volumeRatio": 2.21,
-   "changePct": -9.32,
-   "turnoverYi": 17.41,
-   "amp5": 5.79,
-   "sector": "電子零組件",
-   "tags": [
-    "收弱",
-    "族群同弱",
-    "投信賣超",
-    "均線轉弱"
-   ],
-   "reason": "收跌9.3%、量2.2倍、成交17.4億、電子零組件同族群7檔轉弱、投信賣超",
-   "posMax": [
-    946,
-    1893
-   ],
-   "rank": 3
-  },
-  {
-   "side": "short",
-   "market": "TWSE",
-   "symbol": "3305",
-   "name": "昇貿",
-   "tradeDate": "2026-12-14",
-   "entryPrice": 100.5,
-   "stopPrice": 103.0,
-   "targetPrice": 96.3,
-   "riskReward": 1.68,
-   "volumeRatio": 1.79,
-   "changePct": -7.34,
-   "turnoverYi": 4.81,
-   "amp5": 5.53,
-   "sector": "其他電子",
-   "tags": [
-    "收弱",
-    "族群同弱",
-    "外資賣超",
-    "均線轉弱"
-   ],
-   "reason": "收跌7.3%、量1.8倍、成交4.8億、其他電子同族群5檔轉弱、外資賣超",
-   "posMax": [
-    312,
-    624
-   ],
-   "rank": 4
-  },
-  {
-   "side": "short",
-   "market": "TWSE",
-   "symbol": "6239",
-   "name": "力成",
-   "tradeDate": "2026-12-14",
-   "entryPrice": 186.5,
-   "stopPrice": 190.5,
-   "targetPrice": 181.0,
-   "riskReward": 1.38,
-   "volumeRatio": 1.68,
-   "changePct": -7.56,
-   "turnoverYi": 17.05,
-   "amp5": 5.4,
-   "sector": "半導體",
-   "tags": [
-    "收弱",
-    "族群同弱",
-    "投信賣超",
-    "均線轉弱"
-   ],
-   "reason": "收跌7.6%、量1.7倍、成交17.0億、半導體同族群6檔轉弱、投信賣超",
-   "posMax": [
-    1196,
-    2391
-   ],
-   "rank": 5
-  }
- ],
+ "shorts": [],
  "gap": {
   "rules": {
+   "long_enabled": false,
    "long_gap": -7.0,
    "long_floor": -9.5,
    "short_enabled": true,
