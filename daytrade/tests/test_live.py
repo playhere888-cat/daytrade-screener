@@ -544,3 +544,22 @@ class TFlowRun(unittest.TestCase):
         self.assertTrue(any("今日大單打入訊號結果" in s for s in sent), sent)
         self.assertTrue(os.listdir(os.path.join("data", "flow")))
         self.assertTrue(os.listdir(os.path.join("data", "minutes")))
+
+
+class RefreshCloseIndex(unittest.TestCase):
+    def test_refresh_close_index_same_day_only(self):
+        class M:
+            def __init__(self, d): self.d = d
+            def fetch(self, exch):
+                return b"", [{"c": "t00", "z": "36814.39", "y": "38880.12", "t": "13:33:00", "d": self.d},
+                             {"c": "o00", "z": "290.70", "y": "310.27", "t": "13:33:00", "d": self.d}]
+        mon = live.Monitor({}, LC)
+        mon.index = {"z": 36914.6, "y": 38880.12, "t": "13:30:00"}
+        self.assertIn("36814.39", live.refresh_close_index(mon, "2026-12-11", M("20261211")))
+        self.assertEqual(mon.index["z"], 36814.39); self.assertEqual(mon.otc["z"], 290.70)
+        mon2 = live.Monitor({}, LC)
+        self.assertIsNone(live.refresh_close_index(mon2, "2026-12-11", M("20261214")))   # 不同天不蓋
+
+        class Bad:
+            def fetch(self, exch): raise RuntimeError("x")
+        self.assertIsNone(live.refresh_close_index(mon2, "2026-12-11", Bad()))

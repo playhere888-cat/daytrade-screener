@@ -37,7 +37,7 @@ from http.cookiejar import CookieJar
 from . import output
 from .debug import TZ, Run, die, redact
 
-LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32", "pct_steps": [3, 5, 7, 9],
+LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:36", "pct_steps": [3, 5, 7, 9],
                 "big_window_sec": 60, "big_value": 50_000_000, "big_cooldown_sec": 180,
                 # 大額成交門檻＝近5日均成交值 × big_ratio，夾在 big_min～big_max；沒有均值時用 big_value
                 "big_ratio": 0.05, "big_min": 30_000_000, "big_max": 500_000_000,
@@ -799,7 +799,31 @@ def _finish_run(run):
     return 1 if run.failed_critical() else 0
 
 
-def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ)):
+def refresh_close_index(mon, day, mis=None):
+    """指數正式收盤約 13:33 才出（13:30 那筆還不是收盤）：夜盤啟動時向 MIS 再抓一次同一天的加權／櫃買指數蓋掉。"""
+    try:
+        _raw, arr = (mis or Mis()).fetch(["tse_t00.tw", "otc_o00.tw"])
+    except Exception:  # noqa: BLE001
+        return None
+    out = []
+    for m in arr or []:
+        d = str(m.get("d") or "")
+        if len(d) != 8 or f"{d[:4]}-{d[4:6]}-{d[6:]}" != day:
+            continue
+        q = parse_msg(m)
+        if not q.get("z"):
+            continue
+        if m.get("c") == "t00":
+            mon.index = q
+        elif m.get("c") == "o00":
+            mon.otc = q
+        else:
+            continue
+        out.append(f"{m.get('c')} {q['z']}（{q.get('t', '')}）")
+    return "、".join(out) or None
+
+
+def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
     """夜盤即時監控：15:00～05:00 每 30 秒抓台指期夜盤，寫即時檔供網站更新（不發 Discord）。"""
     run = Run("futnight")
     now = now_fn()
@@ -821,6 +845,9 @@ def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ)):
     keep_day = _keep_day_session(mon, now)
     if keep_day:
         run.note(f"保留 {keep_day} 日盤的大單訊號、個股收盤價與指數（夜盤只更新台指期）")
+        fixed = refresh_close_index(mon, keep_day, mis)
+        if fixed:
+            run.note(f"指數改用正式收盤：{fixed}")
     ticks, vol = seed_fut_ticks(cfg, "night")
     if ticks:
         mon.fut_ticks, mon._fut_vol = ticks, vol
