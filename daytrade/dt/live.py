@@ -189,8 +189,14 @@ class Monitor:
         t, st, out = self.T[code], self._st(code), []
         if not q.get("est") and q.get("o") and q.get("h") and q.get("l"):   # 收盤時算暫定盤後檢討用
             st["ohlc"] = {"open": q["o"], "high": q["h"], "low": q["l"], "close": z}
+            hm = datetime.fromtimestamp(now_ts, TZ).strftime("%H%M")      # 1 分 K（盤後存檔，之後回測停損用）
+            b = st.setdefault("bars", {}).get(hm)
+            st["bars"][hm] = [b[0], max(b[1], z), min(b[2], z), z, q.get("v")] if b else [z, z, z, z, q.get("v")]
         if self._mins(now_ts) >= self.lc["close_auction_min"]:
             return []   # 13:25 起是收盤集合競價、13:30 一次撮合：不是盤中交易，不再發任何通知
+        fade = self._fade(q, t, code, z, y, now_ts)
+        if t.get("side") == "fade":
+            return fade   # 只為模擬放空而監控的股票（例如昨日漲停）：不發其他通知
         prev_z = st["z"]
         label = f"{code} {t['name'] or q['name']}"
         pct = (z - y) / y * 100
@@ -326,6 +332,19 @@ class Monitor:
                                 size=size, val=round(val), z=z, pct=round(pct, 2))
         return out
 
+
+    def _fade(self, q, t, code, z, y, now_ts):
+        """模擬放空（只記錄、不是建議）：開盤比昨收高 gapMin%～gapMax% → 以開盤價空、收盤補，盤後檢討算損益。"""
+        f = t.get("fade")
+        if not f or q.get("est") or ("fade", code) in self.sent or not q.get("o"):
+            return []
+        self.sent.add(("fade", code))
+        g = (q["o"] - y) / y * 100
+        if not (f["gapMin"] <= g < f["gapMax"]):
+            return []
+        self._event(now_ts, type="fade", code=code, name=t["name"] or q["name"], z=q["o"], pct=round(g, 2), kind=f.get("kind"))
+        return [f"🧪 模擬放空 {code} {t['name'] or q['name']}（{f.get('kind')}）開盤 {q['o']:g}（{g:+.2f}%）"
+                f"：開盤空、收盤補，只記錄不建議下單"]
 
     def _strategies(self, q, t, st, label, z, y, pct, now_ts, recent):
         lc, out = self.lc, []
@@ -533,6 +552,9 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
                               "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc",
                               "openMin": p.get("openMin"), "openMax": p.get("openMax")}
+    for p in d.get("fades", []):   # 模擬放空名單：候選已在名單就加註，其餘（昨日漲停）只看開盤
+        t = T.setdefault(p["symbol"], {"name": p["name"], "side": "fade", "ex": "tse" if p["market"] == "TWSE" else "otc"})
+        t["fade"] = {"gapMin": p["gapMin"], "gapMax": p["gapMax"], "kind": p.get("kind")}
     for code in list(lc["watch"]) + [a.get("code") for a in lc["price_alerts"]]:
         T.setdefault(str(code), {"name": "", "side": None, "ex": None})
     return T
@@ -562,6 +584,31 @@ def write_events(mon, day, ts=None):
                        "index": mon.index_block(ts or time.time())}, f, ensure_ascii=False, separators=(",", ":"))
     except OSError:
         pass
+
+
+MIN_DIR = os.path.join("data", "minutes")
+
+
+def save_minutes(mon, day, run=None, keep=120):
+    """監控名單的 1 分 K 存 data/minutes/D.json.gz（{代號: [[HHMM, 開, 高, 低, 收, 累計量], ...]}），保留 keep 天。"""
+    import gzip
+    bars = {c: [[hm] + v for hm, v in sorted(st["bars"].items())] for c, st in mon.state.items() if st.get("bars")}
+    if not bars:
+        return None
+    try:
+        os.makedirs(MIN_DIR, exist_ok=True)
+        path = os.path.join(MIN_DIR, f"{day}.json.gz")
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            json.dump(bars, f, separators=(",", ":"))
+        for old in sorted(x for x in os.listdir(MIN_DIR) if x.endswith(".json.gz"))[:-keep]:
+            os.remove(os.path.join(MIN_DIR, old))
+        if run:
+            run.note(f"1 分 K 已存：{len(bars)} 檔")
+        return path
+    except OSError as ex:
+        if run:
+            run.note(f"1 分 K 存檔失敗：{ex!r}"[:200])
+        return None
 
 
 def _taifex_post(path, body, cfg):
@@ -850,9 +897,11 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         if quotes and d.get("tradeDate") == today.strftime("%Y-%m-%d"):
             rv = review.provisional(cfg, d, quotes)
             if rv:
-                run.note(f"暫定盤後檢討：進場 {rv['sum']['trades']}/{rv['sum']['n']}，淨損益 {rv['sum']['net']:+,} 元（每檔 1 張）")
+                run.note(f"暫定盤後檢討：進場 {rv['sum']['trades']}/{rv['sum']['n']}，淨損益 {rv['sum']['net']:+,} 元（每檔 1 張）"
+                         + (f"；模擬放空 {rv['sumFade']['trades']} 筆 {rv['sumFade']['net']:+,} 元" if rv.get("sumFade", {}).get("trades") else ""))
     except Exception as ex:  # noqa: BLE001
         run.note(f"暫定盤後檢討失敗：{ex!r}"[:200])
+    save_minutes(mon, today.strftime("%Y-%m-%d"), run)
     nb, nw = sum(e["type"] == "big" for e in mon.events), sum(e["type"] == "wall" for e in mon.events)
     ns = sum(e["type"] == "sig" for e in mon.events)
     if mon.index is None:

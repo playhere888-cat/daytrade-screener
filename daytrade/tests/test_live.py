@@ -430,3 +430,49 @@ class FutNightKeepDay(unittest.TestCase):
             self.assertIsNone(live._keep_day_session(mon3, datetime(2026, 12, 20, 15, 0, tzinfo=TZ)))
         finally:
             os.chdir(cwd)
+
+
+class TFade(unittest.TestCase):
+    def setUp(self):
+        os.environ.pop("DISCORD_WEBHOOK_URL", None)
+
+    def q(self, code, z, o):
+        m = msg(code, z, 10); m.update({"o": str(o), "h": str(max(o, float(z))), "l": str(min(o, float(z)))})
+        return live.parse_msg(m)
+
+    def test_fade_alert_only_in_gap_range_and_once(self):
+        T = {"FFF": {"name": "F", "side": "fade", "ex": "tse", "fade": {"gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}},
+             "GGG": {"name": "G", "side": "fade", "ex": "tse", "fade": {"gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}}}
+        mon = live.Monitor(T, LC)
+        t0 = datetime(2026, 12, 11, 9, 0, 10, tzinfo=TZ).timestamp()
+        out = mon.feed(self.q("FFF", "106", 106), t0)
+        self.assertTrue(len(out) == 1 and "模擬放空" in out[0] and "+6.00%" in out[0])
+        self.assertEqual(mon.feed(self.q("FFF", "107", 106), t0 + 60), [])
+        self.assertEqual(mon.feed(self.q("GGG", "102", 102), t0), [])   # 開高 2%：不做
+        self.assertTrue(any(e.get("type") == "fade" and e.get("code") == "FFF" for e in mon.events))
+        self.assertEqual(sorted(mon.state["FFF"]["bars"]), ["0900", "0901"])
+
+    def test_save_minutes(self):
+        import gzip
+        d = tempfile.mkdtemp(); cwd = os.getcwd(); os.chdir(d)
+        try:
+            T = {"FFF": {"name": "F", "side": None, "ex": "tse"}}
+            mon = live.Monitor(T, LC)
+            t0 = datetime(2026, 12, 11, 9, 0, 10, tzinfo=TZ).timestamp()
+            for i, z in enumerate(["100", "101", "99"]):
+                mon.feed(self.q("FFF", z, 100), t0 + i * 15)
+            p = live.save_minutes(mon, "2026-12-11")
+            with gzip.open(p, "rt") as f:
+                bars = json.load(f)
+            self.assertEqual(bars["FFF"][0][:5], ["0900", 100.0, 101.0, 99.0, 99.0])
+            self.assertIsNone(live.save_minutes(live.Monitor({}, LC), "2026-12-12"))
+        finally:
+            os.chdir(cwd)
+
+    def test_load_targets_fades(self):
+        d = {"picks": [{"symbol": "AAA", "name": "A", "market": "TWSE", "entryPrice": 10, "stopPrice": 9, "targetPrice": 11}],
+             "fades": [{"symbol": "AAA", "name": "A", "market": "TWSE", "gapMin": 3, "gapMax": 9.5, "kind": "候選"},
+                       {"symbol": "BBB", "name": "B", "market": "TPEX", "gapMin": 4, "gapMax": 9.5, "kind": "漲停"}]}
+        T = live.load_targets({}, d=d)
+        self.assertEqual(T["AAA"]["side"], "long"); self.assertEqual(T["AAA"]["fade"]["gapMin"], 3)
+        self.assertEqual(T["BBB"]["side"], "fade"); self.assertEqual(T["BBB"]["ex"], "otc")

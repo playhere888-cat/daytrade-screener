@@ -2249,7 +2249,13 @@ function rulesBox() {
   var li = function (t) { return h("li", {}, t); };
   return h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "選股規則與盤中策略")),
     h("div", {style: "padding:4px 12px 10px"},
-      h("h4", {}, "盤前選股（昨日資料）"),
+      h("h4", {}, "🧪 模擬放空（只記錄）"),
+      h("ul", {class: "small"}, [
+        li("昨日漲停、股價 ≥ 10 元、近5日均成交值 ≥ 2 億：隔天開盤比昨收高 4%～9.5% → 開盤空、收盤補（3 年回測：開高 4～6% 每筆約 +0.7%、6～9.5% 約 +1.2%，三年都賺）"),
+        li("觀察名單的股票：隔天開高 3%～9.5% → 開盤空、收盤補（3 年回測每筆約 +0.7%）"),
+        li("不設停損：盤中監控開始存每分鐘價格，累積後再回測決定停損；漲停鎖死的話無法回補，風險自負"),
+        li("做空候選已停用（3 年回測每筆約 −0.7%）")]),
+      h("h4", {}, "觀察名單（原做多候選，3 年回測每筆約 −0.6%，僅供參考）"),
       h("ul", {class: "small"}, [
         li("流動性：昨日成交金額 ≥ " + fmt1((C.turnover_min || 2e8) / 1e8) + " 億；單筆金額建議 ≤ 近5日均成交值的 1%～2%（卡片上的「單筆上限」）"),
         li("波動度：近5日平均振幅 ≥ " + (C.amp5_min || 3) + "%（蓋過手續費＋當沖證交稅，單趟約 0.3%～0.4%）"),
@@ -2307,7 +2313,9 @@ function renderPicks() {
       });
       return h("div", {class: "wrap"}, t);
     };
-    box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有做多候選。"));
+    box.appendChild(fadeBox());
+    if (PICKS.picks.length) box.appendChild(h("p", {class: "note warn"}, "⚠️ 下面是「觀察名單」：做多候選近 3 年回測每筆平均淨虧約 0.6%，僅供參考，不建議照做。"));
+    box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有觀察名單。"));
     if (PICKS.shorts.length) { box.appendChild(h("h3", {}, "做空候選（先賣後買）")); box.appendChild(table(PICKS.shorts, "short")); }
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
     box.appendChild(reviewBox());
@@ -2325,6 +2333,8 @@ function renderPicks() {
       x.posMax ? h("div", {class: "sub"}, "單筆上限約 " + fi(x.posMax[0]) + "～" + fi(x.posMax[1]) + " 萬（近5日均成交值的 1%～2%）") : null,
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
   };
+  box.appendChild(fadeBox());
+  if (PICKS.picks.length) box.appendChild(h("p", {class: "note warn"}, "⚠️ 下面是「觀察名單」：做多候選近 3 年回測每筆平均淨虧約 0.6%，僅供參考，不建議照做。"));
   PICKS.picks.forEach(function (x) { box.appendChild(pickCard(x, "long")); });
   if (PICKS.shorts.length) {
     box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
@@ -2332,6 +2342,24 @@ function renderPicks() {
   }
   box.appendChild(reviewBox());
   box.appendChild(rulesBox());
+  return box;
+}
+
+// ---------- 模擬放空（只記錄） ----------
+function fadeBox() {
+  var F = (PICKS && PICKS.fades) || [];
+  var box = h("div", {class: "card flat"}, h("h3", {}, "🧪 模擬放空（只記錄、不是建議）"),
+    h("p", {class: "note"}, "規則：開盤比昨收高到下面區間 → 開盤價空、收盤價補，不設停損。3 年回測每筆平均淨賺約 0.7%～1.2%，但只是模擬，先觀察實際結果；盤中監控會存每分鐘價格，之後用來決定停損。"));
+  if (!F.length) { box.appendChild(h("p", {class: "note"}, "今天沒有符合條件的股票。")); return box; }
+  var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "開盤需在")));
+  F.forEach(function (x) {
+    t.appendChild(h("tr", {onclick: function () { if (BY_CODE[x.symbol]) openDetail(x.symbol, "short"); }},
+      h("td", {class: "stk"}, h("b", {}, x.symbol), " " + x.name, h("div", {class: "tag"}, (x.kind || "") + "・昨收 " + f2(x.prevClose))),
+      h("td", {}, f2(x.prevClose * (1 + x.gapMin / 100)) + "～" + f2(x.prevClose * (1 + x.gapMax / 100)),
+        h("div", {class: "tag"}, "+" + x.gapMin + "%～+" + x.gapMax + "%"))));
+  });
+  var w = h("div", {class: "wrap"}, t);
+  box.appendChild(F.length > 6 ? h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "名單 " + F.length + " 檔（點開）")), w) : w);
   return box;
 }
 
@@ -2364,7 +2392,7 @@ function reviewBox() {
      ["勝率", S.winRate == null ? "—" : S.winRate + "%"]].map(function (x) {
       return h("div", {}, h("div", {class: "tag"}, x[0]), h("b", {}, String(x[1]))); }).concat([
       h("div", {}, h("div", {class: "tag"}, "淨損益（每檔1張）"), h("b", {class: rvCls(S.net)}, money(S.net) + " 元"))])));
-  var tbl = function (rows, side, sm) {
+  var tbl = function (rows, side, sm, title) {
     var t = h("table", {class: "tbl picks rvt"}, h("tr", {}, h("th", {}, "股票"),
       h("th", {}, "結果／" + (side === "short" ? "空進" : "進場") + "→出場"), h("th", {}, "淨損益")));
     var n = function (v) { return v == null ? "—" : String(+(+v).toFixed(2)); };
@@ -2377,11 +2405,12 @@ function reviewBox() {
         h("td", {class: tr ? rvCls(r.net) : ""}, tr ? money(r.net) : "—",
           tr ? h("div", {class: "tag " + rvCls(r.pct)}, (r.pct > 0 ? "+" : "") + f2(r.pct) + "%") : null)));
     });
-    return [h("h4", {}, (side === "short" ? "做空" : "做多") + "　淨 ", h("span", {class: rvCls(sm.net)}, money(sm.net) + " 元"),
+    return [h("h4", {}, (title || (side === "short" ? "做空" : "做多")) + "　淨 ", h("span", {class: rvCls(sm.net)}, money(sm.net) + " 元"),
       "　勝率 " + (sm.winRate == null ? "—" : sm.winRate + "%") + "（" + sm.win + "/" + sm.trades + "）"), h("div", {class: "wrap"}, t)];
   };
   if (D.longs.length) tbl(D.longs, "long", D.sumLong).forEach(function (e) { box.appendChild(e); });
   if (D.shorts.length) tbl(D.shorts, "short", D.sumShort).forEach(function (e) { box.appendChild(e); });
+  if (D.fades && D.fades.length) tbl(D.fades, "short", D.sumFade, "🧪 模擬放空（開盤空、收盤補，不計入上面合計）").forEach(function (e) { box.appendChild(e); });
   if (D.longs.concat(D.shorts).some(function (r) { return r.amb; }))
     box.appendChild(h("p", {class: "note"}, "＊停損與目標同日都碰到，先後順序是日 K 推估的，結果僅供參考。"));
   if (days.length > 1) {
