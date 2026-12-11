@@ -562,4 +562,33 @@ class TGapWatch(unittest.TestCase):
         self.assertEqual([p["symbol"] for p in new], ["B", "A"])     # 跌最深的先、最多 2 檔；D 漲（放空停用）
         self.assertTrue(gw.done)
         self.assertIn("開盤跳空選股", live.GapWatch.text(new))
+        gap["rules"]["short_enabled"] = True
+        new = live.GapWatch(gap, None).scan(M(), datetime(2026, 12, 14, 9, 0, 30, tzinfo=TZ))
+        self.assertEqual([p["symbol"] for p in new if p["side"] == "short"], ["D"])
+        self.assertIn("做空（主要）", live.GapWatch.text(new))
         self.assertEqual(live.GapWatch(None, None).scan(M(), datetime(2026, 12, 14, 9, 1, tzinfo=TZ)), [])
+
+
+class TIntradayPick(unittest.TestCase):
+    def test_pick_strong_weak_once(self):
+        lc = live.live_cfg({})
+        mon = live.Monitor({}, lc)
+        mon.uinfo = {"A": {"avgVal": 1e9, "name": "甲"}, "B": {"avgVal": 1e9, "name": "乙", "dt": True},
+                     "C": {"avgVal": 1e9, "name": "丙", "x": True}}
+        ts = datetime(2026, 12, 14, 10, 0, tzinfo=TZ).timestamp()   # 已過 60 分（進度 60/270）
+        # 成交值 = 3000 張 × 1000 × 105 = 3.15 億 ≥ 10 億 × 60/270 × 1.5 = 3.33 億？不夠 → 不發
+        q = {"code": "A", "z": 105.0, "y": 100.0, "o": 101.0, "h": 105.2, "l": 100.5, "v": 3000}
+        self.assertIsNone(mon.pick(q, ts))
+        q["v"] = 4000
+        k, text = mon.pick(q, ts)
+        self.assertEqual(k, "long"); self.assertIn("A 甲", text)
+        self.assertIsNone(mon.pick(q, ts))                         # 每檔每天一次
+        qb = {"code": "B", "z": 95.0, "y": 100.0, "o": 99.0, "h": 99.5, "l": 94.9, "v": 5000}
+        self.assertEqual(mon.pick(qb, ts)[0], "short")
+        qc = {"code": "C", "z": 105.0, "y": 100.0, "o": 101.0, "h": 105.0, "l": 100.5, "v": 9000}
+        self.assertIsNone(mon.pick(qc, ts))                        # 排除股不發
+        early = datetime(2026, 12, 14, 9, 10, tzinfo=TZ).timestamp()
+        self.assertIsNone(live.Monitor({}, lc).pick(dict(q, code="A"), early))   # 09:30 前不發
+        mon.quotes = {"A": {"p": 106.0}, "B": {"p": 94.0}}
+        ev = mon.flow_eval("pick")
+        self.assertEqual(ev["long"]["n"], 1); self.assertEqual(ev["short"]["n"], 1)
