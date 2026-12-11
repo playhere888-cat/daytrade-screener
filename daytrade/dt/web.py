@@ -2437,26 +2437,20 @@ function renderPicks() {
 
 // ---------- 開盤跳空做空 ----------
 function gapBox() {
-  var G = PICKS && PICKS.gap, R = (G && G.rules) || {};
+  // 只在當天有開盤跳空做空單時顯示簡表（規則說明已移除，避免版面太滿）
+  var G = PICKS && PICKS.gap;
+  var today = G && LIVE && LIVE.date === PICKS.tradeDate ? (LIVE.events || []).filter(function (e) { return e.type === "gap" && e.side === "short"; }) : [];
+  if (!today.length) return document.createTextNode("");
   var box = h("div", {class: "card flat"}, h("h3", {}, "🎯 開盤跳空做空"));
-  if (!G) { box.appendChild(h("p", {class: "note"}, "這份名單沒有開盤跳空候選池（下一次選股會產生）。")); return box; }
-  box.appendChild(h("p", {}, "開盤價比昨收漲 " + R.short_min + "%～" + R.short_max + "%（開在漲停的不做、需可先賣）→ ", h("b", {}, "開盤賣、收盤買回"),
-    "；漲最多的優先，最多 " + R.max_per_side + " 檔，每檔 1 張，13:25～13:30 收盤集合競價買回。"));
-  var today = LIVE && LIVE.date === PICKS.tradeDate ? (LIVE.events || []).filter(function (e) { return e.type === "gap" && e.side === "short"; }) : [];
-  if (today.length) {
-    var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "開盤（跳空）"), h("th", {}, "現價"), h("th", {}, "損益")));
-    today.forEach(function (e) {
-      var q = (LIVE.quotes || {})[e.code], z = q && q.p, r = z ? (e.z / z - 1) * 100 : null;
-      t.appendChild(h("tr", {onclick: BY_CODE[e.code] ? function () { openDetail(e.code); } : null},
-        h("td", {class: "stk"}, h("b", {}, e.code), " " + e.name, h("div", {class: "tag"}, "空・" + e.t.slice(0, 5))),
-        h("td", {}, f2(e.z), h("div", {class: "tag " + cls(e.pct)}, fp(e.pct))), h("td", {}, z ? f2(z) : "—"),
-        h("td", {class: cls(r)}, r == null ? "—" : fp(r))));
-    });
-    box.appendChild(h("div", {class: "wrap"}, t));
-  } else {
-    box.appendChild(h("p", {class: "note"}, (PICKS.tradeDate ? md(PICKS.tradeDate) + " " : "") + "09:00 開盤後推播名單（Discord＋這裡）。候選池：" + G.universe.length + " 檔。"));
-  }
-  box.appendChild(h("p", {class: "note warn"}, "3 年回測（扣成本）每筆約 −0.6%：收盤常鎖漲停買不回，請控制部位。"));
+  var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "開盤"), h("th", {}, "現價"), h("th", {}, "損益")));
+  today.forEach(function (e) {
+    var q = (LIVE.quotes || {})[e.code], z = q && q.p, r = z ? (e.z / z - 1) * 100 : null;
+    t.appendChild(h("tr", {onclick: BY_CODE[e.code] ? function () { openDetail(e.code); } : null},
+      h("td", {class: "stk"}, h("b", {}, e.code), " " + e.name),
+      h("td", {}, f2(e.z), h("div", {class: "tag " + cls(e.pct)}, fp(e.pct))), h("td", {}, z ? f2(z) : "—"),
+      h("td", {class: cls(r)}, r == null ? "—" : fp(r))));
+  });
+  box.appendChild(h("div", {class: "wrap"}, t));
   return box;
 }
 
