@@ -124,9 +124,12 @@ def build_web(run, cfg, out_dir="docs"):
             with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
                 f.write(page)
         lwc_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "lwc.js")
-        if os.path.exists(lwc_src):
-            with open(lwc_src, encoding="utf-8") as fsrc, open(os.path.join(out_dir, "lwc.js"), "w", encoding="utf-8") as fdst:
-                fdst.write(fsrc.read())
+        lwc_dst = os.path.join(out_dir, "lwc.js")
+        if os.path.exists(lwc_src) and os.path.abspath(lwc_src) != os.path.abspath(lwc_dst):
+            with open(lwc_src, encoding="utf-8") as fsrc:
+                lwc_text = fsrc.read()
+            with open(lwc_dst, "w", encoding="utf-8") as fdst:
+                fdst.write(lwc_text)
         with open(os.path.join(out_dir, "icon.svg"), "w", encoding="utf-8") as f:
             f.write(ICON_SVG)
         with open(os.path.join(out_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
