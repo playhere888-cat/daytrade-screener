@@ -43,7 +43,7 @@ jobs:
             for i in $(seq 1 12); do kill -0 $pid 2>/dev/null || break; sleep 10; done
             kill -0 $pid 2>/dev/null || break
             if [ -f ../docs/data/live_events.json ]; then
-              git add ../docs/data/live_events.json
+              git add ../docs/data/live_events.json; for p in data/minutes data/flow; do [ -d $p ] && git add $p || true; done
               if ! git diff --cached --quiet; then
                 git commit -q -m "dt live events" && \
                   (git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main) || \
@@ -66,7 +66,7 @@ jobs:
           mkdir -p docs
           git config user.name "dt-bot"
           git config user.email "dt-bot@users.noreply.github.com"
-          git add docs
+          git add docs; for p in daytrade/data/minutes daytrade/data/flow; do [ -d $p ] && git add $p || true; done
           if git diff --cached --quiet; then echo "no changes"; exit 0; fi
           git commit -m "dt live report"
           for i in 1 2 3; do

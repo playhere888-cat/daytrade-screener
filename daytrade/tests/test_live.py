@@ -430,3 +430,117 @@ class FutNightKeepDay(unittest.TestCase):
             self.assertIsNone(live._keep_day_session(mon3, datetime(2026, 12, 20, 15, 0, tzinfo=TZ)))
         finally:
             os.chdir(cwd)
+
+
+class TFade(unittest.TestCase):
+    def setUp(self):
+        os.environ.pop("DISCORD_WEBHOOK_URL", None)
+
+    def q(self, code, z, o):
+        m = msg(code, z, 10); m.update({"o": str(o), "h": str(max(o, float(z))), "l": str(min(o, float(z)))})
+        return live.parse_msg(m)
+
+    def test_fade_alert_only_in_gap_range_and_once(self):
+        T = {"FFF": {"name": "F", "side": "fade", "ex": "tse", "fade": {"gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}},
+             "GGG": {"name": "G", "side": "fade", "ex": "tse", "fade": {"gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}}}
+        mon = live.Monitor(T, LC)
+        t0 = datetime(2026, 12, 11, 9, 0, 10, tzinfo=TZ).timestamp()
+        out = mon.feed(self.q("FFF", "106", 106), t0)
+        self.assertTrue(len(out) == 1 and "模擬放空" in out[0] and "+6.00%" in out[0])
+        self.assertEqual(mon.feed(self.q("FFF", "107", 106), t0 + 60), [])
+        self.assertEqual(mon.feed(self.q("GGG", "102", 102), t0), [])   # 開高 2%：不做
+        self.assertTrue(any(e.get("type") == "fade" and e.get("code") == "FFF" for e in mon.events))
+        self.assertEqual(sorted(mon.state["FFF"]["bars"]), ["0900", "0901"])
+
+    def test_save_minutes(self):
+        import gzip
+        d = tempfile.mkdtemp(); cwd = os.getcwd(); os.chdir(d)
+        try:
+            T = {"FFF": {"name": "F", "side": None, "ex": "tse"}}
+            mon = live.Monitor(T, LC)
+            t0 = datetime(2026, 12, 11, 9, 0, 10, tzinfo=TZ).timestamp()
+            for i, z in enumerate(["100", "101", "99"]):
+                mon.feed(self.q("FFF", z, 100), t0 + i * 15)
+            p = live.save_minutes(mon, "2026-12-11")
+            with gzip.open(p, "rt") as f:
+                bars = json.load(f)
+            self.assertEqual(bars["FFF"][0][:5], ["0900", 100.0, 101.0, 99.0, 99.0])
+            self.assertIsNone(live.save_minutes(live.Monitor({}, LC), "2026-12-12"))
+        finally:
+            os.chdir(cwd)
+
+    def test_load_targets_fades(self):
+        d = {"picks": [{"symbol": "AAA", "name": "A", "market": "TWSE", "entryPrice": 10, "stopPrice": 9, "targetPrice": 11}],
+             "fades": [{"symbol": "AAA", "name": "A", "market": "TWSE", "gapMin": 3, "gapMax": 9.5, "kind": "候選"},
+                       {"symbol": "BBB", "name": "B", "market": "TPEX", "gapMin": 4, "gapMax": 9.5, "kind": "漲停"}]}
+        T = live.load_targets({}, d=d)
+        self.assertEqual(T["AAA"]["side"], "long"); self.assertEqual(T["AAA"]["fade"]["gapMin"], 3)
+        self.assertEqual(T["BBB"]["side"], "fade"); self.assertEqual(T["BBB"]["ex"], "otc")
+
+
+class TFlow(unittest.TestCase):
+    def setUp(self):
+        os.environ.pop("DISCORD_WEBHOOK_URL", None)
+
+    def q(self, code, z, v, o=100.0, b="99.9_", a="100.1_"):
+        m = msg(code, str(z), v, b=b, a=a); m.update({"o": str(o), "h": str(max(o, z)), "l": str(min(o, z))})
+        return live.parse_msg(m)
+
+    def test_flow_long_short_and_cooldown(self):
+        mon = live.Monitor({}, LC)
+        mon.uinfo = {"UP": {"avgVal": 2e9}, "DN": {"avgVal": 2e9}, "EX": {"avgVal": 2e9, "x": ["處置"]}, "NS": {"avgVal": 2e9, "dts": True}}
+        t0 = datetime(2026, 12, 11, 9, 30, tzinfo=TZ).timestamp()
+        for c in mon.uinfo:
+            mon.flow(self.q(c, 102 if c != "DN" else 98, 1000, b="101.9_" if c != "DN" else "97.9_", a="102_" if c != "DN" else "98.1_"), t0)
+        # 60 秒後：門檻＝2e9×5%＝1 億；UP 多 1500 張×102.5 ≈ 1.5 億 外盤
+        r = mon.flow(self.q("UP", 102.5, 2500, b="102.4_", a="102.5_"), t0 + 60)
+        self.assertEqual(r[0], "long")
+        self.assertEqual(mon.flow(self.q("DN", 97.8, 2500, b="97.8_", a="97.9_"), t0 + 60)[0], "short")
+        self.assertIsNone(mon.flow(self.q("EX", 102.5, 2500), t0 + 60))       # 排除股
+        self.assertIsNone(mon.flow(self.q("NS", 99, 2500), t0 + 60))          # 漲幅不足／方向不符
+        self.assertIsNone(mon.flow(self.q("UP", 103, 4000, b="102.9_", a="103_"), t0 + 120))   # 冷卻中
+        self.assertIsNone(mon.flow(self.q("UP", 103, 4100), t0 + 60 * 10))   # 量不夠
+        mon.feed_quote(self.q("UP", 104, 5000)); mon.feed_quote(self.q("DN", 97, 5000))
+        ev = mon.flow_eval()
+        self.assertEqual(ev["long"]["n"], 1); self.assertGreater(ev["long"]["avg"], 0)
+        self.assertEqual(ev["short"]["n"], 1)
+        self.assertTrue(all("ret" in e for e in mon.events if e["type"] == "flow"))
+
+    def test_flow_skips_open_and_gaps(self):
+        mon = live.Monitor({}, LC)
+        mon.uinfo = {"UP": {"avgVal": 2e9}}
+        t0 = datetime(2026, 12, 11, 9, 1, tzinfo=TZ).timestamp()
+        mon.flow(self.q("UP", 102, 1000), t0)
+        self.assertIsNone(mon.flow(self.q("UP", 102.5, 3000, b="102.4_", a="102.5_"), t0 + 60))   # 09:05 前
+        t1 = datetime(2026, 12, 11, 10, 0, tzinfo=TZ).timestamp()
+        self.assertIsNone(mon.flow(self.q("UP", 103, 9000, b="102.9_", a="103_"), t1))           # 距上輪太久：只當基準
+
+
+class TFlowRun(unittest.TestCase):
+    setUp, tearDown = TLive.setUp, TLive.tearDown
+
+    def test_run_live_universe_flow_end_to_end(self):
+        os.makedirs(os.path.join("docs", "data"))
+        with open(os.path.join("docs", "data", "market.json"), "w") as f:
+            json.dump({"stocks": [{"code": "UUU", "name": "U", "mkt": "TWSE", "x": [], "t": [1000] * 5, "e": {"dt": True}}]}, f)
+        clock = FakeClock(datetime(2026, 12, 9, 8, 59, tzinfo=TZ))
+        n = {"u": 0}
+        def script(t):
+            n["u"] += 1
+            z = 101 + n["u"] * 0.01
+            m = msg("UUU", f"{z:.2f}", 1000 + n["u"] * 600, b=f"{z - 0.05:.2f}_", a=f"{z:.2f}_"); m["o"] = "100"; m["h"] = m["z"]; m["l"] = "100"
+            return [msg("AAA", "101", n["u"] * 10), m]
+        mis = FakeMis(clock, script)
+        sent = []
+        orig, orig_ev, orig_fut = live.dc_send, live.EVENTS_PATH, live.fetch_fut_quote
+        live.dc_send = lambda text, stats: sent.append(text)
+        live.fetch_fut_quote = lambda cfg, sess="day": None
+        live.EVENTS_PATH = os.path.join(self.d, "docs", "data", "live_events.json")
+        try:
+            live.run_live({"live": {"watch": ["AAA"], "end": "09:30"}}, None, sleep=clock.sleep, now_fn=clock.now, mis=mis)
+        finally:
+            live.dc_send, live.EVENTS_PATH, live.fetch_fut_quote = orig, orig_ev, orig_fut
+        self.assertTrue(any("大單打入" in s and "UUU" in s for s in sent), sent)
+        self.assertTrue(any("今日大單打入訊號結果" in s for s in sent), sent)
+        self.assertTrue(os.listdir(os.path.join("data", "flow")))
+        self.assertTrue(os.listdir(os.path.join("data", "minutes")))
