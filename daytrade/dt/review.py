@@ -132,7 +132,7 @@ def review_day(doc, snap, rc):
     qs = (snap or {}).get("quotes", {})
     longs = [{**simulate(p, qs.get(p["symbol"]), rc), "rank": p.get("rank")} for p in doc.get("picks", [])]
     shorts = [{**simulate(p, qs.get(p["symbol"]), rc, short=True), "rank": p.get("rank")} for p in doc.get("shorts", [])]
-    return {"date": doc["tradeDate"], "longs": longs, "shorts": shorts,
+    return {"date": doc["tradeDate"], "longs": longs, "shorts": shorts, **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
             "sumLong": _sum(longs), "sumShort": _sum(shorts), "sum": _sum(longs + shorts)}
 
 

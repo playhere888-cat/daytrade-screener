@@ -598,6 +598,42 @@ def cmd_backtest(cfg, args):
     return 0
 
 
+def cmd_rereview(cfg, args):
+    """當天沒有做空候選（例如做空停用期間）的存檔日，用現行做空規則補算，重算盤後檢討；有推播的名單不動。"""
+    from dt import review
+    run = Run("rereview")
+    sectors = S.load_sectors(run, cfg)
+    sc = {**cfg, "short": {**cfg.get("short", {}), "enabled": True}}
+    dates = store.dates()
+    with run.step("refill_shorts") as st:
+        for f in sorted(os.listdir(review.PICK_DIR)):
+            if not f.endswith(".json"):
+                continue
+            path = os.path.join(review.PICK_DIR, f)
+            with open(path, encoding="utf-8") as fh:
+                doc = json.load(fh)
+            td = doc.get("tradeDate")
+            if doc.get("shorts") and not doc.get("shortsRefilled"):
+                continue   # 當天有推播的做空候選就照原名單檢討，不改歷史
+            prev = [d for d in dates if d < td][-(screen.SHORT_LOOK + 1):]
+            snaps = [s for s in (store.load(d) for d in prev) if s]
+            if len(snaps) < cfg["criteria"]["avg_days"] + 1:
+                continue
+            res = screen.run_screen_short(sc, snaps, {}, sectors, td, {}) or {}
+            new = res.get("picks", [])
+            old = [p["symbol"] for p in doc.get("shorts", [])]
+            if [p["symbol"] for p in new] != old:
+                doc["shorts"], doc["shortsRefilled"] = new, True
+                with open(path, "w", encoding="utf-8") as fh:
+                    json.dump(doc, fh, ensure_ascii=False, indent=1)
+                st.info(td, {"原本": old, "補算": [p["symbol"] for p in new]})
+                rp = os.path.join(review.REVIEW_DIR, f)
+                if os.path.exists(rp):
+                    os.remove(rp)
+    review.build(cfg)
+    return finish(run)
+
+
 def cmd_optimize(cfg, args):
     """盤後策略優化：3 年回測現行參數與單一參數變體，建議寫進 docs/data/optimize.json（不自動改設定）。"""
     from dt import optimize
@@ -634,12 +670,13 @@ def main():
     p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
     p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
     sub.add_parser("optimize")
+    sub.add_parser("rereview")
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
           "futnight": cmd_futnight, "afternoon": cmd_afternoon,
-          "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst, "optimize": cmd_optimize}[args.cmd]
+          "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst, "optimize": cmd_optimize, "rereview": cmd_rereview}[args.cmd]
     sys.exit(fn(cfg, args))
 
 

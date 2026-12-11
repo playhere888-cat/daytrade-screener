@@ -2045,6 +2045,12 @@ function reviewBox() {
      ["勝率", S.winRate == null ? "—" : S.winRate + "%"]].map(function (x) {
       return h("div", {}, h("div", {class: "tag"}, x[0]), h("b", {}, String(x[1]))); }).concat([
       h("div", {}, h("div", {class: "tag"}, "淨損益（每檔1張）"), h("b", {class: rvCls(S.net)}, money(S.net) + " 元"))])));
+  var sideLine = function (lab, sm) {
+    return sm && sm.n ? h("span", {}, lab + " " + sm.trades + "/" + sm.n + " 筆、勝率 " + (sm.winRate == null ? "—" : sm.winRate + "%") + "、",
+      h("b", {class: rvCls(sm.net)}, money(sm.net) + " 元")) : null;
+  };
+  box.appendChild(h("p", {class: "small"}, "合計＝做多＋做空。", sideLine("做多", D.sumLong), D.sumLong && D.sumLong.n && D.sumShort && D.sumShort.n ? "；" : "", sideLine("做空", D.sumShort)));
+  if (D.shortsRefilled) box.appendChild(h("p", {class: "note"}, "這天的做空候選是事後依現行做空規則補算的（當天沒有推播），結果僅供參考。"));
   var tbl = function (rows, side, sm, title) {
     var t = h("table", {class: "tbl picks rvt"}, h("tr", {}, h("th", {}, "股票"),
       h("th", {}, "結果／" + (side === "short" ? "空進" : "進場") + "→出場"), h("th", {}, "淨損益")));
