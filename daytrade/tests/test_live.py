@@ -561,11 +561,13 @@ class TGapWatch(unittest.TestCase):
         new = gw.scan(M(), datetime(2026, 12, 14, 9, 0, 30, tzinfo=TZ))
         self.assertEqual([p["symbol"] for p in new], ["B", "A"])     # 跌最深的先、最多 2 檔；D 漲（放空停用）
         self.assertTrue(gw.done)
-        self.assertIn("開盤跳空選股", live.GapWatch.text(new))
         gap["rules"]["short_enabled"] = True
         new = live.GapWatch(gap, None).scan(M(), datetime(2026, 12, 14, 9, 0, 30, tzinfo=TZ))
         self.assertEqual([p["symbol"] for p in new if p["side"] == "short"], ["D"])
-        self.assertIn("做空（主要）", live.GapWatch.text(new))
+        self.assertIn("開盤跳空做空", live.GapWatch.text([p for p in new if p["side"] == "short"]))
+        gap["rules"]["long_enabled"] = False
+        new = live.GapWatch(gap, None).scan(M(), datetime(2026, 12, 14, 9, 0, 30, tzinfo=TZ))
+        self.assertEqual([p["symbol"] for p in new], ["D"])        # 跌深買進停用：只剩做空
         self.assertEqual(live.GapWatch(None, None).scan(M(), datetime(2026, 12, 14, 9, 1, tzinfo=TZ)), [])
 
 

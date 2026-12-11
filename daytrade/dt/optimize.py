@@ -87,8 +87,9 @@ def run(cfg, sectors, dates=None, load=store.load, progress=None):
     W = screen.SHORT_LOOK + 1
     base_long = _apply(cfg, "short.enabled", False)
     base_short = _apply(cfg, "short.enabled", True)
-    specs = [("long", None, None)] + [v for v in _variants(cfg) if v[0] == "long"] + \
-            [("short", None, None)] + [v for v in _variants(cfg) if v[0] == "short"]
+    sides = ("long", "short") if screen.short_cfg(cfg)["enabled"] else ("long",)   # 舊做空候選停用就不優化
+    specs = [(sd, None, None) for sd in sides[:1]] + [v for v in _variants(cfg) if v[0] == "long"] + \
+            ([("short", None, None)] + [v for v in _variants(cfg) if v[0] == "short"] if "short" in sides else [])
     cfgs = [_apply(base_long if side == "long" else base_short, k, v) if k else (base_long if side == "long" else base_short)
             for side, k, v in specs]
     rows = [[] for _ in specs]
@@ -121,7 +122,7 @@ def run(cfg, sectors, dates=None, load=store.load, progress=None):
     recent_from = dates[-RECENT_DAYS] if len(dates) > RECENT_DAYS else dates[0]
     out = {"generatedAt": datetime.now(TZ).isoformat(timespec="seconds"), "from": dates[W] if len(dates) > W else None,
            "to": dates[-1] if dates else None, "minGain": MIN_GAIN, "recentFrom": recent_from}
-    for side in ("long", "short"):
+    for side in sides:
         idx = [j for j, s in enumerate(specs) if s[0] == side]
         base = _stats(rows[idx[0]], recent_from)
         vs = []

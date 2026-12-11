@@ -689,7 +689,9 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
     T = {}
     if d is None:
         d = read_picks(picks_path)
-    for side, key in (("long", "picks"), ("short", "shorts")):
+    from .screen import short_cfg
+    sides = (("long", "picks"), ("short", "shorts")) if short_cfg(cfg)["enabled"] else (("long", "picks"),)   # 舊做空候選停用就不監控
+    for side, key in sides:
         for p in d.get(key, []):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
                               "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc",
@@ -949,7 +951,7 @@ def hm(s, base):
 
 
 class GapWatch:
-    """開盤跳空：開盤後抓候選池的開盤價，漲 7%～9.5% 做空（主要）、跌 7%～9.5% 買進（參考）推播，13:20 提醒收盤出場。"""
+    """開盤跳空做空：開盤後抓候選池的開盤價，漲 7%～9.5% 的推播（開盤賣、收盤買回），13:20 提醒收盤出場。"""
 
     def __init__(self, gap, today):
         self.gap = gap if gap and gap.get("universe") else None
@@ -984,18 +986,10 @@ class GapWatch:
 
     @staticmethod
     def text(picks, late=False):
-        S = [p for p in picks if p["side"] == "short"]
-        L = [p for p in picks if p["side"] == "long"]
         row = lambda p: f"{p['symbol']} {p['name']} 開 {p['open']:g}（{p['gap']:+.2f}%，昨收 {p['prevClose']:g}）"
-        out = ["🎯 開盤跳空選股" + ("（補充：較晚開出）" if late else "") + "（每檔 1 張，13:25～13:30 收盤集合競價出場）"]
-        if S:
-            out.append("🟩 做空（主要）：開盤漲 7%～9.5% → 開盤賣、收盤買回")
-            out += ["　" + row(p) for p in S]
-            out.append("　⚠️ 3 年回測每筆約 −0.6%（收盤常鎖漲停買不回），請控制部位")
-        if L:
-            out.append("🟥 參考：開盤跌 7%～9.5% → 開盤買、收盤賣（3 年回測每筆約 +1.5%～2%）")
-            out += ["　" + row(p) for p in L]
-        return "\n".join(out)
+        return ("🎯 開盤跳空做空" + ("（補充：較晚開出）" if late else "") + "：開盤漲 7%～9.5% → 開盤賣、收盤買回（每檔 1 張，13:25～13:30 收盤集合競價出場）\n"
+                + "\n".join("🟩 " + row(p) for p in picks)
+                + "\n⚠️ 3 年回測每筆約 −0.6%（收盤常鎖漲停買不回），請控制部位")
 
 
 def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
@@ -1149,7 +1143,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                     stats["alerts"] += 1
                     dc_send(GapWatch.text(new, late), stats)
                 elif gw.done and not gw.picked:
-                    dc_send("🎯 開盤跳空選股：今天沒有開盤漲／跌 7%～9.5% 的股票，跳空單今天不做", stats)
+                    dc_send("🎯 開盤跳空做空：今天沒有開盤漲 7%～9.5% 的股票，今天不做", stats)
             if gw.picked and not gw.reminded and now_fn() >= hm("13:20", today):
                 gw.reminded = True
                 rows = []
@@ -1157,7 +1151,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                     z = (mon.state.get(p["symbol"]) or {}).get("z") or (mon.quotes.get(p["symbol"]) or {}).get("p")
                     r = ((z / p["open"] - 1) * 100 if p["side"] == "long" else (p["open"] / z - 1) * 100) if z else None
                     rows.append(f"{'空' if p['side'] == 'short' else '買'} {p['symbol']} {p['name']} 開 {p['open']:g} → 現 {z if z else '—'}" + (f"（{r:+.2f}%）" if r is not None else ""))
-                dc_send("⏰ 開盤跳空部位：13:25～13:30 收盤集合競價出場（做多賣出／做空買回）\n" + "\n".join(rows), stats)
+                dc_send("⏰ 開盤跳空做空部位：13:25～13:30 收盤集合競價買回\n" + "\n".join(rows), stats)
             if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
                 mon.feed_fut(fetch_fut_quote(cfg), ts)
             if stats["polls"] % 4 == 3:   # 到價提醒清單約每分鐘同步一次（盤中新增即生效）
