@@ -300,9 +300,12 @@ EXPLORE_HTML = r'''<!doctype html>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB9klEQVR42u3dsQmAMABFwQyRxsbGxiEc1nGyi40I9i6QQiRiTO7zFjC5ShDDeWxStuAIBIfgEByCQ3AIDsEhOASH4KiumFsaJxUMDsEhOAQHHHDAAQcccMABBxxwwAEHHHDAITgEh+CAAw444IADDjjggAMOOOCAAw44BIfgEBxwwAEHHHDAAQcccMABBxxwwAGH4BAcgsONwgEHHHDAAQcccMABBxxwwAEHHHCoPI5Y01wnHHDAAQcccMABBxxwwAEHHHDA4SWY4BAcggMOOOCAAw444IADDjjggAMOOOAQHIJDcMABBxxwwAEHHHDAAQcccMABBxyCQ3AIDjjggAMOOOCAAw444IADDjjggAMOOASH4BAccMABBxxwwAEHHHDAAQcccMABh+AQHIIDDjjggAMOOOCAAw444ICj9t94WdnBYXAYHAaHwWFwWJs4hmX9pAcP01tvHxEccMABBxxwwCE44IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw44msXh0wTBAQcccMABBxxwwAEHHHD8DMee5vvBAQcccMAhOOCAAw444IADDjjggAMOOOCAAw444IADDsEBBxxwwAEHHHDAAQcccMABBxxwwFEMh7oNDsEhOASH4BAcgkNwCA413wWqoCkzvSm8AAAAAABJRU5ErkJggg==">
+<script>try{var _t=localStorage.getItem("dt_theme");if(_t==="light"||_t==="dark")document.documentElement.setAttribute("data-theme",_t);}catch(e){}</script>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
-@media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Noto Sans TC",sans-serif}
 #app{max-width:980px;margin:0 auto;padding:14px 12px calc(120px + env(safe-area-inset-bottom))}
@@ -953,9 +956,23 @@ function render() {
   var view = {picks: renderPicks, ov: renderOverview, outlook: renderOutlook, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
   app.appendChild(view());
   app.appendChild(bottomNav());
+  app.appendChild(themeBar());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
   app.appendChild(sourceLine());
   if (LIVE && LIVE.index) applyLiveIndex(LIVE.index);
+}
+
+// 外觀：跟隨系統／淺色／深色（存在這台裝置）
+function themeBar() {
+  var cur = "auto";
+  try { cur = localStorage.getItem("dt_theme") || "auto"; } catch (e) {}
+  return h("div", {class: "seg2", style: "max-width:320px"}, [["auto", "跟隨系統"], ["light", "淺色"], ["dark", "深色"]].map(function (o) {
+    return h("button", {class: o[0] === cur ? "on" : "", onclick: function () {
+      try { if (o[0] === "auto") localStorage.removeItem("dt_theme"); else localStorage.setItem("dt_theme", o[0]); } catch (e) {}
+      if (o[0] === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", o[0]);
+      render();
+    }}, o[1]);
+  }));
 }
 
 // ---------- 盤中即時更新（指數＋台指期） ----------
