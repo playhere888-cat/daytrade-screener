@@ -261,9 +261,6 @@ class Monitor:
             st["bars"][hm] = [b[0], max(b[1], z), min(b[2], z), z, q.get("v")] if b else [z, z, z, z, q.get("v")]
         if self._mins(now_ts) >= self.lc["close_auction_min"]:
             return []   # 13:25 起是收盤集合競價、13:30 一次撮合：不是盤中交易，不再發任何通知
-        fade = self._fade(q, t, code, z, y, now_ts)
-        if t.get("side") == "fade":
-            return fade   # 只為模擬放空而監控的股票（例如昨日漲停）：不發其他通知
         prev_z = st["z"]
         label = f"{code} {t['name'] or q['name']}"
         pct = (z - y) / y * 100
@@ -401,19 +398,6 @@ class Monitor:
                                 size=size, val=round(val), z=z, pct=round(pct, 2))
         return out
 
-
-    def _fade(self, q, t, code, z, y, now_ts):
-        """模擬放空（只記錄、不是建議）：開盤比昨收高 gapMin%～gapMax% → 以開盤價空、收盤補，盤後檢討算損益。"""
-        f = t.get("fade")
-        if not f or q.get("est") or ("fade", code) in self.sent or not q.get("o"):
-            return []
-        self.sent.add(("fade", code))
-        g = (q["o"] - y) / y * 100
-        if not (f["gapMin"] <= g < f["gapMax"]):
-            return []
-        self._event(now_ts, type="fade", code=code, name=t["name"] or q["name"], z=q["o"], pct=round(g, 2), kind=f.get("kind"))
-        return [f"🧪 模擬放空 {code} {t['name'] or q['name']}（{f.get('kind')}）開盤 {q['o']:g}（{g:+.2f}%）"
-                f"：開盤空、收盤補，只記錄不建議下單"]
 
     def _strategies(self, q, t, st, label, z, y, pct, now_ts, recent):
         lc, out = self.lc, []
@@ -674,9 +658,6 @@ def load_targets(cfg, picks_path="docs/picks.json", d=None):
             T[p["symbol"]] = {"name": p["name"], "side": side, "entry": p["entryPrice"], "stop": p["stopPrice"],
                               "target": p["targetPrice"], "ex": "tse" if p["market"] == "TWSE" else "otc",
                               "openMin": p.get("openMin"), "openMax": p.get("openMax")}
-    for p in d.get("fades", []):   # 模擬放空名單：候選已在名單就加註，其餘（昨日漲停）只看開盤
-        t = T.setdefault(p["symbol"], {"name": p["name"], "side": "fade", "ex": "tse" if p["market"] == "TWSE" else "otc"})
-        t["fade"] = {"gapMin": p["gapMin"], "gapMax": p["gapMax"], "kind": p.get("kind")}
     for code in list(lc["watch"]) + [a.get("code") for a in lc["price_alerts"]]:
         T.setdefault(str(code), {"name": "", "side": None, "ex": None})
     return T
@@ -1150,8 +1131,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         if quotes and d.get("tradeDate") == today.strftime("%Y-%m-%d"):
             rv = review.provisional(cfg, d, quotes)
             if rv:
-                run.note(f"暫定盤後檢討：進場 {rv['sum']['trades']}/{rv['sum']['n']}，淨損益 {rv['sum']['net']:+,} 元（每檔 1 張）"
-                         + (f"；模擬放空 {rv['sumFade']['trades']} 筆 {rv['sumFade']['net']:+,} 元" if rv.get("sumFade", {}).get("trades") else ""))
+                run.note(f"暫定盤後檢討：進場 {rv['sum']['trades']}/{rv['sum']['n']}，淨損益 {rv['sum']['net']:+,} 元（每檔 1 張）")
     except Exception as ex:  # noqa: BLE001
         run.note(f"暫定盤後檢討失敗：{ex!r}"[:200])
     save_minutes(mon, today.strftime("%Y-%m-%d"), run)

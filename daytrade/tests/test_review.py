@@ -100,42 +100,10 @@ def test_archive_keeps_premarket_version(tmp_path, monkeypatch):
         assert json.load(f)["picks"] == [{"symbol": "D"}]
 
 
-def test_simulate_fade():
-    F = {"symbol": "2222", "name": "放", "prevClose": 100.0, "gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}
-    r = review.simulate_fade(F, q(106, 107, 101, 102), RC)        # 開高 6%：106 空、102 補
-    assert r["result"] == "close" and r["entry"] == 106 and r["exit"] == 102
-    assert r["gross"] == 4000 and 0 < r["net"] < 4000
-    assert review.simulate_fade(F, q(103, 105, 102, 104), RC)["result"] == "nofade"    # 開高不到 4%
-    assert review.simulate_fade(F, q(109.8, 110, 109, 110), RC)["result"] == "nofade"  # 開漲停附近
-    assert review.simulate_fade(F, None, RC)["result"] == "nodata"
-    d = review.review_day({"tradeDate": "2026-12-11", "picks": [], "shorts": [], "fades": [F]},
-                          {"quotes": {"2222": q(106, 107, 101, 102)}}, RC)
-    assert d["sumFade"]["trades"] == 1 and d["sum"]["trades"] == 0
-
-
-def test_fade_list():
-    from dt import screen
-    cfg = {"criteria": {"avg_days": 2}}
-    def s(qs): return {"quotes": qs}
-    base = {"name": "x", "market": "TWSE", "value": 3e8, "high": 0}
-    hist = s({c: dict(base) for c in ("LU", "THIN", "PK", "CHEAP")})
-    hist["quotes"]["THIN"]["value"] = 1e7
-    latest = s({"LU": {**base, "prev_close": 100, "close": 110, "high": 110},
-                "THIN": {**base, "prev_close": 100, "close": 110, "high": 110},
-                "CHEAP": {**base, "prev_close": 5, "close": 5.5, "high": 5.5},
-                "PK": {**base, "prev_close": 100, "close": 103, "high": 104}})
-    out = screen.fade_list(cfg, [hist, hist, latest], [{"symbol": "PK", "name": "x", "market": "TWSE"}])
-    by = {f["symbol"]: f for f in out}
-    assert set(by) == {"LU", "PK"}
-    assert by["LU"]["gapMin"] == 4.0 and by["LU"]["prevClose"] == 110 and by["PK"]["gapMin"] == 3.0
-    assert screen.fade_list({**cfg, "fade": {"enabled": False}}, [hist, latest], []) == []
-
-
-def test_write_outputs_keeps_fades_and_generated_at(tmp_path):
+def test_write_outputs_has_generated_at(tmp_path):
     import json as _j
     from dt import output
-    res = {"latest_date": "2026-12-11", "picks": [], "shorts": {"picks": []}, "fades": [{"symbol": "1", "name": "a", "market": "TWSE", "prevClose": 10,
-                                                            "gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}]}
+    res = {"latest_date": "2026-12-11", "picks": [], "shorts": {"picks": []}}
     output.write_outputs("2026-12-14", res, None, [], out_dir=str(tmp_path))
     d = _j.load(open(tmp_path / "picks.json", encoding="utf-8"))
-    assert d["fades"] and d["generatedAt"]
+    assert d["generatedAt"] and "fades" not in d

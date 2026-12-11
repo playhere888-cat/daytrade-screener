@@ -323,46 +323,7 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
         del pk["score"]
     shorts = run_screen_short(cfg, snaps, excl, sectors, trade_date, ext) if short_cfg(cfg)["enabled"] else None
     return {"picks": picks, "funnel": funnel, "evals": evals, "latest_date": latest["date"],
-            "universe": len(evals), "cluster": dict(cluster), "shorts": shorts,
-            "fades": fade_list(cfg, snaps, picks, excl)}
-
-
-FADE_DEFAULT = {"enabled": True, "lu_gap_min": 4.0, "pick_gap_min": 3.0, "gap_max": 9.5,
-                "price_min": 10.0, "value_min": 200000000}
-
-
-def fade_cfg(cfg):
-    return {**FADE_DEFAULT, **cfg.get("fade", {})}
-
-
-def fade_list(cfg, snaps, picks, excl=None):
-    """模擬放空名單（只記錄，不是正式建議）：3 年回測裡唯一每年都正的是「強勢股隔天開高 → 開盤空、收盤補」。
-    - 昨日漲停鎖住（收最高）的流動股：隔天開高 lu_gap_min%～gap_max% 才算
-    - 做多候選：隔天開高 pick_gap_min%～gap_max% 才算
-    開盤價要隔天才知道，這裡只列名單與門檻；盤中監控開盤時判斷、盤後檢討算損益。"""
-    fc = fade_cfg(cfg)
-    if not fc["enabled"] or not snaps:
-        return []
-    latest, hist = snaps[-1], snaps[-(cfg["criteria"]["avg_days"] + 1):-1]
-    out = {}
-    for code, q in latest["quotes"].items():
-        pc = q.get("prev_close")
-        if not pc or q["close"] < fc["price_min"] or excluded_by(excl or {}, code):
-            continue
-        vals = [s["quotes"][code]["value"] for s in hist if code in s["quotes"]]
-        if not vals or sum(vals) / len(vals) < fc["value_min"]:
-            continue
-        if q["close"] >= pc * 1.094 and q["close"] >= q["high"]:
-            out[code] = {"symbol": code, "name": q["name"], "market": q["market"], "prevClose": q["close"],
-                         "gapMin": fc["lu_gap_min"], "gapMax": fc["gap_max"], "kind": "漲停"}
-    for p in picks:
-        cur = out.get(p["symbol"])
-        if not cur or fc["pick_gap_min"] < cur["gapMin"]:
-            out[p["symbol"]] = {"symbol": p["symbol"], "name": p["name"], "market": p["market"],
-                                "prevClose": p.get("prevClose") or latest["quotes"][p["symbol"]]["close"],
-                                "gapMin": fc["pick_gap_min"], "gapMax": fc["gap_max"],
-                                "kind": "候選" + ("＋漲停" if cur else "")}
-    return sorted(out.values(), key=lambda x: x["symbol"])
+            "universe": len(evals), "cluster": dict(cluster), "shorts": shorts}
 
 
 def explain(cfg, code, snaps, excl, sectors, ext=None):

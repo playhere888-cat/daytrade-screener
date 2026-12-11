@@ -32,7 +32,6 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
         json.dump({"tradeDate": trade_date, "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"), "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
-                   "fades": (result or {}).get("fades", []) if not reason else [],
                    "outlookFilter": (result or {}).get("outlook_filter")},
                   f, ensure_ascii=False, indent=1)
     e = html.escape
@@ -117,11 +116,6 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
                      f"\n{_md(p['reason'])}")
         L.append("⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。")
-    fades = (result or {}).get("fades", []) if not reason else []
-    if fades:
-        L.append(f"\n**── 🧪 模擬放空 {len(fades)} 檔（只記錄、不是建議）──**\n開盤比昨收高到區間內 → 開盤空、收盤補：")
-        L.append("、".join(f"{_md(f['symbol'])} {_md(f['name'])}（+{f['gapMin']:g}%～+{f['gapMax']:g}%）" for f in fades[:20])
-                 + ("…" if len(fades) > 20 else ""))
     if warnings:
         L.append("\n⚠️ " + "\n⚠️ ".join(_md(w) for w in warnings))
     probs = run.problems()
