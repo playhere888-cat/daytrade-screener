@@ -34,7 +34,7 @@
         4
       ]
     ],
-    "mode": "limgap"
+    "mode": "rank"
   },
   "price": {
     "stop_pct": 0.02,
