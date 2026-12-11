@@ -1023,18 +1023,20 @@ function startLivePoll() {
   tick();
 }
 function setLiveTile(k, z, y, t) {
+  // 指數自己的成交時間到 13:30 就是收盤價（夜盤監控仍會更新檔案時間，不能拿來當「即時」）
+  t = t && t >= "13:30" ? "收盤 13:30" : "即時 " + (t || "");
   var chg = (z / y - 1) * 100, v = document.getElementById("lv-" + k + "-v"), s = document.getElementById("lv-" + k + "-s");
   if (v) v.textContent = k === "twse" ? fi(z) : f2(z);
-  if (s) { s.textContent = (chg >= 0 ? "▲ " : "▼ ") + fp(chg) + "（即時 " + (t || "") + "）"; s.className = "small " + cls(chg); }
+  if (s) { s.textContent = (chg >= 0 ? "▲ " : "▼ ") + fp(chg) + "（" + t + "）"; s.className = "small " + cls(chg); }
   var hd = document.getElementById("lv-" + k + "-h");
   if (hd) { hd.textContent = fmt2c(z) + " " + (chg >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(z - y)) + "（" + fp(chg) + "）"; hd.className = "chv " + cls(chg); }
   var ts = document.getElementById("lv-ts");
-  if (ts) ts.textContent = "即時更新 " + (t || "");
+  if (ts) ts.textContent = t;
 }
 function applyLiveIndex(ix) {
   if (!ix) return;
-  if (ix.twse && ix.twse.z) setLiveTile("twse", ix.twse.z, ix.twse.y, ix.ts);
-  if (ix.tpex && ix.tpex.z) setLiveTile("tpex", ix.tpex.z, ix.tpex.y, ix.ts);
+  if (ix.twse && ix.twse.z) setLiveTile("twse", ix.twse.z, ix.twse.y, (ix.twse.t || ix.ts || "").slice(0, 5));
+  if (ix.tpex && ix.tpex.z) setLiveTile("tpex", ix.tpex.z, ix.tpex.y, (ix.tpex.t || ix.ts || "").slice(0, 5));
   var f = ix.fut, v = document.getElementById("lv-fut-v"), box = document.getElementById("lv-fut-chart");
   if (f && v) {
     if (f.diff == null && f.last && f.ref) { f.diff = f.last - f.ref; f.rate = f.diff / f.ref * 100; }
