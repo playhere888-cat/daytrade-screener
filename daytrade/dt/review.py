@@ -144,25 +144,18 @@ def simulate_gap(p, q, rc):
 
 
 def review_day(doc, snap, rc, gap_rules=None):
-    """主要＝做多候選（舊名單）＋開盤跳空做空；參考＝開盤跳空跌深買進＋舊做空候選。全部每檔 1 張。
-    gap_rules：現行開盤跳空規則（策略調整後，過去的日子也用新規則重算）。"""
+    """做多候選＋開盤跳空做空，全部每檔 1 張。gap_rules：現行開盤跳空規則（策略調整後，過去的日子也用新規則重算）。
+    舊做空候選與跳空跌深買進已刪除，不再列入。"""
     from .screen import gap_picks
     qs = (snap or {}).get("quotes", {})
     longs = [{**simulate(p, qs.get(p["symbol"]), rc), "rank": p.get("rank")} for p in doc.get("picks", [])]
-    shorts = [{**simulate(p, qs.get(p["symbol"]), rc, short=True), "rank": p.get("rank")} for p in doc.get("shorts", [])]
-    out = {"date": doc["tradeDate"], "mode": 2, "longs": longs, "shorts": shorts,
-           **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
-           "sumLong": _sum(longs), "sumShort": _sum(shorts)}
-    gL, gS = [], []
+    out = {"date": doc["tradeDate"], "mode": 3, "longs": longs, "shorts": [], "sumLong": _sum(longs)}
+    gS = []
     if doc.get("gap"):
         g = {**doc["gap"], "rules": {**doc["gap"].get("rules", {}), **(gap_rules or {})}}
-        gl, gs = gap_picks(g, qs)
-        gL = [simulate_gap(p, qs.get(p["symbol"]), rc) for p in gl]
-        gS = [simulate_gap(p, qs.get(p["symbol"]), rc) for p in gs]
-        out.update(gapLongs=gL, gapShorts=gS, sumGapLong=_sum(gL), sumGapShort=_sum(gS),
-                   **({"gapRefilled": True} if doc.get("gapRefilled") else {}))
-    out["sum"] = _sum(longs + gS)          # 主要：做多候選＋跳空做空
-    out["sumRef"] = _sum(gL + shorts)      # 參考：跳空跌深買進＋舊做空候選
+        gS = [simulate_gap(p, qs.get(p["symbol"]), rc) for p in gap_picks(g, qs)[1]]
+        out.update(gapShorts=gS, sumGapShort=_sum(gS), **({"gapRefilled": True} if doc.get("gapRefilled") else {}))
+    out["sum"] = _sum(longs + gS)
     return out
 
 

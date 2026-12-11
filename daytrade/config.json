@@ -21,19 +21,11 @@
   "outlook_filter": {
     "enabled": true,
     "tiers": [
-      [
-        -80,
-        0
-      ],
-      [
-        -50,
-        2
-      ],
-      [
-        -30,
-        4
-      ]
-    ],
+   [
+    -30,
+    0
+   ]
+  ],
     "mode": "rank"
   },
   "price": {
@@ -265,7 +257,7 @@
     "w_inst": 0
   },
   "short": {
-    "enabled": true,
+    "enabled": false,
     "chg_max": -1.0,
     "close_pos_max": 0.4,
     "rr_min": 1.0,

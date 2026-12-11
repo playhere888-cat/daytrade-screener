@@ -327,7 +327,7 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
             "gap": gap_universe(cfg, snaps, excl, ext)}
 
 
-GAP_DEFAULT = {"enabled": True, "long_gap": -7.0, "long_floor": -9.5, "short_enabled": True, "short_min": 7.0, "short_max": 9.5,
+GAP_DEFAULT = {"enabled": True, "long_enabled": False, "long_gap": -7.0, "long_floor": -9.5, "short_enabled": True, "short_min": 7.0, "short_max": 9.5,
                "price_min": 10.0, "value20_min": 200000000, "max_per_side": 5}
 
 
@@ -336,10 +336,10 @@ def gap_cfg(cfg):
 
 
 def gap_universe(cfg, snaps, excl=None, ext=None):
-    """開盤跳空選股的候選池（主要策略）：開盤價要到 09:00 才知道，盤前只列出流動性夠、可當沖的股票與門檻。
+    """開盤跳空做空的候選池：開盤價要到 09:00 才知道，盤前只列出流動性夠、可當沖的股票與門檻。
     開盤比昨收跌 7%～9.5%（開在跌停的不做：常整天鎖死、收盤賣不掉）→ 開盤買、收盤賣。
-    做空（主要）：開盤漲 7%～9.5% → 開盤賣、收盤買回（3 年回測悲觀每筆約 −0.6%：收盤常鎖漲停買不回）。
-    做多的「開盤跌 7%～9.5% 買進」改列參考（主要做多用舊候選名單）。"""
+    做空：開盤漲 7%～9.5% → 開盤賣、收盤買回（3 年回測悲觀每筆約 −0.6%：收盤常鎖漲停買不回）。
+    開盤跌 7%～9.5% 買進預設停用（long_enabled；做多用舊候選名單）。"""
     gc = gap_cfg(cfg)
     if not gc["enabled"] or not snaps:
         return None
@@ -358,7 +358,7 @@ def gap_universe(cfg, snaps, excl=None, ext=None):
         uni.append({"symbol": code, "name": q["name"], "market": q["market"], "prevClose": c,
                     "canShort": dt_check(e, short=True)[1]})
     uni.sort(key=lambda x: x["symbol"])
-    return {"rules": {k: gc[k] for k in ("long_gap", "long_floor", "short_enabled", "short_min", "short_max", "max_per_side")},
+    return {"rules": {k: gc[k] for k in ("long_enabled", "long_gap", "long_floor", "short_enabled", "short_min", "short_max", "max_per_side")},
             "universe": uni}
 
 
@@ -374,7 +374,7 @@ def gap_picks(gap, quotes):
             continue
         g = (o / u["prevClose"] - 1) * 100
         row = {**u, "open": o, "gap": round(g, 2)}
-        if r.get("long_floor", -100) < g <= r["long_gap"]:
+        if r.get("long_enabled", True) and r.get("long_floor", -100) < g <= r["long_gap"]:
             longs.append({**row, "side": "long"})
         elif r.get("short_enabled", True) and r["short_min"] <= g < r["short_max"] and u.get("canShort", True):
             shorts.append({**row, "side": "short"})

@@ -99,17 +99,16 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
         if (outlook.get("bias") or {}).get("score", 0) <= -30 and result and result.get("picks"):
             L.append("⚠️ 大盤偏空訊號強：做多候選開盤若跌破停損就不要進場（詳見大盤預估頁）")
     g = (result or {}).get("gap") if not reason else None
-    if g:
+    if g and g["rules"].get("short_enabled", True):
         r = g["rules"]
-        L.append(f"🎯 **開盤跳空**｜09:00 開盤後推播：做空（主要）開盤漲 {r['short_min']:g}%～{r['short_max']:g}% → 開盤賣、收盤買回"
-                 f"（3 年回測每筆約 −0.6%）；參考：開盤跌 {-r['long_gap']:g}%～{-r['long_floor']:g}% → 開盤買、收盤賣（約 +1.5%～2%）。"
-                 f"各最多 {r['max_per_side']} 檔、每檔 1 張，候選池 {len(g['universe'])} 檔。")
+        L.append(f"🎯 **開盤跳空做空**｜09:00 開盤後推播：開盤漲 {r['short_min']:g}%～{r['short_max']:g}% → 開盤賣、收盤買回"
+                 f"（最多 {r['max_per_side']} 檔、每檔 1 張，候選池 {len(g['universe'])} 檔；3 年回測每筆約 −0.6%）")
     if reason or not (result and result["picks"]):
         L.append("今天資料不足、暫不出候選。" if reason else "今天沒有任何一檔通過全部條件。")
         if reason:
             L.append(_md(reason))
     else:
-        L.append("📈 **做多候選（主要）**｜⚠️ 3 年回測每筆平均淨虧約 0.6%，請控制部位")
+        L.append("📈 **做多候選**｜⚠️ 3 年回測每筆平均淨虧約 0.6%，請控制部位")
         for p in result["picks"]:
             L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
@@ -117,7 +116,7 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
                      + f"\n{_md(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:
-        L.append("\n**── 參考・舊做空候選（先賣後買）──**\n⚠️ 只供參考：3 年回測每筆平均淨虧約 0.7%")
+        L.append("\n**── 做空候選（先賣後買）──**\n⚠️ 3 年回測每筆平均淨虧約 0.7%")
         for p in shorts:
             L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
