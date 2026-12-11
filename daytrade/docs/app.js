@@ -1107,8 +1107,8 @@ function drawOutlook(cv, O) {
     var yy = Math.round(y(r.price)) + 0.5;
     g.strokeStyle = acc; g.globalAlpha = 0.45; g.setLineDash([4, 3]);
     g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
-    g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = acc; g.textAlign = "left";
-    g.fillText((r.ratio * 100).toFixed(1) + "% " + Math.round(r.price), W - padR + 4, yy);
+    g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = acc; g.textAlign = "right";
+    g.fillText((r.ratio * 100).toFixed(1) + "% " + Math.round(r.price), W - 2, yy);
   });
   // 價格軸（避開費波標籤，避免重疊）
   g.fillStyle = mute;
