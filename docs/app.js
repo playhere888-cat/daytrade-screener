@@ -606,8 +606,8 @@ function startLivePoll() {
   tick();
 }
 function setLiveTile(k, z, y, t) {
-  // 指數自己的成交時間到 13:30 就是收盤價（夜盤監控仍會更新檔案時間，不能拿來當「即時」）
-  t = t && t >= "13:30" ? "收盤 13:30" : "即時 " + (t || "");
+  // 用指數自己的時間判斷收盤（夜盤監控仍會更新檔案時間，不能拿來當「即時」）
+  t = t && t >= "13:33" ? "收盤" : "即時 " + (t || "");   // 指數正式收盤約 13:33 公布
   var chg = (z / y - 1) * 100, v = document.getElementById("lv-" + k + "-v"), s = document.getElementById("lv-" + k + "-s");
   if (v) v.textContent = k === "twse" ? fi(z) : f2(z);
   if (s) { s.textContent = (chg >= 0 ? "▲ " : "▼ ") + fp(chg) + "（" + t + "）"; s.className = "small " + cls(chg); }
