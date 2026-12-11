@@ -128,14 +128,14 @@ def _sum(rows):
             "winRate": round(len(win) / len(tr) * 100) if tr else None}
 
 
-def simulate_gap(p, q, rc, capital=1000000):
-    """開盤跳空單：開盤價進場、收盤價出場（做多買→賣；做空賣→買）。每筆以 capital 元計（股價差很大，不用「每檔 1 張」）。"""
+def simulate_gap(p, q, rc):
+    """開盤跳空單：開盤價進場、收盤價出場（做多買→賣；做空賣→買）。跟其他候選一樣每檔 1 張（rc["shares"] 股）。"""
     o, c = (q or {}).get("open"), (q or {}).get("close")
     base = {"symbol": p["symbol"], "name": p["name"], "gap": p.get("gap"), "prevClose": p.get("prevClose"),
             "open": o, "high": (q or {}).get("high"), "low": (q or {}).get("low"), "close": c}
     if not (isinstance(o, (int, float)) and isinstance(c, (int, float)) and o > 0 and c > 0):
         return {**base, "result": "nodata"}
-    n = capital / o
+    n = rc["shares"]
     buy, sell = (o * n, c * n) if p["side"] == "long" else (c * n, o * n)
     gross = round(sell - buy)
     net = gross - _cost(buy, sell, rc)
@@ -144,23 +144,25 @@ def simulate_gap(p, q, rc, capital=1000000):
 
 
 def review_day(doc, snap, rc, gap_rules=None):
-    """gap_rules：現行開盤跳空規則（策略調整後，過去的日子也用新規則重算）。"""
+    """主要＝做多候選（舊名單）＋開盤跳空做空；參考＝開盤跳空跌深買進＋舊做空候選。全部每檔 1 張。
+    gap_rules：現行開盤跳空規則（策略調整後，過去的日子也用新規則重算）。"""
     from .screen import gap_picks
     qs = (snap or {}).get("quotes", {})
     longs = [{**simulate(p, qs.get(p["symbol"]), rc), "rank": p.get("rank")} for p in doc.get("picks", [])]
     shorts = [{**simulate(p, qs.get(p["symbol"]), rc, short=True), "rank": p.get("rank")} for p in doc.get("shorts", [])]
-    out = {"date": doc["tradeDate"], "longs": longs, "shorts": shorts, **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
-           "sumLong": _sum(longs), "sumShort": _sum(shorts), "sumRef": _sum(longs + shorts)}
-    if doc.get("gap"):   # 主要策略：開盤跳空
+    out = {"date": doc["tradeDate"], "mode": 2, "longs": longs, "shorts": shorts,
+           **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
+           "sumLong": _sum(longs), "sumShort": _sum(shorts)}
+    gL, gS = [], []
+    if doc.get("gap"):
         g = {**doc["gap"], "rules": {**doc["gap"].get("rules", {}), **(gap_rules or {})}}
         gl, gs = gap_picks(g, qs)
-        cap = g["rules"].get("capital", 1000000)
-        gL = [simulate_gap(p, qs.get(p["symbol"]), rc, cap) for p in gl]
-        gS = [simulate_gap(p, qs.get(p["symbol"]), rc, cap) for p in gs]
-        out.update(gapLongs=gL, gapShorts=gS, sumGapLong=_sum(gL), sumGapShort=_sum(gS), sum=_sum(gL + gS),
+        gL = [simulate_gap(p, qs.get(p["symbol"]), rc) for p in gl]
+        gS = [simulate_gap(p, qs.get(p["symbol"]), rc) for p in gs]
+        out.update(gapLongs=gL, gapShorts=gS, sumGapLong=_sum(gL), sumGapShort=_sum(gS),
                    **({"gapRefilled": True} if doc.get("gapRefilled") else {}))
-    else:
-        out["sum"] = out["sumRef"]
+    out["sum"] = _sum(longs + gS)          # 主要：做多候選＋跳空做空
+    out["sumRef"] = _sum(gL + shorts)      # 參考：跳空跌深買進＋舊做空候選
     return out
 
 

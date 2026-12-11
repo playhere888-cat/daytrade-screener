@@ -56,6 +56,10 @@ LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:36
                 "flow": True, "flow_ratio": 0.05, "flow_min": 30_000_000, "flow_max": 500_000_000, "flow_start_min": 5,
                 "flow_pct_min": 1.0, "flow_pct_max": 7.5, "flow_cooldown_sec": 1800, "flow_max_per_code": 3, "flow_max_lines": 8,
                 "flow_cost_pct": 0.35,
+                # 盤中選股訊號（收錄清單、約每分鐘一輪）：09:30～12:30，漲 3%～8% 站在當日最高附近、在開盤價之上、
+                # 成交值進度 ≥ 近5日均成交值 × 已過時間比例 × pick_pace → 強勢；跌幅對稱、在當日最低附近 → 弱勢（可當沖才發）。每檔每天一次。
+                "pick": True, "pick_start_min": 30, "pick_end_min": 210, "pick_pct_min": 3.0, "pick_pct_max": 8.0,
+                "pick_hl_pct": 0.5, "pick_pace": 1.5, "pick_max_lines": 8,
                 "watch": [], "near_pct": 0.5, "price_alerts": [], "max_failures": 20, "report_every_min": 30}
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
       "Accept-Language": "zh-TW,zh;q=0.9", "Referer": "https://mis.twse.com.tw/stock/index?lang=zhHant"}
@@ -157,11 +161,41 @@ class Monitor:
         return (kind, f"{'🟥多' if kind == 'long' else '🟩空'} {code} {name} {z:g}（{pct:+.1f}%）"
                       f"{round(dt)}秒成交 {val / 1e8:.2f} 億（門檻 {thr * dt / 60 / 1e8:.2f} 億）")
 
-    def flow_eval(self):
-        """收盤後：每則大單訊號從訊號價到最後成交價的報酬（多：收/訊號−1；空：訊號/收−1），扣約 flow_cost_pct 成本。"""
+    def pick(self, q, now_ts):
+        """盤中選股訊號：強勢創高／弱勢破底＋量增（未回測，收盤後自動算到收盤的結果）。q 是同一輪的即時報價。"""
+        lc, code, z, y = self.lc, q.get("code"), q.get("z"), q.get("y")
+        if not lc.get("pick") or not code or not z or not y or q.get("est") or not q.get("o") or not q.get("v"):
+            return None
+        mins = self._mins(now_ts)
+        if not lc["pick_start_min"] <= mins < lc["pick_end_min"]:
+            return None
+        info = self.uinfo.get(code) or {}
+        u = self.ustate.setdefault(code, {})
+        if info.get("x") or u.get("picked") or not info.get("avgVal"):
+            return None
+        pct, o, h, l = (z - y) / y * 100, q["o"], q.get("h") or z, q.get("l") or z
+        val = q["v"] * 1000 * z
+        pace = val / (info["avgVal"] * min(1.0, mins / 270))
+        if pace < lc["pick_pace"]:
+            return None
+        band = lc["pick_hl_pct"] / 100
+        if lc["pick_pct_min"] <= pct <= lc["pick_pct_max"] and z >= h * (1 - band) and z > o:
+            kind = "long"
+        elif -lc["pick_pct_max"] <= pct <= -lc["pick_pct_min"] and z <= l * (1 + band) and z < o and info.get("dt", True) and not info.get("dts"):
+            kind = "short"
+        else:
+            return None
+        u["picked"] = True
+        name = q.get("name") or info.get("name") or ""
+        self._event(now_ts, type="pick", code=code, name=name, side=kind, z=z, pct=round(pct, 2), pace=round(pace, 1))
+        return (kind, f"{'🟥強' if kind == 'long' else '🟩弱'} {code} {name} {z:g}（{pct:+.1f}%）"
+                      f"{'貼近最高' if kind == 'long' else '貼近最低'}，量 {pace:.1f} 倍")
+
+    def flow_eval(self, etype="flow"):
+        """收盤後：每則大單（或盤中選股）訊號從訊號價到最後成交價的報酬（多：收/訊號−1；空：訊號/收−1），扣約 flow_cost_pct 成本。"""
         rows = []
         for e in self.events:
-            if e.get("type") != "flow" or not (self.quotes.get(e["code"]) or {}).get("p"):
+            if e.get("type") != etype or not (self.quotes.get(e["code"]) or {}).get("p"):
                 continue
             c = self.quotes[e["code"]]["p"]
             r = (c / e["z"] - 1) * 100 if e["side"] == "long" else (e["z"] / c - 1) * 100
@@ -722,12 +756,13 @@ def save_minutes(mon, day, run=None, keep=120):
 FLOW_DIR = os.path.join("data", "flow")
 
 
-def save_flow(mon, day, summary):
-    """大單打入訊號與到收盤的結果存 data/flow/D.json（累積後用來評估訊號好不好）。"""
+def save_flow(mon, day, summary, pick_summary=None):
+    """大單打入／盤中選股訊號與到收盤的結果存 data/flow/D.json（累積後用來評估訊號好不好）。"""
     try:
         os.makedirs(FLOW_DIR, exist_ok=True)
         with open(os.path.join(FLOW_DIR, f"{day}.json"), "w", encoding="utf-8") as f:
-            json.dump({"date": day, "summary": summary, "events": [e for e in mon.events if e.get("type") == "flow"]},
+            json.dump({"date": day, "summary": summary, "pickSummary": pick_summary,
+                       "events": [e for e in mon.events if e.get("type") in ("flow", "pick")]},
                       f, ensure_ascii=False, separators=(",", ":"))
     except OSError:
         pass
@@ -914,7 +949,7 @@ def hm(s, base):
 
 
 class GapWatch:
-    """主要策略「開盤跳空」：開盤後抓候選池的開盤價，跌 7%～9.5% 的推播（做多、收盤賣），13:20 提醒收盤出場。"""
+    """開盤跳空：開盤後抓候選池的開盤價，漲 7%～9.5% 做空（主要）、跌 7%～9.5% 買進（參考）推播，13:20 提醒收盤出場。"""
 
     def __init__(self, gap, today):
         self.gap = gap if gap and gap.get("universe") else None
@@ -949,11 +984,18 @@ class GapWatch:
 
     @staticmethod
     def text(picks, late=False):
-        cap = "每筆約 100 萬，" if picks else ""
-        lines = [f"{'🟥買' if p['side'] == 'long' else '🟩空'} {p['symbol']} {p['name']} 開 {p['open']:g}（{p['gap']:+.2f}%，昨收 {p['prevClose']:g}）"
-                 for p in picks]
-        return ("🎯 開盤跳空選股" + ("（補充：較晚開出）" if late else "") + "：開盤跌 7%～9.5% → 開盤買、收盤賣（13:25～13:30 收盤集合競價出場）\n"
-                + "\n".join(lines) + f"\n{cap}3 年回測平均每筆約 +1.5%～2%，但單筆可能虧；收盤若鎖跌停會賣不掉、要留到隔天。")
+        S = [p for p in picks if p["side"] == "short"]
+        L = [p for p in picks if p["side"] == "long"]
+        row = lambda p: f"{p['symbol']} {p['name']} 開 {p['open']:g}（{p['gap']:+.2f}%，昨收 {p['prevClose']:g}）"
+        out = ["🎯 開盤跳空選股" + ("（補充：較晚開出）" if late else "") + "（每檔 1 張，13:25～13:30 收盤集合競價出場）"]
+        if S:
+            out.append("🟩 做空（主要）：開盤漲 7%～9.5% → 開盤賣、收盤買回")
+            out += ["　" + row(p) for p in S]
+            out.append("　⚠️ 3 年回測每筆約 −0.6%（收盤常鎖漲停買不回），請控制部位")
+        if L:
+            out.append("🟥 參考：開盤跌 7%～9.5% → 開盤買、收盤賣（3 年回測每筆約 +1.5%～2%）")
+            out += ["　" + row(p) for p in L]
+        return "\n".join(out)
 
 
 def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
@@ -973,7 +1015,11 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         picks = read_picks()
         T = load_targets(cfg, d=picks)
         attach_avg(T)
-        gw = GapWatch(picks.get("gap") if picks.get("tradeDate") == today.strftime("%Y-%m-%d") else None, today)
+        _g = picks.get("gap") if picks.get("tradeDate") == today.strftime("%Y-%m-%d") else None
+        if _g:   # 用現行規則（策略調整後，已產生的候選池也跟著用新規則）
+            from .screen import gap_cfg
+            _g = {**_g, "rules": {**_g.get("rules", {}), **{k: v for k, v in gap_cfg(cfg).items() if k not in ("enabled", "price_min", "value20_min")}}}
+        gw = GapWatch(_g, today)
         st.info("開盤跳空候選池", len(gw.pending))
         st.info("大單門檻（萬元）", {c: round(Monitor(T, lc).thr(c, "big") / 1e4) for c in T})
         st.info("候選日期", picks.get("tradeDate"))
@@ -1040,7 +1086,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
             f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
             f"到 {lc['end']}。通知：接近進場／進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
-            f"{lc['big_window_sec']}秒大額成交與委買賣大單（門檻依各檔均量調整）；做多策略 09:05 後、做空訊號 09:15 後。" + ("；全市場大單打入（多／空）約每分鐘掃一次。" if lc["flow"] and uni_chunks else ""), stats)
+            f"{lc['big_window_sec']}秒大額成交與委買賣大單（門檻依各檔均量調整）；做多策略 09:05 後、做空訊號 09:15 後。" + ("；全市場大單打入（多／空）約每分鐘掃一次" + ("；09:30～12:30 盤中選股訊號（強勢貼近最高／弱勢貼近最低＋量增）" if lc["pick"] else "") + "。" if lc["flow"] and uni_chunks else ""), stats)
     last_report, quiet_polls, streak, alerted = now_fn(), 0, 0, False
     while now_fn() < end:
         t0 = now_fn()
@@ -1103,15 +1149,15 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                     stats["alerts"] += 1
                     dc_send(GapWatch.text(new, late), stats)
                 elif gw.done and not gw.picked:
-                    dc_send("🎯 開盤跳空選股：今天沒有開盤跌 7%～9.5% 的股票，主要策略今天不做", stats)
+                    dc_send("🎯 開盤跳空選股：今天沒有開盤漲／跌 7%～9.5% 的股票，跳空單今天不做", stats)
             if gw.picked and not gw.reminded and now_fn() >= hm("13:20", today):
                 gw.reminded = True
                 rows = []
                 for p in gw.picked:
                     z = (mon.state.get(p["symbol"]) or {}).get("z") or (mon.quotes.get(p["symbol"]) or {}).get("p")
                     r = ((z / p["open"] - 1) * 100 if p["side"] == "long" else (p["open"] / z - 1) * 100) if z else None
-                    rows.append(f"{p['symbol']} {p['name']} 開 {p['open']:g} → 現 {z if z else '—'}" + (f"（{r:+.2f}%）" if r is not None else ""))
-                dc_send("⏰ 開盤跳空部位：13:25～13:30 收盤集合競價出場（用收盤價賣出）\n" + "\n".join(rows), stats)
+                    rows.append(f"{'空' if p['side'] == 'short' else '買'} {p['symbol']} {p['name']} 開 {p['open']:g} → 現 {z if z else '—'}" + (f"（{r:+.2f}%）" if r is not None else ""))
+                dc_send("⏰ 開盤跳空部位：13:25～13:30 收盤集合競價出場（做多賣出／做空買回）\n" + "\n".join(rows), stats)
             if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
                 mon.feed_fut(fetch_fut_quote(cfg), ts)
             if stats["polls"] % 4 == 3:   # 到價提醒清單約每分鐘同步一次（盤中新增即生效）
@@ -1154,14 +1200,18 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                                 exch = resolve_ex(T)
                             dc_send(f"🔔 到價提醒已啟用：{_a['code']} {_a.get('name', '')} {'突破' if _a['dir'] == 'up' else '跌破'} {_a['price']:g}", stats, alerts=True)
             if uni_chunks and stats["polls"] % 4 == 2:   # 全清單即時股價約每分鐘一輪＋大單打入掃描
-                flows = []
+                flows, ups = [], []
                 for chunk in uni_chunks:
                     try:
                         _raw, _arr = mis.fetch(chunk)
                         for _m in _arr or []:
-                            f = mon.flow(parse_msg(_m), ts)
+                            _q = parse_msg(_m)
+                            f = mon.flow(_q, ts)
                             if f:
                                 flows.append(f)
+                            f = mon.pick(_q, ts)
+                            if f:
+                                ups.append(f)
                     except Exception:  # noqa: BLE001  單批失敗跳過，下一輪再抓
                         break
                 if flows:   # 一輪合併成一則，避免洗版
@@ -1170,6 +1220,15 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                     stats["flows"] = stats.get("flows", 0) + len(flows)
                     text = ("💥 大單打入（盤中選股提示，未回測，只供參考）\n" + "\n".join(f[1] for f in flows[:lc["flow_max_lines"]])
                             + (f"\n…另 {len(flows) - lc['flow_max_lines']} 檔見網站" if len(flows) > lc["flow_max_lines"] else ""))
+                    dc_send(text, stats)
+                    print("🔔", text)
+                if ups:
+                    ups.sort(key=lambda f: f[0])
+                    stats["alerts"] += 1
+                    stats["picks"] = stats.get("picks", 0) + len(ups)
+                    n = lc["pick_max_lines"]
+                    text = ("📈 盤中選股訊號（強勢貼近最高／弱勢貼近最低＋量增，未回測，只供參考）\n" + "\n".join(f[1] for f in ups[:n])
+                            + (f"\n…另 {len(ups) - n} 檔見網站" if len(ups) > n else ""))
                     dc_send(text, stats)
                     print("🔔", text)
             write_events(mon, today.strftime("%Y-%m-%d"), ts)   # 每輪更新即時指數檔，網站輪詢讀取
@@ -1181,13 +1240,15 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         backoff = min(4, 1 + streak // 5)
         sleep(max(1.0, lc["poll_sec"] * backoff - (now_fn() - t0).total_seconds()))
     try:
-        fe = mon.flow_eval()
-        if fe["long"]["n"] or fe["short"]["n"]:
-            msg = "、".join(f"{'多' if k == 'long' else '空'} {v['n']} 則 平均 {v['avg']:+.2f}% 勝率 {v['win']}%"
-                           for k, v in fe.items() if v["n"])
-            run.note(f"大單打入訊號到收盤（扣成本約 {lc['flow_cost_pct']}%）：{msg}")
-            dc_send(f"📊 今日大單打入訊號結果（訊號價→收盤，扣成本約 {lc['flow_cost_pct']}%）：{msg}", stats)
-            save_flow(mon, today.strftime("%Y-%m-%d"), fe)
+        fe, pe = mon.flow_eval(), mon.flow_eval("pick")
+        for lab, ev in (("大單打入", fe), ("盤中選股", pe)):
+            if ev["long"]["n"] or ev["short"]["n"]:
+                msg = "、".join(f"{'多' if k == 'long' else '空'} {v['n']} 則 平均 {v['avg']:+.2f}% 勝率 {v['win']}%"
+                               for k, v in ev.items() if v["n"])
+                run.note(f"{lab}訊號到收盤（扣成本約 {lc['flow_cost_pct']}%）：{msg}")
+                dc_send(f"📊 今日{lab}訊號結果（訊號價→收盤，扣成本約 {lc['flow_cost_pct']}%）：{msg}", stats)
+        if any(ev[k]["n"] for ev in (fe, pe) for k in ("long", "short")):
+            save_flow(mon, today.strftime("%Y-%m-%d"), fe, pe)
     except Exception as ex:  # noqa: BLE001
         run.note(f"大單訊號結算失敗：{ex!r}"[:200])
     write_events(mon, today.strftime("%Y-%m-%d"))

@@ -123,5 +123,12 @@ def test_gap_universe_picks_and_review():
     assert [p["symbol"] for p in gl] == ["A"] and gs == []     # B 開跌停（-10%）不做
     d = review.review_day({"tradeDate": "2026-12-14", "picks": [], "shorts": [], "gap": g}, {"quotes": q}, RC)
     r = d["gapLongs"][0]
-    assert r["entry"] == 92.0 and r["exit"] == 95.0 and 28500 < r["net"] < 30000   # 100 萬 × 3.26% − 手續費約 1700 − 證交稅約 1550
-    assert d["sum"]["trades"] == 1 and d["sumRef"]["n"] == 0
+    assert r["entry"] == 92.0 and r["exit"] == 95.0 and 2650 < r["net"] < 2750   # 1 張：3000 − 手續費約 160 − 證交稅約 143
+    assert d["mode"] == 2 and d["sum"]["trades"] == 0 and d["sumRef"]["trades"] == 1   # 跌深買進只列參考
+    # 開盤漲 7%～9.5% 做空（主要），開在漲停的不做；主要合計＝做多候選＋跳空做空
+    q2 = {"A": {"open": 108.0, "high": 109, "low": 104, "close": 105.0}, "B": {"open": 110.0, "high": 110, "low": 110, "close": 110.0}}
+    gl, gs = screen.gap_picks(g, q2)
+    assert gl == [] and [p["symbol"] for p in gs] == ["A"]
+    d = review.review_day({"tradeDate": "2026-12-14", "picks": [], "shorts": [], "gap": g}, {"quotes": q2}, RC)
+    r = d["gapShorts"][0]
+    assert r["entry"] == 108.0 and r["exit"] == 105.0 and 2600 < r["net"] < 2700 and d["sum"]["trades"] == 1

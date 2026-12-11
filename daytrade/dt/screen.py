@@ -327,8 +327,8 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
             "gap": gap_universe(cfg, snaps, excl, ext)}
 
 
-GAP_DEFAULT = {"enabled": True, "long_gap": -7.0, "long_floor": -9.5, "short_enabled": False, "short_min": 7.0, "short_max": 9.5,
-               "price_min": 10.0, "value20_min": 200000000, "max_per_side": 5, "capital": 1000000}
+GAP_DEFAULT = {"enabled": True, "long_gap": -7.0, "long_floor": -9.5, "short_enabled": True, "short_min": 7.0, "short_max": 9.5,
+               "price_min": 10.0, "value20_min": 200000000, "max_per_side": 5}
 
 
 def gap_cfg(cfg):
@@ -338,7 +338,8 @@ def gap_cfg(cfg):
 def gap_universe(cfg, snaps, excl=None, ext=None):
     """開盤跳空選股的候選池（主要策略）：開盤價要到 09:00 才知道，盤前只列出流動性夠、可當沖的股票與門檻。
     開盤比昨收跌 7%～9.5%（開在跌停的不做：常整天鎖死、收盤賣不掉）→ 開盤買、收盤賣。
-    開盤漲 7%～9.5% 放空預設停用：收盤常鎖漲停買不回，把鎖死的算成隔天才回補就變成虧錢。"""
+    做空（主要）：開盤漲 7%～9.5% → 開盤賣、收盤買回（3 年回測悲觀每筆約 −0.6%：收盤常鎖漲停買不回）。
+    做多的「開盤跌 7%～9.5% 買進」改列參考（主要做多用舊候選名單）。"""
     gc = gap_cfg(cfg)
     if not gc["enabled"] or not snaps:
         return None
@@ -357,7 +358,7 @@ def gap_universe(cfg, snaps, excl=None, ext=None):
         uni.append({"symbol": code, "name": q["name"], "market": q["market"], "prevClose": c,
                     "canShort": dt_check(e, short=True)[1]})
     uni.sort(key=lambda x: x["symbol"])
-    return {"rules": {k: gc[k] for k in ("long_gap", "long_floor", "short_enabled", "short_min", "short_max", "max_per_side", "capital")},
+    return {"rules": {k: gc[k] for k in ("long_gap", "long_floor", "short_enabled", "short_min", "short_max", "max_per_side")},
             "universe": uni}
 
 
