@@ -21,9 +21,18 @@
   "outlook_filter": {
     "enabled": true,
     "tiers": [
-      [-80, 0],
-      [-50, 2],
-      [-30, 4]
+      [
+        -80,
+        0
+      ],
+      [
+        -50,
+        2
+      ],
+      [
+        -30,
+        4
+      ]
     ],
     "mode": "limgap"
   },
@@ -254,5 +263,19 @@
   },
   "long": {
     "w_inst": 0
+  },
+  "short": {
+    "enabled": true,
+    "chg_max": -1.0,
+    "close_pos_max": 0.4,
+    "rr_min": 1.0,
+    "max_picks": 5,
+    "vol_ratio_min": 1.5,
+    "amp5_min": 2.5,
+    "turnover_min": 100000000,
+    "pat_big_up": 4.0,
+    "pat_flat_max": 2.0,
+    "pat_flat_pos": 0.55,
+    "pat_fake_pos": 0.5
   }
 }

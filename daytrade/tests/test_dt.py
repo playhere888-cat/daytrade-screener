@@ -428,6 +428,15 @@ if __name__ == "__main__":
 
 
 class InstByDate(unittest.TestCase):
+    def test_live_quotes(self):
+        from dt import live as L
+        mon = L.Monitor({}, L.live_cfg({}))
+        mon.feed_quote(L.parse_msg({"c": "2330", "z": "1050", "y": "1000", "o": "1010", "h": "1060", "l": "1005", "v": "12345", "t": "10:01:02"}))
+        self.assertEqual(mon.quotes["2330"]["p"], 1050.0)
+        self.assertEqual(mon.quotes["2330"]["chg"], 5.0)
+        mon.feed_quote(L.parse_msg({"c": "1101", "z": "-", "y": "24.2"}))
+        self.assertNotIn("1101", mon.quotes)  # 無成交價不記錄
+
     def test_twse_t86_by_name(self):
         obj = {"stat": "OK", "fields": ["證券代號", "證券名稱", "外陸資買進股數(不含外資自營商)", "外陸資賣出股數(不含外資自營商)",
                                         "外陸資買賣超股數(不含外資自營商)", "外資自營商買進股數", "外資自營商賣出股數", "外資自營商買賣超股數",

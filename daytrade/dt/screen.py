@@ -105,9 +105,11 @@ def round_up(p):
 
 
 # ---------- 做空（先賣後買）：把做多規則鏡像過來 ----------
-SHORT_DEFAULT = {"enabled": False, "chg_max": -2.0, "close_pos_max": 0.33, "stop_pct": 0.02,
+SHORT_DEFAULT = {"enabled": True, "chg_max": -1.0, "close_pos_max": 0.4, "stop_pct": 0.02,
                  "high_stop_band": [1.02, 1.03], "target_min_pct": 0.03, "target_max_pct": 0.05,
-                 "rr_min": 1.2, "max_picks": 5}
+                 "rr_min": 1.0, "max_picks": 5,
+                 "vol_ratio_min": 1.5, "amp5_min": 2.5, "turnover_min": 100000000,
+                 "pat_big_up": 4.0, "pat_flat_max": 2.0, "pat_flat_pos": 0.55, "pat_fake_pos": 0.5}
 SHORT_CHECKS = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "非處置/注意", "可先賣後買當沖", "轉弱型態",
                 "昨日漲幅未逾8%", "昨日未跌停", "三條價格可計算", "進場離跌停夠遠", "風報比"]
 SHORT_BASE = ["歷史天數", "成交金額", "量能倍數", "5日平均振幅%", "轉弱型態"]
@@ -117,20 +119,20 @@ SHORT_PAT = {"big_up": 5.0, "flat_max": 1.5, "flat_pos": 0.5, "fake_pos": 0.4, "
 
 def weak_pattern(q, hist, chg, pos, sc, look=None):
     """做空的三種轉弱型態，回傳名稱（沒有就 None）：
-    收弱＝收跌 ≥2% 且收在低檔；放量不漲＝前一天大漲 ≥5%、昨天量更大卻漲不到 1.5% 且收在下半段；
-    假突破＝盤中過前 20 日高點、收盤又跌回高點下方且收在下段（上影線長）。"""
+    收弱＝收跌達 chg_max 且收在低檔；放量不漲＝前一天大漲、昨天量更大卻漲不多且收在下半段；
+    假突破＝盤中過前 20 日高點、收盤又跌回高點下方且收在下段（上影線長）。門檻在 short 設定可調。"""
     if chg is not None and chg <= sc["chg_max"] and pos is not None and pos <= sc["close_pos_max"]:
         return "收弱"
     if hist and chg is not None and pos is not None:
         p = hist[-1]
         pchg = (p["close"] - p["prev_close"]) / p["prev_close"] * 100 if p.get("prev_close") else None
-        if pchg is not None and pchg >= SHORT_PAT["big_up"] and q["volume"] >= p["volume"] \
-                and chg <= SHORT_PAT["flat_max"] and pos <= SHORT_PAT["flat_pos"]:
+        if pchg is not None and pchg >= sc.get("pat_big_up", SHORT_PAT["big_up"]) and q["volume"] >= p["volume"] \
+                and chg <= sc.get("pat_flat_max", SHORT_PAT["flat_max"]) and pos <= sc.get("pat_flat_pos", SHORT_PAT["flat_pos"]):
             return "放量不漲"
     look = look if look is not None else hist
     if len(look) >= SHORT_LOOK and pos is not None:
         h20 = max(h["high"] for h in look[-SHORT_LOOK:])
-        if q["high"] > h20 and q["close"] < h20 and pos <= SHORT_PAT["fake_pos"]:
+        if q["high"] > h20 and q["close"] < h20 and pos <= sc.get("pat_fake_pos", SHORT_PAT["fake_pos"]):
             return "假突破"
     return None
 
@@ -168,11 +170,14 @@ def evaluate_short(cfg, q, hist, excl_by, ext=None, look=None):
     chg = (q["close"] - pc) / pc * 100 if pc else None
     rng = q["high"] - q["low"]
     pos = (q["close"] - q["low"]) / rng if rng > 0 else None
-    chk("成交金額", q["value"], f">={c['turnover_min']:.0f}", q["value"] >= c["turnover_min"])
-    chk("量能倍數", None if ratio is None else round(ratio, 2), f">={c['vol_ratio_min']}",
-        ratio is not None and ratio >= c["vol_ratio_min"])
-    chk("5日平均振幅%", None if amp5 is None else round(amp5, 2), f">={c['amp5_min']}",
-        amp5 is not None and amp5 >= c["amp5_min"])
+    tmin = sc.get("turnover_min", c["turnover_min"])
+    vmin = sc.get("vol_ratio_min", c["vol_ratio_min"])
+    amin = sc.get("amp5_min", c["amp5_min"])
+    chk("成交金額", q["value"], f">={tmin:.0f}", q["value"] >= tmin)
+    chk("量能倍數", None if ratio is None else round(ratio, 2), f">={vmin}",
+        ratio is not None and ratio >= vmin)
+    chk("5日平均振幅%", None if amp5 is None else round(amp5, 2), f">={amin}",
+        amp5 is not None and amp5 >= amin)
     chk("非處置/注意", ",".join(excl_by) or "不在名單", "不在名單", not excl_by)
     dv, dok = dt_check(ext, short=True)
     chk("可先賣後買當沖", dv, "可", dok)

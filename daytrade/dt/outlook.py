@@ -474,36 +474,64 @@ def options_plan(spot, bias, wave_fc, fib_fc, txo, pcr):
         ctx.append("TXO 即時權利金未取得，以下履約價以指數價位推算，實際權利金請以期交所報價為準。")
     if pcr:
         ctx.append(f"Put/Call 未平倉比 {pcr:.0f}（>110 賣權部位偏重、氛圍偏空；<80 偏多氛圍）。")
+    zones = fib_fc.get("zones") or []
+    sups = sorted([z["mid"] for z in zones if z["mid"] < spot], reverse=True)
+    ress = sorted([z["mid"] for z in zones if z["mid"] > spot])
+    sup2 = sups[1] if len(sups) > 1 else None
+    res2 = ress[1] if len(ress) > 1 else None
+    days = txo["days"] if txo else None
+    def profit_put_spread():
+        t1 = f"指數跌到 {sup:,.0f} 支撐共振區（賣腳 {sup_k:,.0f} 附近）" if sup else "指數跌到支撐區"
+        return [f"第一目標：{t1} 時，價差價值接近最大獲利，先平一半鎖利。",
+                f"第二目標：跌破支撐續看 {sup2:,.0f} 時，剩餘部位可把賣腳下移一檔（展延價差）續抱，或全數了結。" if sup2 else "跌破支撐後剩餘部位可把賣腳下移續抱，或全數了結。",
+                "停利紀律：價差市價達最大獲利的 70% 就先出場，不等到期；指數反彈站回進場價上方（買腳履約價）且權利金剩一半以下就停損。"]
+    def profit_long_put():
+        return [f"第一目標：{sup:,.0f} 支撐區，先賣一半。" if sup else "先賣一半鎖利。",
+                f"第二目標：{sup2:,.0f}；到價或權利金漲到進場成本 2 倍時再賣一半，剩餘用移動停損（指數反彈 1% 就出場）。" if sup2 else "權利金漲到成本 2 倍時再賣一半，剩餘用移動停損。",
+                "時間停損：持有 3 個交易日指數沒跌破進場當日低點，就出場換倉或放棄，避免時間價值吃掉獲利。"]
+    def profit_call_spread():
+        t1 = f"指數漲到 {res:,.0f} 壓力共振區（賣腳 {res_k:,.0f} 附近）" if res else "指數漲到壓力區"
+        return [f"第一目標：{t1} 時先平一半鎖利。",
+                f"第二目標：突破壓力續看 {res2:,.0f} 時，剩餘部位可把賣腳上移一檔續抱，或全數了結。" if res2 else "突破壓力後剩餘部位可把賣腳上移續抱，或全數了結。",
+                "停利紀律：價差市價達最大獲利的 70% 就先出場；指數跌回進場價下方且權利金剩一半以下就停損。"]
+    def profit_long_call():
+        return [f"第一目標：{res:,.0f} 壓力區，先賣一半。" if res else "先賣一半鎖利。",
+                f"第二目標：{res2:,.0f}；到價或權利金漲到成本 2 倍時再賣一半，剩餘用移動停損（指數回落 1% 就出場）。" if res2 else "權利金漲到成本 2 倍時再賣一半，剩餘用移動停損。",
+                "時間停損：持有 3 個交易日指數沒突破進場當日高點，就出場換倉或放棄。"]
+    def profit_sell_spread():
+        return ["獲利目標：收到的權利金衰減到剩 30%（賺到 70%）就平倉，不等到期。",
+                "時間管理：到期前 5 天若指數仍遠離賣腳，可持有到期；指數逼近賣腳 1% 內就先平倉避險。",
+                "停損紀律：虧損達收到權利金的 2 倍就停損出場，不凹單。"]
     plans = []
     if score <= -50:
         plans.append({"name": "買進賣權價差（主策略）", "structure": f"買 {atm} Put ＋ 賣 {sup_k} Put",
                       "why": "強偏空＋修正進行中：價差把成本壓低，目標位就是費波支撐，到了就獲利了結。",
-                      "max_loss": "淨權利金（兩腳價差），不超過買單獨 Put 的一半左右", "invalid": f"指數站上 {res:,.0f} 壓力共振區即失效，停損出場。" if res else "指數站回壓力區即失效。"})
+                      "max_loss": "淨權利金（兩腳價差），不超過買單獨 Put 的一半左右", "profit": profit_put_spread(), "invalid": f"指數站上 {res:,.0f} 壓力共振區即失效，停損出場。" if res else "指數站回壓力區即失效。"})
         plans.append({"name": "買進賣權（積極）", "structure": f"買 {atm} Put",
                       "why": "若 C 波延伸到 1.618×A，單買 Put 的爆發力最大；代價是時間價值流失快。",
-                      "max_loss": "全部權利金", "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
+                      "max_loss": "全部權利金", "profit": profit_long_put(), "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
     elif score <= -10:
         plans.append({"name": "買進賣權價差", "structure": f"買 {atm} Put ＋ 賣 {sup_k} Put",
                       "why": "中性偏空：方向偏下但力道未確認，價差控制成本、目標對齊支撐。",
-                      "max_loss": "淨權利金", "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
+                      "max_loss": "淨權利金", "profit": profit_put_spread(), "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
         plans.append({"name": "賣出買權價差（收權利金）", "structure": f"賣 {res_k} Call ＋ 買 {(_strike(res * 1.02) if res else atm)} Call",
                       "why": "壓力區之上賣 Call 收租，適合預期漲不上去的盤；IV 偏高時更划算。",
-                      "max_loss": "兩履約價差距減淨收權利金", "invalid": f"突破 {res:,.0f} 並站穩即停損。" if res else "突破壓力即停損。"})
+                      "max_loss": "兩履約價差距減淨收權利金", "profit": profit_sell_spread(), "invalid": f"突破 {res:,.0f} 並站穩即停損。" if res else "突破壓力即停損。"})
     elif score < 10:
         plans.append({"name": "鐵兀鷹（區間收租、風險有限）", "structure": f"賣 {sup_k} Put＋買 {(_strike(sup * 0.98) if sup else atm)} Put；賣 {res_k} Call＋買 {(_strike(res * 1.02) if res else atm)} Call",
                       "why": "中性盤：指數在支撐與壓力共振區之間震盪，收時間價值；兩邊都有保護腳，最大損失固定。",
-                      "max_loss": "任一邊價差寬度減淨收權利金", "invalid": "任一邊被突破並站穩（收盤確認）就平倉該邊。"})
+                      "max_loss": "任一邊價差寬度減淨收權利金", "profit": profit_sell_spread(), "invalid": "任一邊被突破並站穩（收盤確認）就平倉該邊。"})
     elif score < 50:
         plans.append({"name": "買進買權價差", "structure": f"買 {atm} Call ＋ 賣 {res_k} Call",
                       "why": "中性偏多：目標對齊壓力共振區，價差降低成本。",
-                      "max_loss": "淨權利金", "invalid": f"跌破 {sup:,.0f} 支撐即失效。" if sup else "跌破支撐即失效。"})
+                      "max_loss": "淨權利金", "profit": profit_call_spread(), "invalid": f"跌破 {sup:,.0f} 支撐即失效。" if sup else "跌破支撐即失效。"})
     else:
         plans.append({"name": "買進買權價差（主策略）", "structure": f"買 {atm} Call ＋ 賣 {res_k} Call",
                       "why": "強偏多：順勢做多，目標壓力區；強勢突破後可把賣腳往上移。",
-                      "max_loss": "淨權利金", "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
+                      "max_loss": "淨權利金", "profit": profit_call_spread(), "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
         plans.append({"name": "買進買權（積極）", "structure": f"買 {atm} Call",
                       "why": "新上升波展開時爆發力最大；注意時間價值。",
-                      "max_loss": "全部權利金", "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
+                      "max_loss": "全部權利金", "profit": profit_long_call(), "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
     if txo and txo["days"] <= 3:
         ctx.append("到期只剩 3 天內：時間價值流失極快，買方策略縮小部位或改用下週/下月合約。")
     return {"context": ctx, "plans": plans,

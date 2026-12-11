@@ -97,6 +97,15 @@ class Monitor:
         self.fut = None                        # 台指期近月即時報價（期交所 API）
         self.fut_ticks = []                    # 台指期 1 分 K：[HHMM, 價, 量]
         self._fut_vol = 0                      # 上一筆累計量（算每分鐘量用）
+        self.quotes = {}                       # 即時股價（監控名單＋網站收錄全清單）：{code: {p, chg, o, h, l, v, t}}
+
+    def feed_quote(self, q):
+        """只記錄即時報價（網站顯示用），不觸發通知。"""
+        z, y = q.get("z"), q.get("y")
+        if q.get("code") and z and y:
+            self.quotes[q["code"]] = {"p": z, "chg": round((z - y) / y * 100, 2),
+                                      "o": q.get("o"), "h": q.get("h"), "l": q.get("l"),
+                                      "v": q.get("v"), "t": q.get("t", "")}
 
     def thr(self, code, kind):
         """大額成交（kind=big）／大掛單（kind=wall）門檻：依該檔近5日均成交值調整。"""
@@ -171,6 +180,7 @@ class Monitor:
 
     def feed(self, q, now_ts):
         code, z, y = q["code"], q["z"], q["y"]
+        self.feed_quote(q)
         if code not in self.T or z is None or not y:
             return []
         t, st, out = self.T[code], self._st(code), []
@@ -543,7 +553,7 @@ def write_events(mon, day, ts=None):
     try:
         os.makedirs(os.path.dirname(EVENTS_PATH), exist_ok=True)
         with open(EVENTS_PATH, "w", encoding="utf-8") as f:
-            json.dump({"date": day, "events": mon.events,
+            json.dump({"date": day, "events": mon.events, "quotes": mon.quotes,
                        "index": mon.index_block(ts or time.time())}, f, ensure_ascii=False, separators=(",", ":"))
     except OSError:
         pass
@@ -692,10 +702,20 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             st.warn(f"picks.json 是 {picks.get('tradeDate')} 的候選，不是今天的", "早上 screen 可能還沒跑完或失敗；看 debug-screen.html")
         st.info("名單", {c: (t["side"] or "自訂") for c, t in T.items()})
         if not T:
-            die(st, "沒有可監控的股票（picks.json 沒有候選、config.live.watch 也是空的）", "先執行 screen，或在 config.json 的 live.watch 加代號")
+            st.warn("沒有候選可監控（強偏空歸零或無候選）", "仍啟動：只供應指數與全清單即時股價給網站，不發個股通知")
     if run.failed_critical():
         return finish(run, stats)
     mon, mis, exch = Monitor(T, lc), mis or Mis(), resolve_ex(T)
+    # 網站即時股價：收錄清單（market.json 的股票）分批抓 MIS，約每分鐘更新一輪
+    uni_chunks = []
+    try:
+        with open(os.path.join(os.path.dirname(EVENTS_PATH), "market.json"), encoding="utf-8") as f:
+            _mk = json.load(f)
+        _codes = [f"{'tse' if s.get('mkt') == 'TWSE' else 'otc'}_{s['code']}.tw"
+                  for s in (_mk.get("stocks") or []) if s.get("code") and s["code"] not in T]
+        uni_chunks = [_codes[i:i + 40] for i in range(0, len(_codes), 40)]
+    except Exception:  # noqa: BLE001  拿不到清單就只供應監控名單的即時價
+        uni_chunks = []
     if now_fn() < start:
         wait = (start - now_fn()).total_seconds()
         run.note(f"等到 {lc['start']} 才開始（{int(wait)} 秒）")
@@ -777,6 +797,14 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                 break
             if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
                 mon.feed_fut(fetch_fut_quote(cfg), ts)
+            if uni_chunks and stats["polls"] % 4 == 2:   # 全清單即時股價約每分鐘一輪
+                for chunk in uni_chunks:
+                    try:
+                        _raw, _arr = mis.fetch(chunk)
+                        for _m in _arr or []:
+                            mon.feed_quote(parse_msg(_m))
+                    except Exception:  # noqa: BLE001  單批失敗跳過，下一輪再抓
+                        break
             write_events(mon, today.strftime("%Y-%m-%d"), ts)   # 每輪更新即時指數檔，網站輪詢讀取
         if (now_fn() - last_report).total_seconds() > lc["report_every_min"] * 60:
             last_report = now_fn()

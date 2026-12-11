@@ -543,11 +543,31 @@ function render() {
 // 來源一：即時監控寫的 live_events.json（每 20 秒輪詢；檔案由 Actions 約每 2 分鐘推送）。
 // 來源二：瀏覽器直連證交所 MIS（若瀏覽器允許跨域，更新更快；失敗就自動停用，退回來源一）。
 var liveTimer = null, misDirect = true;
+function applyLiveQuotes(qs) {
+  var lb = document.getElementById("live-breadth");
+  if (lb) {
+    var up = 0, dn = 0, lu = 0, ld = 0, t = "";
+    Object.keys(qs).forEach(function (c) {
+      var q = qs[c]; if (q.chg == null) return;
+      if (q.chg > 0) up++; else if (q.chg < 0) dn++;
+      if (q.chg >= 9.5) lu++; if (q.chg <= -9.5) ld++;
+      if (q.t > t) t = q.t;
+    });
+    lb.textContent = "盤中即時（收錄清單）：上漲 " + up + "・下跌 " + dn + "・漲停 " + lu + "・跌停 " + ld + (t ? "（" + t + "）" : "");
+  }
+  document.querySelectorAll("[data-lq]").forEach(function (el) {
+    var q = qs[el.getAttribute("data-lq")];
+    if (!q || q.p == null) return;
+    el.textContent = "即時 " + q.p + "（" + (q.chg > 0 ? "+" : "") + q.chg + "%）" + (q.t ? " " + q.t : "");
+    el.className = "lq " + (q.chg > 0 ? "up" : q.chg < 0 ? "down" : "");
+  });
+}
+function lqSpan(code) { return h("span", {"data-lq": code, class: "lq"}, ""); }
 function startLivePoll() {
   if (liveTimer) return;
   var tick = function () {
     fetch("data/live_events.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j) { LIVE = j; if (j.index) applyLiveIndex(j.index); } }).catch(function () {});
+      .then(function (j) { if (j) { LIVE = j; if (j.index) applyLiveIndex(j.index); if (j.quotes) applyLiveQuotes(j.quotes); } }).catch(function () {});
     if (misDirect) {
       fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw|otc_o00.tw&json=1&delay=0")
         .then(function (r) { return r.json(); })
@@ -630,7 +650,7 @@ function bottomNav() {
   var seen = lsGet("dt_disp_seen"), act = MARKET.disp ? (MARKET.disp.active || []).map(function (d) { return d.code + "@" + d.start; }) : [];
   if (state.tab === "disp") { lsSet("dt_disp_seen", act); seen = act; }
   var nd = act.filter(function (k) { return seen.indexOf(k) < 0; }).length;
-  return h("nav", {class: "bnav"}, [["picks", "候選"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"], ["ov", "總覽"]].map(function (x) {
+  return h("nav", {class: "bnav"}, [["picks", "當沖"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"], ["ov", "盤後總覽"]].map(function (x) {
     var on = state.tab === x[0];
     return h("button", {class: on ? "on" : "", "aria-current": on ? "page" : null, onclick: function () { goTab(x[0]); }},
       icon(x[0]), h("span", {}, x[1]), x[0] === "disp" && nd ? h("i", {class: "dot"}, nd) : null);
@@ -1097,7 +1117,7 @@ function briefTags(tags) { return h("div", {class: "chips"}, tags.map(function (
 
 function renderOverview() {
   var box = h("section", {class: "ovp"}), O = MARKET.ov;
-  if (!O) { box.appendChild(h("p", {class: "note"}, "總覽資料還沒產生。")); return box; }
+  if (!O) { box.appendChild(h("p", {class: "note"}, "盤後總覽資料還沒產生。")); return box; }
   ovMarket(box, O);
   ovLive(box);
   ovRank(box, O);
@@ -1144,6 +1164,21 @@ function renderOutlook() {
   if (O.night_chg != null) c2.appendChild(h("p", {class: "note"}, "台指夜盤 " + olPct(O.night_chg) + "（夜盤收盤後更新）"));
   c2.appendChild(h("p", {class: "note"}, "近兩年統計：費半單日跌逾 2% 時，台股隔日平均 −1.55%、81% 收跌；S&P 跌逾 2% 時平均 −2.82%。"));
   box.appendChild(c2);
+  // 選擇權策略建議
+  var op = O.options;
+  if (op) {
+    var c5 = ovCard("選擇權策略建議", "依綜合偏向＋波浪＋費波共振；TXO 台指選擇權");
+    (op.context || []).forEach(function (s) { c5.appendChild(h("p", {class: "note"}, "・" + s)); });
+    (op.plans || []).forEach(function (p) {
+      c5.appendChild(h("h4", {}, p.name));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "結構："), p.structure));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "理由："), p.why));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "最大損失："), p.max_loss, "｜", h("b", {}, "失效點："), p.invalid));
+      (p.profit || []).forEach(function (s, i) { c5.appendChild(h("p", {class: "note"}, h("b", {}, i === 0 ? "獲利操作：" : "　"), s)); });
+    });
+    c5.appendChild(h("p", {class: "note"}, op.note || ""));
+    box.appendChild(c5);
+  }
   // 波浪預測（獨立卡：圖＋浪表＋下一浪目標＋多尺度一致性）
   var c3 = ovCard("波浪預測", "加權指數日收盤；自動判讀僅供參考");
   var cv = h("canvas", {class: "olchart"});
@@ -1212,20 +1247,6 @@ function renderOutlook() {
     c4.appendChild(h("div", {class: "wrap"}, ft));
   }
   box.appendChild(c4);
-  // 選擇權策略建議
-  var op = O.options;
-  if (op) {
-    var c5 = ovCard("選擇權策略建議", "依綜合偏向＋波浪＋費波共振；TXO 台指選擇權");
-    (op.context || []).forEach(function (s) { c5.appendChild(h("p", {class: "note"}, "・" + s)); });
-    (op.plans || []).forEach(function (p) {
-      c5.appendChild(h("h4", {}, p.name));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "結構："), p.structure));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "理由："), p.why));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "最大損失："), p.max_loss, "｜", h("b", {}, "失效點："), p.invalid));
-    });
-    c5.appendChild(h("p", {class: "note"}, op.note || ""));
-    box.appendChild(c5);
-  }
   box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；費波與波浪是機率工具不是預言，請搭配停損紀律。"));
   requestAnimationFrame(function () { drawOutlook(cv, O); });
   return box;
@@ -1337,7 +1358,7 @@ function stockRow(s, extra) {
   return h("div", {class: "srow", onclick: function () { openDetail(p.code); }},
     h("div", {class: "sl"}, h("div", {}, h("b", {}, p.code), " " + p.name, pk ? h("span", {class: "badge pick"}, PICK_BY_CODE[p.code] ? "候選" : "空方候選") : null, dispBadge(m)),
       h("div", {class: "tag"}, (p.sec || "") + "　" + mktName(p.mkt) + (extra ? "　" + extra : ""))),
-    h("div", {class: "sr"}, h("b", {class: cls(m.chg)}, f2(m.close)), h("div", {class: cls(m.chg) + " small"}, fp(m.chg))));
+    h("div", {class: "sr"}, h("b", {class: cls(m.chg)}, f2(m.close)), h("div", {class: cls(m.chg) + " small"}, fp(m.chg)), lqSpan(p.code)));
 }
 function searchHits(t) {
   t = t.trim().toLowerCase();
@@ -1416,6 +1437,7 @@ function rulesBox() {
 function renderPicks() {
   var box = h("section", {});
   box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
+  box.appendChild(h("p", {class: "note", id: "live-breadth"}, ""));
   var OL = MARKET.outlook;
   if (OL && OL.bias) {
     var sc = OL.bias.score, of = PICKS && PICKS.outlookFilter;
@@ -1442,7 +1464,7 @@ function renderPicks() {
         t.appendChild(h("tr", {onclick: function () { openDetail(x.symbol, side); }},
           h("td", {}, x.rank), h("td", {}, h("b", {}, x.symbol), " " + x.name, dispBadge(s && s.m),
             (x.tags || []).indexOf("可能進處置") >= 0 && !(s && s.m && s.m.disp && s.m.disp.st) ? h("span", {class: "badge"}, "可能進處置") : null,
-            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")),
+            h("div", {class: "tag"}, (x.sector || "") + (x.posMax ? "・單筆≤" + fi(x.posMax[1]) + "萬" : "")), lqSpan(x.symbol),
             x.openMin != null ? h("div", {class: "tag"}, "開盤 " + f2(x.openMin) + "～" + f2(x.openHi != null ? x.openHi : x.openMax) + " 才做") : null),
           h("td", {class: "en"}, f2(x.entryPrice)), h("td", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice)),
           h("td", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice)), h("td", {}, f2(x.riskReward)), h("td", {}, f2(x.volumeRatio))));
@@ -1458,7 +1480,7 @@ function renderPicks() {
   }
   var pickCard = function (x, side) {
     return h("div", {class: "card", onclick: function () { openDetail(x.symbol, side); }},
-      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name, dispBadge(BY_CODE[x.symbol] && BY_CODE[x.symbol].m)), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market))),
+      h("div", {class: "row1"}, h("b", {}, x.rank + ". " + x.symbol + " " + x.name, dispBadge(BY_CODE[x.symbol] && BY_CODE[x.symbol].m)), h("span", {class: "tag"}, (x.sector || "") + " " + mktName(x.market)), lqSpan(x.symbol)),
       h("div", {class: "nums"},
         h("span", {}, (side === "short" ? "空進 " : "進場 "), h("b", {class: "en"}, f2(x.entryPrice))), h("span", {}, "停損 ", h("b", {class: side === "short" ? "up" : "down"}, f2(x.stopPrice))),
         h("span", {}, "目標 ", h("b", {class: side === "short" ? "down" : "up"}, f2(x.targetPrice))), h("span", {}, "風報比 ", h("b", {}, f2(x.riskReward)))),
@@ -1747,7 +1769,7 @@ function buildOverlay() {
   overlay = h("div", {class: "overlay"});
   var top = h("div", {class: "top"},
     h("button", {class: "btn", onclick: function () { overlay.remove(); overlay = null; document.body.style.overflow = ""; if (state.tab === "search") render(); }}, "← 返回"),
-    h("b", {}, p.code + " " + p.name), h("span", {class: "tag"}, (p.sec || "") + " " + mktName(p.mkt)),
+    h("b", {}, p.code + " " + p.name), h("span", {class: "tag"}, (p.sec || "") + " " + mktName(p.mkt)), lqSpan(p.code),
     CH.pick ? h("span", {class: "badge pick"}, (CH.side === "short" ? "今日做空候選 #" : "今日候選 #") + CH.pick.rank) : null,
     dispBadge(m), m.excluded ? h("span", {class: "badge"}, "排除名單：" + p.x.join("、")) : null,
     h("button", {class: "btn watch" + (isWatched(p.code) ? " on" : ""), onclick: function () { toggleWatch(p.code); buildOverlay(); }},
