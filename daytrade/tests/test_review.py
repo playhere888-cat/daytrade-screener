@@ -129,3 +129,13 @@ def test_fade_list():
     assert set(by) == {"LU", "PK"}
     assert by["LU"]["gapMin"] == 4.0 and by["LU"]["prevClose"] == 110 and by["PK"]["gapMin"] == 3.0
     assert screen.fade_list({**cfg, "fade": {"enabled": False}}, [hist, latest], []) == []
+
+
+def test_write_outputs_keeps_fades_and_generated_at(tmp_path):
+    import json as _j
+    from dt import output
+    res = {"latest_date": "2026-12-11", "picks": [], "shorts": {"picks": []}, "fades": [{"symbol": "1", "name": "a", "market": "TWSE", "prevClose": 10,
+                                                            "gapMin": 4.0, "gapMax": 9.5, "kind": "漲停"}]}
+    output.write_outputs("2026-12-14", res, None, [], out_dir=str(tmp_path))
+    d = _j.load(open(tmp_path / "picks.json", encoding="utf-8"))
+    assert d["fades"] and d["generatedAt"]
