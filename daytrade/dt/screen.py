@@ -234,8 +234,9 @@ def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
         score = (2.0 if "族群同弱" in tags else 0) + (1.5 if ("外資賣超" in tags or "投信賣超" in tags) else 0) \
             + (1.0 if m["pat"] in ("放量不漲", "假突破") else 0) + (0.5 if "均線轉弱" in tags else 0) \
             + min(m["ratio"], 10) / 10 + min(m["amp5"], 8) / 16
-        word = {"收弱": f"收跌{abs(m['chg']):.1f}%", "放量不漲": f"前日大漲後放量不漲（{m['chg']:+.1f}%）",
-                "假突破": f"假突破 20 日高後收回（{m['chg']:+.1f}%）"}[m["pat"]]
+        _chg = m["chg"] or 0.0   # 假突破型態不要求 chg，快照缺 prev_close 時可能是 None
+        word = {"收弱": f"收跌{abs(_chg):.1f}%", "放量不漲": f"前日大漲後放量不漲（{_chg:+.1f}%）",
+                "假突破": f"假突破 20 日高後收回（{_chg:+.1f}%）"}[m["pat"]]
         reason = f"{word}、量{m['ratio']:.1f}倍、成交{m['value'] / 1e8:.1f}億" + \
                  (f"、{sec}同族群{cluster[sec]}檔轉弱" if "族群同弱" in tags else "") + \
                  ("、外資賣超" if "外資賣超" in tags else "") + ("、投信賣超" if "投信賣超" in tags else "")

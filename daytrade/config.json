@@ -2,7 +2,7 @@
   "request_delay": 2.0,
   "retries": 2,
   "timeout": 30,
-  "keep_snapshots": 15,
+  "keep_snapshots": 800,
   "code_regex": "^[1-9][0-9]{3}$",
   "skip_dates": [],
   "min_rows": {
