@@ -1815,7 +1815,7 @@ function alertBanner(msg) {
   if (!b) { b = h("div", {id: "alert-banner", style: "position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:99;display:flex;flex-direction:column;gap:6px"}); document.body.appendChild(b); }
   var item = h("div", {style: "background:#1971c2;color:#fff;border-radius:12px;padding:10px 12px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)", onclick: function () { item.remove(); }}, msg);
   b.appendChild(item);
-  setTimeout(function () { item.remove(); }, 30000);
+  setTimeout(function () { item.remove(); }, 2000);
   try { if (window.Notification && Notification.permission === "granted") new Notification("公杯會到價提醒", {body: msg}); } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(200); } catch (e) {}
 }
@@ -1826,20 +1826,20 @@ function checkAlerts(qs) {
   var changed = false;
   lsGet("dt_watch").forEach(function (code) {
     var q = qs[code], s = BY_CODE[code];
-    if (!q || q.p == null || !s || alertMuted(code)) return;
+    if (!q || q.p == null || !s) return;
     levelsJS(s).forEach(function (lv) {
       var key = code + "|" + lv[0];
       if (fired.keys.indexOf(key) >= 0) return;
       if ((lv[2] === "up" && q.p >= lv[1]) || (lv[2] === "down" && q.p <= lv[1])) {
         fired.keys.push(key); changed = true;
-        alertBanner("🔔 " + code + " " + s.p.name + " 到價 " + lv[0] + " " + (lv[2] === "up" ? "突破" : "跌破") + " " + lv[1] + "，現價 " + q.p);
+        alertBanner("🔔 " + code + " " + s.p.name + " 到價 " + lv[0].replace(/（.*）/, "") + " " + (lv[2] === "up" ? "突破" : "跌破") + " " + lv[1] + "，現價 " + q.p);
       }
     });
   });
   if (changed) { try { localStorage.setItem("dt_alert_fired", JSON.stringify(fired)); } catch (e) {} }
 }
 function syncAlertsDC() {
-  var arr = lsGet("dt_watch").filter(function (c) { return BY_CODE[c] && !alertMuted(c); }).map(function (c) { return {code: c, kind: "levels", name: BY_CODE[c].p.name}; });
+  var arr = lsGet("dt_watch").filter(function (c) { return BY_CODE[c]; }).map(function (c) { return {code: c, kind: "levels", name: BY_CODE[c].p.name}; });
   var txt = "同步到價提醒：" + JSON.stringify({alerts: arr});
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { alertBanner("已複製同步指令，貼到 Muse 對話給大拇哥即可同步 DC 通知"); }, function () { alertBanner(txt); });
   else alertBanner(txt);
@@ -1886,16 +1886,9 @@ function renderSearch() {
     else results.appendChild(h("div", {class: "chips"}, rec.map(function (c) {
       return h("button", {class: "chip btn", onclick: function () { openDetail(c); }}, c + " " + BY_CODE[c].p.name); })));
     var w = lsGet("dt_watch").filter(function (c) { return BY_CODE[c]; });
-    results.appendChild(h("div", {class: "sh"}, h("h3", {}, "你的追蹤（到價提醒）"), w.length ? h("button", {class: "lnk", onclick: syncAlertsDC}, "同步 DC") : null));
-    if (!w.length) results.appendChild(h("p", {class: "note"}, "在個股頁按「☆ 追蹤」或「🔔 加入提醒」加入；追蹤中的股票會依關鍵價位（進場/停損/目標/R/S/樞紐）到價提醒，移除追蹤即停止。"));
-    w.forEach(function (c) {
-      var row = stockRow(BY_CODE[c]);
-      var ctl = h("div", {style: "display:flex;gap:6px;padding:0 4px 6px"},
-        h("button", {class: "chip btn", onclick: function (e) { e.stopPropagation(); toggleMute(c); draw(); }}, alertMuted(c) ? "🔕 提醒關" : "🔔 提醒開"),
-        h("button", {class: "chip btn", onclick: function (e) { e.stopPropagation(); toggleWatch(c); draw(); }}, "✕ 移除追蹤"),
-        h("span", {class: "tag", style: "align-self:center"}, (function () { var lv = levelsJS(BY_CODE[c]); var q = LIVE && LIVE.quotes && LIVE.quotes[c]; if (!lv.length) return ""; var px = q && q.p != null ? q.p : BY_CODE[c].m.close; var near = lv.slice().sort(function (a, b) { return Math.abs(a[1] - px) - Math.abs(b[1] - px); })[0]; return "最近：" + near[0] + " " + near[1]; })()));
-      results.appendChild(h("div", {}, row, ctl));
-    });
+    results.appendChild(h("div", {class: "sh"}, h("h3", {}, "你的追蹤"), w.length ? h("button", {class: "lnk", onclick: syncAlertsDC}, "同步 DC") : null));
+    if (!w.length) results.appendChild(h("p", {class: "note"}, "在個股頁按「☆ 追蹤」加入；追蹤中的股票會依關鍵價位到價通知，取消追蹤即停止。"));
+    w.forEach(function (c) { results.appendChild(stockRow(BY_CODE[c])); });
     results.appendChild(h("h3", {}, "熱門（成交金額前 10）"));
     var hotBox = h("div", {id: "hot-list"});
     results.appendChild(hotBox);
@@ -2305,13 +2298,8 @@ function buildOverlay() {
     h("b", {}, p.code + " " + p.name), h("span", {class: "tag"}, (p.sec || "") + " " + mktName(p.mkt)), lqSpan(p.code),
     CH.pick ? h("span", {class: "badge pick"}, (CH.side === "short" ? "今日做空候選 #" : "今日候選 #") + CH.pick.rank) : null,
     dispBadge(m), m.excluded ? h("span", {class: "badge"}, "排除名單：" + p.x.join("、")) : null,
-    h("button", {class: "btn watch" + (isWatched(p.code) ? " on" : ""), onclick: function () { toggleWatch(p.code); buildOverlay(); }},
-      isWatched(p.code) ? "★ 已追蹤" : "☆ 追蹤"),
-    h("button", {class: "btn", onclick: function () {
-      if (!isWatched(p.code)) { toggleWatch(p.code); if (alertMuted(p.code)) toggleMute(p.code); try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} }
-      else toggleMute(p.code);
-      buildOverlay();
-    }}, !isWatched(p.code) ? "🔔 加入提醒" : alertMuted(p.code) ? "🔕 提醒關" : "🔔 提醒開"));
+    h("button", {class: "btn watch" + (isWatched(p.code) ? " on" : ""), onclick: function () { toggleWatch(p.code); try { if (window.Notification && Notification.permission === "default") Notification.requestPermission(); } catch (e) {} buildOverlay(); }},
+      isWatched(p.code) ? "★ 已追蹤" : "☆ 追蹤"));
   overlay.appendChild(top);
   var bt = briefOf(m);
   if (bt.length) { overlay.appendChild(h("div", {class: "one small", style: "margin:6px 0 0"}, "💡 " + briefLine(m, bt))); overlay.appendChild(briefTags(bt)); }
