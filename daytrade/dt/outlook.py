@@ -436,6 +436,8 @@ def fetch_txo(run, cfg, spot):
             if strike and cp in ("C", "P") and price:
                 rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
                              "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
+        from collections import Counter as _C
+        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，到期別 {dict(_C(r['exp'] for r in rows))}，範例 {[r['sym'] for r in rows[:5]]}")
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
