@@ -405,8 +405,14 @@ def fetch_txo(run, cfg, spot):
     with run.step("outlook:txo") as st:
         try:
             from .overview import _taifex
-            q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
-                                             "ExpireMonth": "", "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"}, cfg)
+            q = {"QuoteList": []}
+            for _pg in range(1, 7):   # 分頁抓齊（單頁只有部分履約價）
+                _q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                                                  "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}, cfg)
+                _rows = _q.get("QuoteList") or []
+                q["QuoteList"].extend(_rows)
+                if len(_rows) < 20:
+                    break
         except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
             st.warn(f"TXO 行情未取得：{ex}"[:160])
             return None
@@ -433,10 +439,22 @@ def fetch_txo(run, cfg, spot):
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
-        # 只看最近到期月份，避免週選/月選混在一起找不到成對報價
-        _exps = sorted({r["exp"] for r in rows if r["exp"]})
-        if _exps:
-            rows = [r for r in rows if r["exp"] == _exps[0]] or rows
+        # 挑成對報價最多、且履約價最接近現價的到期別（週選/月選分開看）
+        _exps = sorted({r["exp"] for r in rows if r["exp"]}) or [""]
+        _best = None
+        for _e in _exps:
+            _sub = [r for r in rows if r["exp"] == _e] if _e else rows
+            _pr = {}
+            for r in _sub:
+                _pr.setdefault(r["strike"], {})[r["cp"]] = r["price"]
+            _both = [k for k, d in _pr.items() if d.get("C") and d.get("P")]
+            if _both:
+                _atm = min(_both, key=lambda k: abs(k - spot))
+                _score = (abs(_atm - spot), -len(_both))
+                if _best is None or _score < _best[0]:
+                    _best = (_score, _sub)
+        if _best:
+            rows = _best[1]
         pair = {}
         for r in rows:
             pair.setdefault(r["strike"], {})[r["cp"]] = r["price"]
