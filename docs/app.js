@@ -839,7 +839,7 @@ function futChartNode(f) {
     if (f.ref) area.createPriceLine({ price: f.ref, color: "#868e96", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "昨收" });
     chart.timeScale().fitContent();
     window.__tvFut = { chart: chart, area: area };
-    tvDrawing(chart, area, box, "fut");
+  
   });
   return box;
 }
@@ -1304,7 +1304,7 @@ function renderOutlook() {
   if (ff && (ff.zones || []).length) {
     var supZ = ff.zones.filter(function (z) { return z.mid < O.taiex.close; }).pop();
     var resZ = ff.zones.filter(function (z) { return z.mid > O.taiex.close; })[0];
-    var chips = h("div", {class: "chips", style: "flex-wrap:nowrap"});
+    var chips = h("div", {class: "chips", style: "flex-wrap:nowrap;white-space:nowrap;font-size:12px"});
     if (resZ) chips.appendChild(h("span", {class: "chip"}, "壓力 " + fmt1(resZ.mid) + "（" + olPct(resZ.dist) + "）"));
     if (supZ) chips.appendChild(h("span", {class: "chip"}, "支撐 " + fmt1(supZ.mid) + "（" + olPct(supZ.dist) + "）" + (supZ.strong ? " ★強共振" : "")));
     c4.appendChild(chips);
@@ -1585,7 +1585,7 @@ function drawFibTV(box, O) {
   });
   chart.timeScale().fitContent();
   window.__tvFib = { chart: chart, price: price };
-  try { chart.timeScale().setVisibleRange({ from: dates[Math.max(0, dates.length - 120)], to: dates[dates.length - 1] }); } catch (e) {}
+  try { chart.timeScale().setVisibleRange({ from: dates[Math.max(0, dates.length - 500)], to: dates[dates.length - 1] }); } catch (e) {}
   window.__tvData = window.__tvData || {}; window.__tvData.fib = {dates: dates, closes: closes};
   tvDrawing(chart, price, box, "fib");
 }
