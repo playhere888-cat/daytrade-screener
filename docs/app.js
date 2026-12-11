@@ -798,10 +798,27 @@ function ovMarket(box, O) {
 }
 
 function futChartNode(f) {
-  var prevC = f.ref;
-  return lineVolChart((f.ticks || []).map(function (t) {
-    var up = t[1] >= prevC; prevC = t[1];
-    return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true});
+  if (!window.LightweightCharts) {
+    var prevC = f.ref;
+    return lineVolChart((f.ticks || []).map(function (t) {
+      var up = t[1] >= prevC; prevC = t[1];
+      return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true});
+  }
+  var box = h("div", {class: "tvchart", style: "height:220px"});
+  requestAnimationFrame(function () {
+    var chart = LightweightCharts.createChart(box, tvOpts(220));
+    var area = chart.addAreaSeries({ lineColor: "#2563eb", topColor: "rgba(37,99,235,0.25)", bottomColor: "rgba(37,99,235,0.02)", lineWidth: 2 });
+    var base = Math.floor(Date.now() / 86400000) * 86400;
+    var data = (f.ticks || []).map(function (t) {
+      var hh = +t[0].slice(0, 2), mm = +t[0].slice(2, 4);
+      return { time: base + hh * 3600 + mm * 60, value: t[1] };
+    });
+    area.setData(data);
+    if (f.ref) area.createPriceLine({ price: f.ref, color: "#868e96", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "昨收" });
+    chart.timeScale().fitContent();
+    window.__tvFut = { chart: chart, area: area };
+  });
+  return box;
 }
 function futCard() {
   var O = MARKET.ov || {}, F = O.fut || {};
@@ -1213,7 +1230,7 @@ function renderOutlook() {
   }
   // 波浪預測（獨立卡：圖＋浪表＋下一浪目標＋多尺度一致性）
   var c3 = ovCard("波浪預測", "加權指數日收盤；自動判讀僅供參考");
-  var cv = h("canvas", {class: "olchart"});
+  var cv = h("div", {class: "tvchart"});
   c3.appendChild(cv);
   c3.appendChild(h("p", {class: "note"}, O.state || ""));
   var imp = O.wave && O.wave.impulse;
@@ -1258,7 +1275,7 @@ function renderOutlook() {
   // 斐波那契數列（獨立卡：共振區階梯圖＋回測可信度）
   var ff = O.fib_forecast;
   var c4 = ovCard("斐波那契數列", "三錨點回檔共振區：重疊處支撐壓力較強");
-  var fibCv = h("canvas", {class: "chart", id: "fibcv"});
+  var fibCv = h("div", {class: "tvchart", id: "fibcv"});
   c4.appendChild(fibCv);
   if (ff && (ff.zones || []).length) {
     var supZ = ff.zones.filter(function (z) { return z.mid < O.taiex.close; }).pop();
@@ -1276,8 +1293,71 @@ function renderOutlook() {
   }
   box.appendChild(c4);
   box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；斐波那契與波浪是機率工具不是預言，請搭配停損紀律。"));
-  requestAnimationFrame(function () { drawOutlook(cv, O); drawFibLadder(fibCv, O); drawPayoffs(O); });
+  requestAnimationFrame(function () { drawOutlookTV(cv, O); drawFibTV(fibCv, O); drawPayoffs(O); });
   return box;
+}
+
+function tvOpts(hgt) {
+  return { height: hgt || 280, layout: { background: { color: "transparent" }, textColor: "#6b7280", fontSize: 11 },
+    grid: { vertLines: { color: "rgba(128,128,128,0.10)" }, horzLines: { color: "rgba(128,128,128,0.10)" } },
+    rightPriceScale: { borderColor: "rgba(128,128,128,0.25)" }, timeScale: { borderColor: "rgba(128,128,128,0.25)", timeVisible: true },
+    crosshair: { mode: 0 }, handleScroll: { vertTouchDrag: false } };
+}
+function maOf(arr, n) { var out = []; for (var i = 0; i < arr.length; i++) { if (i < n - 1) continue; var s = 0; for (var j = i - n + 1; j <= i; j++) s += arr[j]; out.push(s / n); } return out; }
+function drawOutlookTV(box, O) {
+  if (!box) return;
+  if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "olchart"; box.appendChild(cv); drawOutlook(cv, O); return; }
+  var dates = (O.series && O.series.dates) || [], closes = (O.series && O.series.closes) || [];
+  if (!dates.length) return;
+  var chart = LightweightCharts.createChart(box, tvOpts(280));
+  var price = chart.addLineSeries({ color: "#2563eb", lineWidth: 2, priceLineVisible: true, lastValueVisible: true });
+  price.setData(dates.map(function (d, i) { return { time: d, value: closes[i] }; }));
+  [[20, "#4287f5"], [60, "#20bfa5"], [120, "#9775fa"]].forEach(function (mn) {
+    var ma = maOf(closes, mn[0]);
+    var s2 = chart.addLineSeries({ color: mn[1], lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+    s2.setData(ma.map(function (v, i) { return { time: dates[i + mn[0] - 1], value: Math.round(v * 10) / 10 }; }));
+  });
+  var markers = [], imp = O.wave && O.wave.impulse, corr = O.wave && O.wave.correction;
+  if (imp) {
+    var ls = chart.addLineSeries({ color: "#e03131", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    ls.setData(imp.points.map(function (p) { return { time: p.date, value: p.price }; }));
+    imp.points.forEach(function (p) { markers.push({ time: p.date, position: "aboveBar", color: "#1c7ed6", shape: "circle", text: p.label }); });
+  }
+  if (corr) {
+    var pts = [{ time: imp.points[5].date, value: imp.points[5].price }, { time: corr.a_end.date, value: corr.a_end.price }];
+    if (corr.b_end) pts.push({ time: corr.b_end.date, value: corr.b_end.price });
+    if (corr.c_end) pts.push({ time: corr.c_end.date, value: corr.c_end.price });
+    var cs = chart.addLineSeries({ color: "#f08c00", lineWidth: 2, priceLineVisible: false, lastValueVisible: false });
+    cs.setData(pts);
+    markers.push({ time: corr.a_end.date, position: "belowBar", color: "#f08c00", shape: "circle", text: "A" });
+    if (corr.b_end) markers.push({ time: corr.b_end.date, position: "aboveBar", color: "#f08c00", shape: "circle", text: "B" });
+    if (corr.c_end) markers.push({ time: corr.c_end.date, position: "belowBar", color: "#f08c00", shape: "circle", text: "C" });
+  }
+  markers.sort(function (a, b) { return a.time < b.time ? -1 : 1; });
+  price.setMarkers(markers);
+  chart.timeScale().fitContent();
+}
+function drawFibTV(box, O) {
+  if (!box) return;
+  if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "chart"; box.appendChild(cv); drawFibLadder(cv, O); return; }
+  var dates = (O.series && O.series.dates) || [], closes = (O.series && O.series.closes) || [];
+  if (!dates.length) return;
+  var chart = LightweightCharts.createChart(box, tvOpts(280));
+  var price = chart.addLineSeries({ color: "#2563eb", lineWidth: 2, priceLineVisible: true, lastValueVisible: true });
+  price.setData(dates.map(function (d, i) { return { time: d, value: closes[i] }; }));
+  var colors = { "0.236": "#e03131", "0.382": "#f08c00", "0.500": "#2b8a3e", "0.618": "#0ca678", "0.786": "#1c7ed6" };
+  ((O.fib || {}).retr || []).forEach(function (r) {
+    var key = r.ratio.toFixed(3);
+    price.createPriceLine({ price: r.price, color: colors[key] || "#888", lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: key });
+  });
+  var cur = O.taiex.close, ff = O.fib_forecast || {};
+  (ff.zones || []).forEach(function (z) {
+    if (z.n < 2) return;
+    var sup = z.mid < cur;
+    price.createPriceLine({ price: z.mid, color: sup ? "#2b8a3e" : "#e03131", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: (sup ? "支撐 " : "壓力 ") + Math.round(z.mid).toLocaleString() + "★" });
+  });
+  chart.timeScale().fitContent();
+  window.__tvFib = { chart: chart, price: price, curLine: null };
 }
 function drawOutlook(cv, O) {
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
