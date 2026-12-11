@@ -1,0 +1,51 @@
+name: Daytrade Night
+on:
+  schedule:
+    # 夜盤 15:00～05:00 共 14 小時，超過單一 job 6 小時上限，分三段接力（每段啟動會接續整晚分K）
+    - cron: "0 7 * * 1-5"     # 15:00 台北（週一～五）第一段
+    - cron: "0 13 * * 1-5"    # 21:00 台北 第二段
+    - cron: "0 19 * * 1-5"    # 03:00 台北（隔天）第三段
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dt-night
+  cancel-in-progress: false
+jobs:
+  futnight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 370
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Night futures monitor
+        working-directory: daytrade
+        # 每 2 分鐘把即時檔（live_events.json，含台指期夜盤分K）推上去，網站夜盤即時更新
+        run: |
+          python run.py futnight &
+          pid=$!
+          git config user.name "dt-bot"
+          git config user.email "dt-bot@users.noreply.github.com"
+          while kill -0 $pid 2>/dev/null; do
+            for i in $(seq 1 12); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+            kill -0 $pid 2>/dev/null || break
+            if [ -f docs/data/live_events.json ]; then
+              mkdir -p ../docs/data && cp docs/data/live_events.json ../docs/data/live_events.json
+              git add docs/data/live_events.json ../docs/data/live_events.json
+              if ! git diff --cached --quiet; then
+                git commit -q -m "dt night events" && \
+                  (git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main) || \
+                  { git rebase --abort 2>/dev/null; echo "::warning::夜盤即時檔推送失敗，下一輪再推"; }
+              fi
+            fi
+          done
+          wait $pid
+      - name: Upload debug artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-futnight
+          path: daytrade/docs/debug-*.html
+          if-no-files-found: ignore
