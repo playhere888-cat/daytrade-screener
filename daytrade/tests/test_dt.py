@@ -150,6 +150,39 @@ class T(unittest.TestCase):
         finally:
             S.fetch_first = old
 
+    def test_outlook_wave_fib(self):
+        from dt import outlook as OL
+        # 合成五波：100→160→130→230→190→260，之後 A→200、B→230、C→170
+        seg = [(100, 160), (160, 130), (130, 230), (230, 190), (190, 260), (260, 200), (200, 230), (230, 170)]
+        closes = []
+        for a, b in seg:
+            closes += [a + (b - a) * i / 10 for i in range(10)]
+        closes.append(170)
+        dates = [f"d{i}" for i in range(len(closes))]
+        w = OL.wave_count(dates, closes)
+        imp = w["impulse"]
+        self.assertIsNotNone(imp)
+        self.assertEqual([p["price"] for p in imp["points"]], [100, 160, 130, 230, 190, 260])
+        self.assertTrue(imp["up"])
+        corr = w["correction"]
+        self.assertEqual(corr["a_end"]["price"], 200)
+        self.assertEqual(corr["b_end"]["price"], 230)
+        self.assertEqual(corr["c_targets"][1]["price"], 170)  # C = 1.0×A
+        fib = OL.fib_block(100, 260, 170)
+        self.assertEqual(fib["retr"][1]["price"], 260 - 160 * 0.382)
+        self.assertEqual(fib["nearest_retr"]["ratio"], 0.618)  # 170 距 161.12 最近（50% 位在 180）
+        # 違反規則的形狀（第3波最短）不能被選為推動波
+        bad = [100, 160, 130, 150, 140, 260]
+        score, why = OL._impulse_score(bad)
+        self.assertIsNone(score)
+        # 偏向分數：美股大跌＋VIX 飆升 → 偏空
+        us = {"^SPX": {"chg": -3.0}, "^NDQ": {"chg": -3.5}, "^SOX": {"chg": -5.0}, "^VIX": {"chg": 30.0}}
+        sc, label, _ = OL.bias_score(us, -1.0, w)
+        self.assertEqual(label, "偏空"); self.assertLess(sc, -30)
+        from dt import output
+        line = output._outlook_line({"bias": {"score": sc, "label": label}, "us": us, "night_chg": -1.0})
+        self.assertIn("偏空", line); self.assertIn("費半 -5.00%", line)
+
     def test_screen_pipeline(self):
         snaps = make_snaps()
         excl = {"twse_punish": {"CCC"}, "twse_notice": set(), "tpex_disposal": set(), "full_delivery": None}

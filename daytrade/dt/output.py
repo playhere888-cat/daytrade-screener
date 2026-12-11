@@ -72,8 +72,29 @@ def _md(s):
     return "".join("\\" + ch if ch in "\\*_`~" else ch for ch in str(s))
 
 
-def notify_text(trade_date, result, reason, warnings, run, debug_link=True):
+def _outlook_line(outlook):
+    """大盤預估一行：偏向＋美股隔夜重點（費半/S&P/VIX）＋台指夜盤。"""
+    if not outlook:
+        return None
+    b, us = outlook.get("bias") or {}, outlook.get("us") or {}
+    parts = []
+    for sym, label in (("^SOX", "費半"), ("^SPX", "S&P"), ("^VIX", "VIX")):
+        if sym in us:
+            parts.append(f"{label} {us[sym]['chg']:+.2f}%")
+    night = outlook.get("night_chg")
+    if night is not None:
+        parts.append(f"台指夜盤 {night:+.2f}%")
+    icon = "🔴" if b.get("score", 0) <= -30 else "🟢" if b.get("score", 0) >= 30 else "🟡"
+    return f"{icon} 大盤預估：{b.get('label', '')}（{b.get('score', 0):+.0f}）" + (f"｜{'、'.join(parts)}" if parts else "")
+
+
+def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outlook=None):
     L = [f"**當沖候選 {_md(trade_date)}**" + (f"（資料日 {_md(result['latest_date'])}）" if result else "")]
+    ol = _outlook_line(outlook)
+    if ol:
+        L.append(ol)
+        if (outlook.get("bias") or {}).get("score", 0) <= -30 and result and result.get("picks"):
+            L.append("⚠️ 大盤偏空訊號強：做多候選開盤若跌破停損就不要進場（詳見大盤預估頁）")
     if reason or not (result and result["picks"]):
         L.append("今天資料不足、暫不出候選。" if reason else "今天沒有任何一檔通過全部條件。")
         if reason:

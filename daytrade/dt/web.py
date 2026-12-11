@@ -97,7 +97,8 @@ def build_web(run, cfg, out_dir="docs"):
             st.warn(f"總覽計算失敗：{ex!r}"[:300])
             ov = None
         c = cfg["criteria"]
-        doc = {"ov": ov, "updated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), "dataDate": latest["date"], "dates": ds,
+        doc = {"ov": ov, "outlook": _load(os.path.join("data", "outlook.json"), None),
+               "updated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"), "dataDate": latest["date"], "dates": ds,
                "universe_min_turnover": umin,
                "criteria": {k: c[k] for k in ("avg_days", "vol_ratio_min", "turnover_min", "amp5_min", "limit_down_pct", "max_picks")},
                "price": cfg["price"], "short": short_cfg(cfg),
@@ -291,6 +292,10 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .ov .big{font-size:1.05rem}.pill.ok{background:#2b8a3e22;color:var(--down)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.tile{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.tile .tv{font-size:1.25rem;font-weight:700}
 .spark{width:100%;height:70px}.spark polyline{fill:none;stroke:var(--accent);stroke-width:2}.spark circle{fill:var(--fg)}.sx{display:flex;justify-content:space-between}
+.olchart{width:100%;height:260px;display:block}
+.biasbar{position:relative;height:10px;border-radius:5px;margin:10px 0 4px;background:linear-gradient(90deg,var(--down),var(--line) 50%,var(--up))}
+.biasbar i{position:absolute;top:-4px;width:4px;height:18px;border-radius:2px;background:var(--fg);transform:translateX(-2px)}
+.biaslab{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 .irow{display:flex;align-items:center;gap:10px;margin:10px 0 4px}.irow .iv{margin-left:auto;font-size:1.1rem}
 .mbars{display:inline-flex;align-items:flex-end;gap:4px;height:28px}.mbars i{width:9px;border-radius:4px}.mbars i.up{background:var(--up)}.mbars i.down{background:var(--down)}
 .kvr{display:flex;justify-content:space-between;margin:4px 0}
@@ -914,7 +919,7 @@ async function init() {
 function render() {
   var app = document.getElementById("app");
   app.innerHTML = "";
-  var view = {picks: renderPicks, ov: renderOverview, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
+  var view = {picks: renderPicks, ov: renderOverview, outlook: renderOutlook, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
   app.appendChild(view());
   app.appendChild(bottomNav());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
@@ -940,7 +945,8 @@ var ICONS = {  // 線條圖示（24x24）
   inst: "M3 21h18M5 21v-9M10 21v-9M14 21v-9M19 21v-9M2 10l10-7 10 7z",
   query: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
   search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35",
-  disp: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"
+  disp: "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01",
+  outlook: "M3 17l5-6 4 3 6-8M14 6h4v4"
 };
 function icon(name) {
   var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), path = document.createElementNS(ns, "path");
@@ -959,7 +965,7 @@ function bottomNav() {
   var seen = lsGet("dt_disp_seen"), act = MARKET.disp ? (MARKET.disp.active || []).map(function (d) { return d.code + "@" + d.start; }) : [];
   if (state.tab === "disp") { lsSet("dt_disp_seen", act); seen = act; }
   var nd = act.filter(function (k) { return seen.indexOf(k) < 0; }).length;
-  return h("nav", {class: "bnav"}, [["picks", "候選"], ["ov", "總覽"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"]].map(function (x) {
+  return h("nav", {class: "bnav"}, [["picks", "候選"], ["ov", "總覽"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"]].map(function (x) {
     var on = state.tab === x[0];
     return h("button", {class: on ? "on" : "", "aria-current": on ? "page" : null, onclick: function () { goTab(x[0]); }},
       icon(x[0]), h("span", {}, x[1]), x[0] === "disp" && nd ? h("i", {class: "dot"}, nd) : null);
@@ -1401,6 +1407,129 @@ function renderOverview() {
   return box;
 }
 
+// ---------- 大盤預估（美股隔夜＋費波＋波浪） ----------
+function olPct(x) { return x == null ? "—" : (x > 0 ? "+" : "") + Number(x).toFixed(2) + "%"; }
+function olCls(x) { return x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : ""; }
+function renderOutlook() {
+  var box = h("section", {class: "ovp"}), O = MARKET.outlook;
+  box.appendChild(h("h2", {class: "ptitle"}, "大盤預估"));
+  if (!O) { box.appendChild(h("p", {class: "note"}, "大盤預估資料還沒產生（等下一次 screen/extra 執行後出現）。")); return box; }
+  var b = O.bias || {};
+  var c1 = ovCard("綜合偏向：" + (b.label || "—") + "（" + (b.score > 0 ? "+" : "") + b.score + "）",
+    "加權 " + O.date + " 收 " + fmt1(O.taiex.close) + "（" + olPct(O.taiex.chg) + "）・更新 " + O.updated);
+  var bar = h("div", {class: "biasbar"});
+  var pct = Math.max(0, Math.min(100, (b.score + 100) / 2));
+  bar.appendChild(h("i", {style: "left:" + pct + "%"}));
+  c1.appendChild(bar);
+  c1.appendChild(h("div", {class: "biaslab"}, h("span", {}, "偏空"), h("span", {}, "中性"), h("span", {}, "偏多")));
+  (b.notes || []).forEach(function (n) { c1.appendChild(h("p", {class: "note"}, "・" + n)); });
+  box.appendChild(c1);
+  // 美股隔夜
+  var c2 = ovCard("美股隔夜", "Yahoo Finance 日收盤；台股開盤前最新一個美股交易日");
+  var t = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "指數"), h("th", {}, "收盤"), h("th", {}, "隔夜"), h("th", {}, "5日")));
+  [["^SOX", "費半"], ["^NDQ", "Nasdaq"], ["^SPX", "S&P 500"], ["TSM.US", "台積電ADR"], ["^VIX", "VIX"]].forEach(function (s) {
+    var u = (O.us || {})[s[0]];
+    if (!u) return;
+    t.appendChild(h("tr", {}, h("td", {}, s[1]), h("td", {}, fmt1(u.close)),
+      h("td", {class: s[0] === "^VIX" ? olCls(-u.chg) : olCls(u.chg)}, olPct(u.chg)),
+      h("td", {class: s[0] === "^VIX" ? olCls(-u.chg5) : olCls(u.chg5)}, olPct(u.chg5))));
+  });
+  c2.appendChild(h("div", {class: "wrap"}, t));
+  if (O.night_chg != null) c2.appendChild(h("p", {class: "note"}, "台指夜盤 " + olPct(O.night_chg) + "（夜盤收盤後更新）"));
+  c2.appendChild(h("p", {class: "note"}, "近兩年統計：費半單日跌逾 2% 時，台股隔日平均 −1.55%、81% 收跌；S&P 跌逾 2% 時平均 −2.82%。"));
+  box.appendChild(c2);
+  // 波浪＋費波圖
+  var c3 = ovCard("波浪與費波納契", "加權指數日收盤；自動判讀僅供參考");
+  var cv = h("canvas", {class: "olchart"});
+  c3.appendChild(cv);
+  c3.appendChild(h("p", {class: "note"}, O.state || ""));
+  var imp = O.wave && O.wave.impulse;
+  if (imp) {
+    var wt = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "浪"), h("th", {}, "日期"), h("th", {}, "點位")));
+    imp.points.forEach(function (p) { wt.appendChild(h("tr", {}, h("td", {}, p.label === "0" ? "起點" : "第" + p.label + "浪"), h("td", {}, p.date), h("td", {}, fmt1(p.price)))); });
+    var corr = O.wave.correction;
+    if (corr) {
+      wt.appendChild(h("tr", {}, h("td", {}, "A"), h("td", {}, corr.a_end.date), h("td", {}, fmt1(corr.a_end.price))));
+      if (corr.b_end) wt.appendChild(h("tr", {}, h("td", {}, "B（回檔 " + Math.round(corr.b_end.retr * 100) + "%）"), h("td", {}, corr.b_end.date), h("td", {}, fmt1(corr.b_end.price))));
+      if (corr.c_end) wt.appendChild(h("tr", {}, h("td", {}, "C"), h("td", {}, corr.c_end.date), h("td", {}, fmt1(corr.c_end.price))));
+    }
+    c3.appendChild(h("div", {class: "wrap"}, wt));
+    c3.appendChild(h("p", {class: "note"}, "比率：第2浪回檔 " + Math.round(imp.ratios.w2_retr * 100) + "%、第3浪＝第1浪×" + imp.ratios.w3_w1 +
+      "、第4浪回檔 " + Math.round(imp.ratios.w4_retr * 100) + "%、第5浪＝第1浪×" + imp.ratios.w5_w1 + "（貼合度 " + imp.score + "）"));
+  }
+  box.appendChild(c3);
+  // 費波價位與情境
+  var c4 = ovCard("關鍵價位", (O.fib || {}).source || "");
+  var ft = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "費波回檔"), h("th", {}, "價位"), h("th", {}, "距現價")));
+  ((O.fib || {}).retr || []).forEach(function (r) {
+    ft.appendChild(h("tr", {}, h("td", {}, (r.ratio * 100).toFixed(1) + "%"), h("td", {}, fmt1(r.price)),
+      h("td", {class: olCls(r.price - O.taiex.close)}, olPct((r.price / O.taiex.close - 1) * 100))));
+  });
+  c4.appendChild(h("div", {class: "wrap"}, ft));
+  var lv = O.levels || {};
+  c4.appendChild(h("p", {class: "note"}, "支撐：" + (lv.support || []).map(fmt1).join("、") + "｜壓力：" + ((lv.resistance || []).map(fmt1).join("、") || "—")));
+  (O.scenarios || []).forEach(function (s) { c4.appendChild(h("p", {class: "note"}, "・" + s)); });
+  box.appendChild(c4);
+  box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；費波與波浪是機率工具不是預言，請搭配停損紀律。"));
+  requestAnimationFrame(function () { drawOutlook(cv, O); });
+  return box;
+}
+function drawOutlook(cv, O) {
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  var fg = css("--fg", "#222"), mute = css("--mute", "#888"), grid = css("--grid", "#8884"),
+      up = css("--up", "#e03131"), down = css("--down", "#2b8a3e"), acc = css("--accent", "#1c7ed6");
+  var dates = O.series.dates, closes = O.series.closes, n = closes.length;
+  var lo = Math.min.apply(null, closes), hi = Math.max.apply(null, closes);
+  ((O.fib || {}).retr || []).forEach(function (r) { if (r.price > lo && r.price < hi) {} });
+  var pad = (hi - lo) * 0.05 || 100; lo -= pad; hi += pad;
+  var padL = 6, padR = 64, padT = 10, padB = 20;
+  var x = function (i) { return padL + i / (n - 1) * (W - padL - padR); };
+  var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
+  g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
+  // 費波線
+  ((O.fib || {}).retr || []).forEach(function (r) {
+    if (r.price < lo || r.price > hi) return;
+    var yy = Math.round(y(r.price)) + 0.5;
+    g.strokeStyle = acc; g.globalAlpha = 0.45; g.setLineDash([4, 3]);
+    g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
+    g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = acc; g.textAlign = "left";
+    g.fillText((r.ratio * 100).toFixed(1) + "% " + Math.round(r.price), W - padR + 4, yy);
+  });
+  // 價格軸
+  g.fillStyle = mute;
+  for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4; g.fillText(Math.round(v), W - padR + 4, y(v) - 8); }
+  // 收盤線
+  g.strokeStyle = fg; g.lineWidth = 1.6; g.beginPath();
+  closes.forEach(function (c, i) { if (i === 0) g.moveTo(x(i), y(c)); else g.lineTo(x(i), y(c)); });
+  g.stroke();
+  // 波浪標籤
+  var imp = O.wave && O.wave.impulse, corr = O.wave && O.wave.correction;
+  var marks = [];
+  if (imp) imp.points.forEach(function (p) { marks.push([p.date, p.price, p.label]); });
+  if (corr) {
+    marks.push([corr.a_end.date, corr.a_end.price, "A"]);
+    if (corr.b_end) marks.push([corr.b_end.date, corr.b_end.price, "B"]);
+    if (corr.c_end) marks.push([corr.c_end.date, corr.c_end.price, "C"]);
+  }
+  g.textAlign = "center";
+  marks.forEach(function (m, mi) {
+    var idx = dates.indexOf(m[0]);
+    if (idx < 0) return;
+    var xx = x(idx), yy = y(m[1]);
+    g.fillStyle = up; g.beginPath(); g.arc(xx, yy, 3, 0, 7); g.fill();
+    g.fillStyle = fg; g.font = "bold 12px system-ui, sans-serif";
+    g.fillText(m[2], xx, yy + (mi % 2 ? 14 : -14));
+    g.font = "11px system-ui, sans-serif";
+  });
+  // 日期軸
+  g.fillStyle = mute;
+  for (var j = 0; j < 4; j++) { var k = Math.round((n - 1) * j / 3); g.fillText((dates[k] || "").slice(2), Math.min(Math.max(x(k), 26), W - padR - 24), H - padB / 2 + 2); }
+}
+
 // ---------- 法人買賣超 ----------
 function renderInst() {
   var box = h("section", {class: "instp"}), R = MARKET.ov && MARKET.ov.instRank;
@@ -1526,6 +1655,13 @@ function rulesBox() {
 function renderPicks() {
   var box = h("section", {});
   box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
+  var OL = MARKET.outlook;
+  if (OL && OL.bias) {
+    var sc = OL.bias.score;
+    box.appendChild(h("p", {class: sc <= -30 ? "warn" : "note", onclick: function () { goTab("outlook"); }},
+      (sc <= -30 ? "🔴" : sc >= 30 ? "🟢" : "🟡") + " 大盤預估：" + OL.bias.label + "（" + (sc > 0 ? "+" : "") + sc + "）" +
+      (sc <= -30 ? "——做多候選開盤跌破停損就不要進場" : "") + "（點此看大盤預估）"));
+  }
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
   if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });

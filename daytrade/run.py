@@ -203,10 +203,11 @@ def cmd_screen(cfg, args):
         overview.build(run, cfg, store.dates())
     except Exception as ex:  # noqa: BLE001
         run.note(f"總覽資料抓取失敗：{ex!r}"[:300])
+    outlook_data = build_outlook(run, cfg)
     web.build_web(run, cfg)
-    text = output.notify_text(trade_date, result, reason, warnings, run)
+    text = output.notify_text(trade_date, result, reason, warnings, run, outlook=outlook_data)
     if output.pages_url():
-        text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}#query">條件查詢</a>　<a href="{output.pages_url()}#disp">處置／注意</a>\n僅依公開資料', 1)
+        text = text.replace("\n僅依公開資料", f'\n[大盤預估]({output.pages_url()}#outlook)　[條件查詢]({output.pages_url()}#query)　[處置／注意]({output.pages_url()}#disp)\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text, on_sent=lambda: mark_notified(trade_date))
     return code or (1 if reason else 0)  # 資料不足也讓 Actions 變紅，會收到 GitHub 通知信
 
@@ -303,6 +304,9 @@ def cmd_diagnose(cfg, args):
                 S.normalize_quotes(st, cfg, rows, key[:4].upper(), td)
             elif group == "inst":
                 S.normalize_inst(st, cfg, rows, td)
+    from dt import outlook  # 大盤預估的兩個資料源（步驟 outlook:us / outlook:taiex）
+    outlook.fetch_us(run, cfg)
+    outlook.fetch_taiex(run, cfg)
     discover(run, cfg)
     text = f"🔧 診斷完成 {run.summary()}\n" + "\n".join(f"{s.status}: {s.name}" for s in run.problems()[:10])
     return finish(run, text if args.notify else None)
@@ -381,8 +385,24 @@ def cmd_extra(cfg, args):
         except Exception as ex:  # noqa: BLE001
             run.note(f"處置追蹤失敗：{ex!r}"[:300])
         overview.build(run, cfg, ds)
+        build_outlook(run, cfg)
     web.build_web(run, cfg)
     return finish(run)
+
+
+def build_outlook(run, cfg):
+    """大盤預估（美股隔夜＋費波＋波浪）：失敗只記 note，不擋候選與推播。"""
+    try:
+        from dt import outlook
+        ov = overview.load()
+        night = ((ov.get("fut") or {}).get("night") or {}).get("rate")
+        data = outlook.build_outlook(run, cfg, night_chg=night)
+        with open("data/outlook.json", "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        return data
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"大盤預估失敗：{ex!r}"[:300])
+        return None
 
 
 def cmd_web(cfg, args):
