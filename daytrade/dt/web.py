@@ -1221,7 +1221,8 @@ function futChartNode(f) {
   }
   var box = h("div", {class: "tvchart", style: "height:220px"});
   requestAnimationFrame(function () {
-    var chart = LightweightCharts.createChart(box, tvOpts(220));
+    tvKill("fut");
+    var chart = LightweightCharts.createChart(box, tvOpts(220)); tvKeep("fut", chart);
     var area = chart.addAreaSeries({ lineColor: "#2563eb", topColor: "rgba(37,99,235,0.25)", bottomColor: "rgba(37,99,235,0.02)", lineWidth: 2 });
     var base = Math.floor(Date.now() / 86400000) * 86400;
     var data = (f.ticks || []).map(function (t) {
@@ -1792,12 +1793,15 @@ function tvDrawing(chart, series, box, key) {
   chart.subscribeCrosshairMove(redraw);
   setTimeout(redraw, 60);
 }
+function tvKill(key) { if (window.__tvCharts && window.__tvCharts[key]) { try { window.__tvCharts[key].remove(); } catch (e) {} delete window.__tvCharts[key]; } }
+function tvKeep(key, chart) { window.__tvCharts = window.__tvCharts || {}; window.__tvCharts[key] = chart; }
 function drawOutlookTV(box, O) {
   if (!box) return;
+  tvKill("wave");
   if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "olchart"; box.appendChild(cv); drawOutlook(cv, O); return; }
   var dates = (O.series && O.series.dates) || [], closes = (O.series && O.series.closes) || [];
   if (!dates.length) return;
-  var chart = LightweightCharts.createChart(box, tvOpts(280));
+  var chart = LightweightCharts.createChart(box, tvOpts(280)); tvKeep("wave", chart);
   var price = chart.addLineSeries({ color: "#2563eb", lineWidth: 2, priceLineVisible: true, lastValueVisible: true });
   price.setData(dates.map(function (d, i) { return { time: d, value: closes[i] }; }));
   [[20, "#4287f5"], [60, "#20bfa5"], [120, "#9775fa"]].forEach(function (mn) {
@@ -1828,11 +1832,12 @@ function drawOutlookTV(box, O) {
 }
 function drawFibTV(box, O) {
   if (!box) return;
+  tvKill("fib");
   if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "chart"; box.appendChild(cv); drawFibLadder(cv, O); return; }
   var dates = (O.series && O.series.dates) || [], closes = (O.series && O.series.closes) || [];
   if (!dates.length) return;
   box.innerHTML = "";
-  var chart = LightweightCharts.createChart(box, tvOpts(280));
+  var chart = LightweightCharts.createChart(box, tvOpts(280)); tvKeep("fib", chart);
   var price = chart.addLineSeries({ color: "#2563eb", lineWidth: 2, priceLineVisible: true, lastValueVisible: true });
   price.setData(dates.map(function (d, i) { return { time: d, value: closes[i] }; }));
   var colors = { "0.236": "#e03131", "0.382": "#f08c00", "0.500": "#2b8a3e", "0.618": "#0ca678", "0.786": "#1c7ed6" };
@@ -2102,7 +2107,11 @@ function stockRow(s, extra) {
   return h("div", {class: "srow", onclick: function () { openDetail(p.code); }},
     h("div", {class: "sl"}, h("div", {}, h("b", {}, p.code), " " + p.name, pk ? h("span", {class: "badge pick"}, PICK_BY_CODE[p.code] ? "候選" : "空方候選") : null, dispBadge(m)),
       h("div", {class: "tag"}, (p.sec || "") + "　" + mktName(p.mkt) + (extra ? "　" + extra : ""))),
-    h("div", {class: "sr"}, h("b", {class: cls(m.chg), "data-lp": p.code}, f2(m.close)), h("div", {class: cls(m.chg) + " small", "data-lc": p.code}, fp(m.chg))));
+    h("div", {class: "sr"}, (function () {
+      var q = LIVE && LIVE.quotes && LIVE.quotes[p.code];
+      var px = q && q.p != null ? q.p : f2(m.close), cg = q && q.p != null ? q.chg : m.chg;
+      return [h("b", {class: cls(cg), "data-lp": p.code}, px), h("div", {class: cls(cg) + " small", "data-lc": p.code}, q && q.p != null ? ((cg > 0 ? "+" : "") + cg + "%") : fp(cg))];
+    })()));
 }
 function searchHits(t) {
   t = t.trim().toLowerCase();
