@@ -1420,15 +1420,15 @@ function tvDrawing(chart, series, box, key) {
       var s2 = chart.addLineSeries({ color: color, lineWidth: 3, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
       var x0 = pts[0][0], data = [];
       for (var i = x0; i <= last; i++) data.push({ time: D.dates[i], value: Math.round((fit.m * i + fit.b) * 10) / 10 });
-      var seg = chart.addLineSeries({ color: color, lineWidth: 3, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
+      var seg = chart.addLineSeries({ color: color, lineWidth: 4, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
       seg.setData(pts.map(function (p) { return { time: D.dates[p[0]], value: Math.round(p[1] * 10) / 10 }; }).concat([{ time: D.dates[last], value: Math.round((fit.m * last + fit.b) * 10) / 10 }]));
       autoState.series.push(seg);
       s2.setData(data);
       s2.setMarkers(pts.map(function (p) { return { time: D.dates[p[0]], position: color === "#e03131" ? "aboveBar" : "belowBar", color: color, shape: "circle", size: 1 }; }));
       autoState.series.push(s2);
     };
-    mk(at.up, "#e03131", at.highs.slice(-3));
-    mk(at.dn, "#2b8a3e", at.lows.slice(-3));
+    mk(at.up, "#e03131", at.highs.slice(-4));
+    mk(at.dn, "#2b8a3e", at.lows.slice(-4));
     if (at.triangle) {
       var futDates = [], d0 = new Date(D.dates[last] + "T00:00:00");
       while (futDates.length < at.triangle.apexIn) { d0.setDate(d0.getDate() + 1); if (d0.getDay() !== 0 && d0.getDay() !== 6) futDates.push(d0.toISOString().slice(0, 10)); }
