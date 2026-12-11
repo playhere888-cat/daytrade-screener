@@ -3,7 +3,6 @@ import html
 import json
 import os
 import urllib.request
-from datetime import datetime
 
 from .debug import TZ, redact  # noqa: F401
 from . import review
@@ -31,8 +30,7 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     picks = result["picks"] if result and not reason else []
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
-        json.dump({"tradeDate": trade_date, "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"), "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
-                   "fades": (result or {}).get("fades", []) if not reason else [],
+        json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
                    "outlookFilter": (result or {}).get("outlook_filter")},
                   f, ensure_ascii=False, indent=1)
     e = html.escape
@@ -103,7 +101,6 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
         if reason:
             L.append(_md(reason))
     else:
-        L.append("⚠️ 以下為觀察名單：3 年回測每筆平均淨虧約 0.6%，僅供參考、不建議照做")
         for p in result["picks"]:
             L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
@@ -117,11 +114,6 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
                      f"\n{_md(p['reason'])}")
         L.append("⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。")
-    fades = (result or {}).get("fades", []) if not reason else []
-    if fades:
-        L.append(f"\n**── 🧪 模擬放空 {len(fades)} 檔（只記錄、不是建議）──**\n開盤比昨收高到區間內 → 開盤空、收盤補：")
-        L.append("、".join(f"{_md(f['symbol'])} {_md(f['name'])}（+{f['gapMin']:g}%～+{f['gapMax']:g}%）" for f in fades[:20])
-                 + ("…" if len(fades) > 20 else ""))
     if warnings:
         L.append("\n⚠️ " + "\n⚠️ ".join(_md(w) for w in warnings))
     probs = run.problems()
@@ -154,9 +146,9 @@ def _chunks(text, limit=1900):
     return out or [""]
 
 
-def post_discord(text, username="當沖候選"):
-    """POST 到 DISCORD_WEBHOOK_URL；成功回 True，失敗 raise。webhook 網址本身就是密鑰，錯誤訊息要經 redact。"""
-    url = os.environ.get("DISCORD_WEBHOOK_URL", "")
+def post_discord(text, username="當沖候選", url=None):
+    """POST 到 DISCORD_WEBHOOK_URL（或指定 url）；成功回 True，失敗 raise。webhook 網址本身就是密鑰，錯誤訊息要經 redact。"""
+    url = url or os.environ.get("DISCORD_WEBHOOK_URL", "")
     for chunk in _chunks(text):
         data = json.dumps({"content": chunk, "username": username}, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "daytrade-screener"})
