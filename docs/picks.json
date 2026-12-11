@@ -1,5 +1,6 @@
 {
  "tradeDate": "2026-12-14",
+ "generatedAt": "2026-12-11T16:54:42+08:00",
  "reason": null,
  "warnings": [],
  "picks": [
@@ -157,5 +158,61 @@
   }
  ],
  "shorts": [],
+ "fades": [
+  {
+   "symbol": "3564",
+   "name": "其陽",
+   "market": "TPEX",
+   "prevClose": 60.1,
+   "gapMin": 3.0,
+   "gapMax": 9.5,
+   "kind": "候選"
+  },
+  {
+   "symbol": "5475",
+   "name": "德宏",
+   "market": "TPEX",
+   "prevClose": 164.5,
+   "gapMin": 3.0,
+   "gapMax": 9.5,
+   "kind": "候選"
+  },
+  {
+   "symbol": "6221",
+   "name": "晉泰",
+   "market": "TPEX",
+   "prevClose": 41.45,
+   "gapMin": 3.0,
+   "gapMax": 9.5,
+   "kind": "候選"
+  },
+  {
+   "symbol": "6425",
+   "name": "易發",
+   "market": "TPEX",
+   "prevClose": 74.3,
+   "gapMin": 3.0,
+   "gapMax": 9.5,
+   "kind": "候選"
+  },
+  {
+   "symbol": "6614",
+   "name": "資拓宏宇",
+   "market": "TWSE",
+   "prevClose": 55.9,
+   "gapMin": 4.0,
+   "gapMax": 9.5,
+   "kind": "漲停"
+  },
+  {
+   "symbol": "8088",
+   "name": "品安",
+   "market": "TPEX",
+   "prevClose": 36.1,
+   "gapMin": 3.0,
+   "gapMax": 9.5,
+   "kind": "候選"
+  }
+ ],
  "outlookFilter": null
 }
