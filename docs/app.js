@@ -558,8 +558,18 @@ function applyLiveQuotes(qs) {
   document.querySelectorAll("[data-lq]").forEach(function (el) {
     var q = qs[el.getAttribute("data-lq")];
     if (!q || q.p == null) return;
-    el.textContent = "即時 " + q.p + " " + (q.chg > 0 ? "+" : "") + q.chg + "%" + (q.t ? " " + q.t.slice(0, 5) : "");
+    el.textContent = "即時 " + q.p + " " + (q.chg > 0 ? "+" : "") + q.chg + "%";
     el.className = "lq " + (q.chg > 0 ? "up" : q.chg < 0 ? "down" : "");
+  });
+  document.querySelectorAll("[data-lp]").forEach(function (el) {
+    var q = qs[el.getAttribute("data-lp")];
+    if (!q || q.p == null) return;
+    el.textContent = q.p; el.className = q.chg > 0 ? "up" : q.chg < 0 ? "down" : "";
+  });
+  document.querySelectorAll("[data-lc]").forEach(function (el) {
+    var q = qs[el.getAttribute("data-lc")];
+    if (!q || q.p == null) return;
+    el.textContent = (q.chg > 0 ? "+" : "") + q.chg + "%"; el.className = (q.chg > 0 ? "up" : q.chg < 0 ? "down" : "") + " small";
   });
 }
 function lqSpan(code) { return h("span", {"data-lq": code, class: "lq"}, ""); }
@@ -651,7 +661,7 @@ function bottomNav() {
   var seen = lsGet("dt_disp_seen"), act = MARKET.disp ? (MARKET.disp.active || []).map(function (d) { return d.code + "@" + d.start; }) : [];
   if (state.tab === "disp") { lsSet("dt_disp_seen", act); seen = act; }
   var nd = act.filter(function (k) { return seen.indexOf(k) < 0; }).length;
-  return h("nav", {class: "bnav"}, [["picks", "當沖"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"], ["ov", "盤後總覽"]].map(function (x) {
+  return h("nav", {class: "bnav"}, [["picks", "當沖"], ["outlook", "大盤預估"], ["query", "篩選"], ["search", "查詢"], ["inst", "法人"], ["disp", "處置"], ["ov", "盤後總覽"]].map(function (x) {
     var on = state.tab === x[0];
     return h("button", {class: on ? "on" : "", "aria-current": on ? "page" : null, onclick: function () { goTab(x[0]); }},
       icon(x[0]), h("span", {}, x[1]), x[0] === "disp" && nd ? h("i", {class: "dot"}, nd) : null);
@@ -1152,7 +1162,8 @@ function renderOutlook() {
   box.appendChild(c1);
   box.appendChild(futCard());
   // 美股隔夜
-  var c2 = ovCard("美股隔夜", "Yahoo Finance 日收盤；台股開盤前最新一個美股交易日");
+  var usDate = ""; Object.keys(O.us || {}).forEach(function (k) { if (O.us[k].date > usDate) usDate = O.us[k].date; });
+  var c2 = ovCard("美股隔夜", "Yahoo Finance 日收盤" + (usDate ? "・美東 " + usDate + " 收盤（台灣時間隔日凌晨）" : ""));
   var t = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "指數"), h("th", {}, "收盤"), h("th", {}, "隔夜"), h("th", {}, "5日")));
   [["^SOX", "費半"], ["^NDQ", "Nasdaq"], ["^SPX", "S&P 500"], ["TSM.US", "台積電ADR"], ["^VIX", "VIX"]].forEach(function (s) {
     var u = (O.us || {})[s[0]];
@@ -1216,8 +1227,11 @@ function renderOutlook() {
       if (corr.c_end) wt.appendChild(h("tr", {}, h("td", {}, "C"), h("td", {}, corr.c_end.date), h("td", {}, fmt1(corr.c_end.price))));
     }
     c3.appendChild(h("div", {class: "wrap"}, wt));
-    c3.appendChild(h("p", {class: "note"}, "比率：第2浪回檔 " + Math.round(imp.ratios.w2_retr * 100) + "%、第3浪＝第1浪×" + imp.ratios.w3_w1 +
-      "、第4浪回檔 " + Math.round(imp.ratios.w4_retr * 100) + "%、第5浪＝第1浪×" + imp.ratios.w5_w1 + "（貼合度 " + imp.score + "）"));
+    var num = function (t, c) { return h("b", {style: "color:" + c}, t); };
+    var scoreCls = imp.score >= 0.7 ? "#2b8a3e" : imp.score >= 0.5 ? "#f08c00" : "#e03131";
+    c3.appendChild(h("p", {class: "note"}, "比率：第2浪回檔 ", num(Math.round(imp.ratios.w2_retr * 100) + "%", "#1c7ed6"),
+      "、第3浪＝第1浪×", num(imp.ratios.w3_w1, "#9775fa"), "、第4浪回檔 ", num(Math.round(imp.ratios.w4_retr * 100) + "%", "#20bfa5"),
+      "、第5浪＝第1浪×", num(imp.ratios.w5_w1, "#f08c00"), "（貼合度 ", num(imp.score, scoreCls), "）"));
   }
   var wf = O.wave_forecast;
   if (wf && wf.backtest) {
@@ -1357,32 +1371,51 @@ function drawOutlook(cv, O) {
 }
 function drawFibLadder(cv, O) {
   if (!cv) return;
-  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 220;
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 260;
   if (!W) return;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
   var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
   var cur = O.taiex.close, ff = O.fib_forecast || {};
-  var zones = (ff.zones || []).slice().sort(function (a, b) { return b.mid - a.mid; });
-  if (!zones.length) return;
-  var lo = Math.min.apply(null, zones.map(function (z) { return z.lo; }).concat([cur])) * 0.995;
-  var hi = Math.max.apply(null, zones.map(function (z) { return z.hi; }).concat([cur])) * 1.005;
-  var padL = 8, padR = 8, padT = 14, padB = 14;
+  var closes = (O.series && O.series.closes) || [];
+  var view = closes.slice(-140), n = view.length;
+  var retr = ((O.fib || {}).retr || []);
+  var zones = (ff.zones || []);
+  var lo = Math.min.apply(null, view.concat(retr.map(function (r) { return r.price; })).concat([cur]));
+  var hi = Math.max.apply(null, view.concat(retr.map(function (r) { return r.price; })).concat([cur]));
+  var pad = (hi - lo) * 0.04 || 100; lo -= pad; hi += pad;
+  var padL = 6, padR = 118, padT = 12, padB = 16;
+  var x = function (i) { return padL + i / (n - 1) * (W - padL - padR); };
   var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
-  var labelY = zones.map(function (z) { return (y(z.hi) + y(z.lo)) / 2; });
-  for (var li = 1; li < labelY.length; li++) { if (labelY[li] - labelY[li - 1] < 13) labelY[li] = labelY[li - 1] + 13; }
-  zones.forEach(function (z, zi) {
-    var sup = z.mid < cur, y1 = y(z.hi), y2 = y(z.lo);
-    g.fillStyle = sup ? "rgba(43,138,62,0.20)" : "rgba(224,49,49,0.16)";
-    g.fillRect(padL, y1, W - padL - padR, Math.max(y2 - y1, 3));
-    g.fillStyle = sup ? "#2b8a3e" : "#e03131"; g.textAlign = "left";
-    g.fillText((sup ? "支撐 " : "壓力 ") + Math.round(z.mid) + (z.strong ? " ★" : ""), padL + 4, labelY[zi]);
-    g.textAlign = "right"; g.fillText((z.dist > 0 ? "+" : "") + z.dist.toFixed(1) + "%", W - padR - 4, labelY[zi]);
+  // 共振區色帶：壓力紅、支撐綠
+  zones.forEach(function (z) {
+    var sup = z.mid < cur;
+    g.fillStyle = sup ? "rgba(43,138,62,0.13)" : "rgba(224,49,49,0.11)";
+    g.fillRect(padL, y(z.hi), W - padL - padR, Math.max(y(z.lo) - y(z.hi), 3));
   });
+  // 價格軸
+  g.fillStyle = "rgba(128,128,128,0.9)"; g.textAlign = "left";
+  for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4; g.fillText(Math.round(v).toLocaleString(), W - padR + 52, y(v)); }
+  // 走勢線
+  g.strokeStyle = "#2563eb"; g.lineWidth = 1.8; g.beginPath();
+  view.forEach(function (c, i) { if (i === 0) g.moveTo(x(i), y(c)); else g.lineTo(x(i), y(c)); });
+  g.stroke();
+  // 斐波那契線（TV 風格：每條不同顏色＋右側標籤）
+  var colors = {"0.236": "#e03131", "0.382": "#f08c00", "0.500": "#2b8a3e", "0.618": "#0ca678", "0.786": "#1c7ed6"};
+  retr.forEach(function (r) {
+    if (r.price < lo || r.price > hi) return;
+    var key = r.ratio.toFixed(3), col = colors[key] || "#888";
+    var yy = y(r.price);
+    g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
+    g.fillStyle = col; g.textAlign = "left";
+    g.fillText(key + " (" + Math.round(r.price).toLocaleString() + ")", W - padR + 4, yy);
+  });
+  // 現價標籤
   var cy = y(cur);
-  g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.beginPath(); g.moveTo(padL, cy); g.lineTo(W - padR, cy); g.stroke();
-  g.fillStyle = "#2563eb"; g.textAlign = "center"; g.font = "bold 12px system-ui, sans-serif";
-  g.fillText("現價 " + Math.round(cur), W / 2, cy - 10);
+  g.strokeStyle = "#2563eb"; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(padL, cy); g.lineTo(W - padR, cy); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#2563eb"; g.fillRect(W - padR + 2, cy - 9, 48, 18);
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "bold 11px system-ui, sans-serif";
+  g.fillText(Math.round(cur).toLocaleString(), W - padR + 26, cy);
 }
 function drawPayoffs(O) {
   document.querySelectorAll("canvas[data-payoff]").forEach(function (cv) {
@@ -1478,7 +1511,7 @@ function stockRow(s, extra) {
   return h("div", {class: "srow", onclick: function () { openDetail(p.code); }},
     h("div", {class: "sl"}, h("div", {}, h("b", {}, p.code), " " + p.name, pk ? h("span", {class: "badge pick"}, PICK_BY_CODE[p.code] ? "候選" : "空方候選") : null, dispBadge(m)),
       h("div", {class: "tag"}, (p.sec || "") + "　" + mktName(p.mkt) + (extra ? "　" + extra : ""))),
-    h("div", {class: "sr"}, h("b", {class: cls(m.chg)}, f2(m.close)), h("div", {class: cls(m.chg) + " small"}, fp(m.chg)), lqSpan(p.code)));
+    h("div", {class: "sr"}, h("b", {class: cls(m.chg), "data-lp": p.code}, f2(m.close)), h("div", {class: cls(m.chg) + " small", "data-lc": p.code}, fp(m.chg))));
 }
 function searchHits(t) {
   t = t.trim().toLowerCase();
