@@ -1232,6 +1232,7 @@ function futChartNode(f) {
     if (f.ref) area.createPriceLine({ price: f.ref, color: "#868e96", lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: "昨收" });
     chart.timeScale().fitContent();
     window.__tvFut = { chart: chart, area: area };
+    tvDrawing(chart, area, box, "fut");
   });
   return box;
 }
@@ -1720,6 +1721,75 @@ function tvOpts(hgt) {
     crosshair: { mode: 0 }, handleScroll: { vertTouchDrag: false } };
 }
 function maOf(arr, n) { var out = []; for (var i = 0; i < arr.length; i++) { if (i < n - 1) continue; var s = 0; for (var j = i - n + 1; j <= i; j++) s += arr[j]; out.push(s / n); } return out; }
+
+function tvDrawing(chart, series, box, key) {
+  box.style.position = "relative";
+  var cv = document.createElement("canvas");
+  cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5";
+  box.appendChild(cv);
+  var tool = null, temp = null, items = [];
+  try { items = JSON.parse(localStorage.getItem("tvdraw:" + key) || "[]"); } catch (e) { items = []; }
+  var bar = h("div", {class: "chips", style: "margin-top:6px"});
+  var mkBtn = function (label, t) {
+    var b = h("button", {class: "chip btn", onclick: function () {
+      tool = tool === t ? null : t;
+      cv.style.pointerEvents = tool ? "auto" : "none";
+      Array.prototype.forEach.call(bar.children, function (c) { c.classList.remove("on"); });
+      if (tool) b.classList.add("on");
+    }}, label);
+    return b;
+  };
+  bar.appendChild(mkBtn("✏️趨勢線", "trend"));
+  bar.appendChild(mkBtn("✏️水平線", "hline"));
+  bar.appendChild(h("button", {class: "chip btn", onclick: function () { items = []; save(); redraw(); }}, "清除畫線"));
+  box.parentNode.insertBefore(bar, box.nextSibling);
+  function save() { try { localStorage.setItem("tvdraw:" + key, JSON.stringify(items)); } catch (e) {} }
+  function redraw() {
+    var dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var ts = chart.timeScale();
+    g.strokeStyle = "#9775fa"; g.lineWidth = 1.8;
+    items.concat(temp ? [temp] : []).forEach(function (d) {
+      var y1 = series.priceToCoordinate(d.p1);
+      if (y1 == null) return;
+      g.beginPath();
+      if (d.type === "hline") { g.moveTo(0, y1); g.lineTo(W, y1); }
+      else {
+        var x1 = ts.timeToCoordinate(d.t1), x2 = ts.timeToCoordinate(d.t2), y2 = series.priceToCoordinate(d.p2);
+        if (x1 == null || x2 == null || y2 == null) return;
+        g.moveTo(x1, y1); g.lineTo(x2, y2);
+      }
+      g.stroke();
+    });
+  }
+  function ptOf(e) {
+    var r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var t = chart.timeScale().coordinateToTime(x), pr = series.coordinateToPrice(y);
+    if (t == null || pr == null) return null;
+    return {t: t, p: pr};
+  }
+  cv.addEventListener("pointerdown", function (e) {
+    var q = ptOf(e); if (!q) return;
+    temp = {type: tool, t1: q.t, p1: q.p, t2: q.t, p2: q.p};
+    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    redraw();
+  });
+  cv.addEventListener("pointermove", function (e) {
+    if (!temp) return;
+    var q = ptOf(e); if (!q) return;
+    temp.t2 = q.t; temp.p2 = q.p; redraw();
+  });
+  cv.addEventListener("pointerup", function () {
+    if (!temp) return;
+    if (temp.type === "hline" || temp.t1 !== temp.t2) { items.push(temp); save(); }
+    temp = null; redraw();
+  });
+  chart.timeScale().subscribeVisibleTimeRangeChange(redraw);
+  chart.subscribeCrosshairMove(redraw);
+  setTimeout(redraw, 60);
+}
 function drawOutlookTV(box, O) {
   if (!box) return;
   if (!window.LightweightCharts) { var cv = document.createElement("canvas"); cv.className = "olchart"; box.appendChild(cv); drawOutlook(cv, O); return; }
@@ -1752,6 +1822,7 @@ function drawOutlookTV(box, O) {
   markers.sort(function (a, b) { return a.time < b.time ? -1 : 1; });
   price.setMarkers(markers);
   chart.timeScale().fitContent();
+  tvDrawing(chart, price, box, "wave");
 }
 function drawFibTV(box, O) {
   if (!box) return;
@@ -1778,6 +1849,7 @@ function drawFibTV(box, O) {
   });
   chart.timeScale().fitContent();
   window.__tvFib = { chart: chart, price: price };
+  tvDrawing(chart, price, box, "fib");
 }
 function drawOutlook(cv, O) {
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
@@ -2418,7 +2490,7 @@ function openDetail(code, side) {
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
   CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), pv: pivots(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
-        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false}};
+        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false}, drawings: loadDrawings(code), drawMode: null, tempLine: null};
   setSide(side || (pickS && !pickL ? "short" : "long"));
 }
 
@@ -2460,6 +2532,9 @@ function buildOverlay() {
   ctr.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
   ctr.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
   ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
+  ctr.appendChild(chip("✏️趨勢線", CH.drawMode === "trend", function () { CH.drawMode = CH.drawMode === "trend" ? null : "trend"; buildOverlay(); }));
+  ctr.appendChild(chip("✏️水平線", CH.drawMode === "hline", function () { CH.drawMode = CH.drawMode === "hline" ? null : "hline"; buildOverlay(); }));
+  ctr.appendChild(chip("清除畫線", false, function () { CH.drawings = []; saveDrawings(); redrawChart(); }));
   overlay.appendChild(ctr);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
@@ -2479,13 +2554,27 @@ function buildOverlay() {
     if (ids.length === 1) g0.x = pts[ids[0]];
     else g0.d = Math.max(10, Math.abs(pts[ids[0]] - pts[ids[1]]));
   };
+  var priceAt = function (clientY) {
+    var r = cv.getBoundingClientRect(), geo = CH.geo;
+    if (!geo) return null;
+    return geo.hi - (clientY - r.top - geo.padT) / geo.priceH * (geo.hi - geo.lo);
+  };
   cv.addEventListener("pointerdown", function (e) {
+    if (CH.drawMode) {
+      var pr0 = priceAt(e.clientY);
+      if (pr0 == null) return;
+      CH.tempLine = {type: CH.drawMode, i1: idxAt(e.clientX), p1: pr0, i2: idxAt(e.clientX), p2: pr0};
+      try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+      redrawChart();
+      return;
+    }
     pts[e.pointerId] = e.clientX;
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
     startGesture();
     if (count() === 1) { CH.cross = idxAt(e.clientX); redrawChart(); }
   });
   cv.addEventListener("pointermove", function (e) {
+    if (CH.tempLine) { CH.tempLine.i2 = idxAt(e.clientX); var pr1 = priceAt(e.clientY); if (pr1 != null) CH.tempLine.p2 = pr1; redrawChart(); return; }
     if (!(e.pointerId in pts)) { if (e.pointerType === "mouse") { CH.cross = idxAt(e.clientX); redrawChart(); } return; }
     pts[e.pointerId] = e.clientX;
     var ids = Object.keys(pts), len = p.c.length;
@@ -2506,7 +2595,12 @@ function buildOverlay() {
       redrawChart();
     }
   });
-  var up = function (e) { delete pts[e.pointerId]; if (count()) startGesture(); else g0 = null; };
+  var up = function (e) {
+    if (CH.tempLine) {
+      if (CH.tempLine.type === "hline" || CH.tempLine.i1 !== CH.tempLine.i2) { CH.drawings.push(CH.tempLine); saveDrawings(); }
+      CH.tempLine = null; redrawChart(); return;
+    }
+    delete pts[e.pointerId]; if (count()) startGesture(); else g0 = null; };
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
   cv.addEventListener("wheel", function (e) { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.15 : 0.87); }, {passive: false});
@@ -2514,6 +2608,26 @@ function buildOverlay() {
   requestAnimationFrame(redrawChart);
 }
 
+
+function drawUserLines(cv, S) {
+  if (!S.geo) return;
+  var g = cv.getContext("2d"), geo = S.geo;
+  var x = function (k) { return geo.padL + (k - geo.s0 + 0.5) * geo.bw; };
+  var y = function (v) { return geo.padT + (geo.hi - v) / (geo.hi - geo.lo) * geo.priceH; };
+  g.save();
+  g.strokeStyle = "#9775fa"; g.lineWidth = 1.8;
+  (S.drawings || []).concat(S.tempLine ? [S.tempLine] : []).forEach(function (d) {
+    g.beginPath();
+    if (d.type === "hline") { g.moveTo(geo.padL, y(d.p1)); g.lineTo(geo.W - 54, y(d.p1)); }
+    else { g.moveTo(x(d.i1), y(d.p1)); g.lineTo(x(d.i2), y(d.p2)); }
+    g.stroke();
+    g.fillStyle = "#9775fa"; g.beginPath(); g.arc(x(d.i1), y(d.p1), 3, 0, 7); g.fill();
+    if (d.type !== "hline") { g.beginPath(); g.arc(x(d.i2), y(d.p2), 3, 0, 7); g.fill(); }
+  });
+  g.restore();
+}
+function saveDrawings() { try { localStorage.setItem("draw:" + CH.s.p.code, JSON.stringify(CH.drawings || [])); } catch (e) {} }
+function loadDrawings(code) { try { return JSON.parse(localStorage.getItem("draw:" + code) || "[]"); } catch (e) { return []; } }
 function chartEnd() { var len = CH.s.p.c.length; return CH.e == null ? len : Math.min(CH.e, len); }
 
 function zoomBy(f) {
@@ -2528,6 +2642,7 @@ function redrawChart() {
   var cv = document.getElementById("chart");
   if (!cv || !CH) return;
   drawChart(cv, CH);
+  drawUserLines(cv, CH);
   var p = CH.s.p, i = CH.cross == null ? chartEnd() - 1 : Math.max(0, Math.min(CH.cross, p.c.length - 1));
   var ma = MA_PERIODS.map(function (n) { return "MA" + n + " " + f2(p.ma[n][i]); }).join("　");
   document.getElementById("info").textContent = p.dates[i] + "　開" + f2(p.o[i]) + " 高" + f2(p.h[i]) + " 低" + f2(p.l[i]) + " 收" + f2(p.c[i]) + "　量" + fi(p.v[i]) + "張　" + ma;
@@ -2556,6 +2671,7 @@ function drawChart(cv, S) {
   var pad = (hi - lo) * 0.04 || hi * 0.02; lo -= pad; hi += pad;
   var y = function (v) { return padT + (hi - v) / (hi - lo) * priceH; };
   var bw = plotW / N, x = function (k) { return padL + (k - s0 + 0.5) * bw; };
+  S.geo = {s0: s0, N: N, lo: lo, hi: hi, padL: padL, padT: padT, priceH: priceH, bw: bw, W: W, H: H};
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
   // 格線與價格軸
   g.lineWidth = 1; g.strokeStyle = line; g.fillStyle = mute; g.textAlign = "left";
