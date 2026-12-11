@@ -1715,11 +1715,11 @@ function renderOutlook() {
   var c4 = ovCard("斐波那契數列", "三錨點回檔共振區：重疊處支撐壓力較強");
   var fibCv = h("div", {class: "tvchart", id: "fibcv"});
   c4.appendChild(fibCv);
-  c4.appendChild(h("button", {class: "btn sm", onclick: function () { state.fibAll = !state.fibAll; this.textContent = state.fibAll ? "只看重點點位" : "顯示全部點位"; drawFibTV(fibCv, O); }}, "顯示全部點位"));
+
   if (ff && (ff.zones || []).length) {
     var supZ = ff.zones.filter(function (z) { return z.mid < O.taiex.close; }).pop();
     var resZ = ff.zones.filter(function (z) { return z.mid > O.taiex.close; })[0];
-    var chips = h("div", {class: "chips"});
+    var chips = h("div", {class: "chips", style: "flex-wrap:nowrap"});
     if (resZ) chips.appendChild(h("span", {class: "chip"}, "壓力 " + fmt1(resZ.mid) + "（" + olPct(resZ.dist) + "）"));
     if (supZ) chips.appendChild(h("span", {class: "chip"}, "支撐 " + fmt1(supZ.mid) + "（" + olPct(supZ.dist) + "）" + (supZ.strong ? " ★強共振" : "")));
     c4.appendChild(chips);
@@ -1815,12 +1815,10 @@ function tvDrawing(chart, series, box, key) {
     }}, label);
     return b;
   };
-  bar.appendChild(mkBtn("✏️趨勢線", "trend"));
-  bar.appendChild(mkBtn("✏️水平線", "hline"));
-  var autoState = {trend: false, bb: false, series: []};
+  var autoState = {trend: true, bb: false, series: []};
   var infoLine = h("p", {class: "note", style: "width:100%"});
   var clearAuto = function () { autoState.series.forEach(function (x) { try { chart.removeSeries(x); } catch (e) {} }); autoState.series = []; };
-  var trendBtn = h("button", {class: "chip btn", onclick: function () {
+  var trendBtn = h("button", {class: "chip btn on", onclick: function () {
     autoState.trend = !autoState.trend;
     trendBtn.classList.toggle("on", autoState.trend);
     clearAuto();
@@ -1837,13 +1835,31 @@ function tvDrawing(chart, series, box, key) {
     };
     mk(at.up, "#e03131", at.highs.slice(-3));
     mk(at.dn, "#2b8a3e", at.lows.slice(-3));
+    if (at.triangle) {
+      var futDates = [], d0 = new Date(D.dates[last] + "T00:00:00");
+      while (futDates.length < at.triangle.apexIn) { d0.setDate(d0.getDate() + 1); if (d0.getDay() !== 0 && d0.getDay() !== 6) futDates.push(d0.toISOString().slice(0, 10)); }
+      var apexT = futDates[futDates.length - 1], apexV = Math.round((at.up.m * (last + at.triangle.apexIn) + at.up.b) * 10) / 10;
+      var extLine = function (fit, pts, color) {
+        var s3 = chart.addLineSeries({ color: color, lineWidth: 1, lineStyle: 2, priceLineVisible: false, lastValueVisible: false });
+        s3.setData([{ time: D.dates[last], value: Math.round((fit.m * last + fit.b) * 10) / 10 }, { time: apexT, value: apexV }]);
+        autoState.series.push(s3);
+      };
+      extLine(at.up, at.highs, "#e03131");
+      extLine(at.dn, at.lows, "#2b8a3e");
+      var tgt = chart.addLineSeries({ color: "#9775fa", lineWidth: 1, lineStyle: 2, priceLineVisible: true, lastValueVisible: true, title: "突破目標" });
+      tgt.setData([{ time: apexT, value: at.triangle.upTarget }]);
+      autoState.series.push(tgt);
+      var tgt2 = chart.addLineSeries({ color: "#9775fa", lineWidth: 1, lineStyle: 2, priceLineVisible: true, lastValueVisible: true, title: "跌破目標" });
+      tgt2.setData([{ time: apexT, value: at.triangle.dnTarget }]);
+      autoState.series.push(tgt2);
+    }
     var msgs = [];
     if (at.up) msgs.push("上緣壓力線（近3個高點）");
     if (at.dn) msgs.push("下緣支撐線（近3個低點）");
     if (at.triangle) msgs.push("三角收斂：約 " + at.triangle.apexIn + " 個交易日後收斂至尖端；突破上看 " + at.triangle.upTarget.toLocaleString() + "、跌破下看 " + at.triangle.dnTarget.toLocaleString());
     infoLine.textContent = msgs.join("；");
     if (autoState.bb) drawBB();
-  }}, "自動趨勢線");
+  }}, "趨勢線");
   var drawBB = function () {
     var D = window.__tvData && window.__tvData[key];
     if (!D) return;
@@ -1864,7 +1880,7 @@ function tvDrawing(chart, series, box, key) {
   }}, "BBAND");
   bar.appendChild(trendBtn);
   bar.appendChild(bbBtn);
-  bar.appendChild(h("button", {class: "chip btn", onclick: function () { items = []; save(); redraw(); }}, "清除畫線"));
+
   bar.appendChild(infoLine);
   box.parentNode.insertBefore(bar, box.nextSibling);
   function save() { try { localStorage.setItem("tvdraw:" + key, JSON.stringify(items)); } catch (e) {} }
@@ -1912,7 +1928,7 @@ function tvDrawing(chart, series, box, key) {
   });
   chart.timeScale().subscribeVisibleTimeRangeChange(redraw);
   chart.subscribeCrosshairMove(redraw);
-  setTimeout(redraw, 60);
+  setTimeout(function () { redraw(); autoState.trend = false; trendBtn.onclick(); }, 80);
 }
 function tvKill(key) { if (window.__tvCharts && window.__tvCharts[key]) { try { window.__tvCharts[key].remove(); } catch (e) {} delete window.__tvCharts[key]; } }
 function tvKeep(key, chart) { window.__tvCharts = window.__tvCharts || {}; window.__tvCharts[key] = chart; }
@@ -2629,7 +2645,7 @@ function openDetail(code, side) {
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
   CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), pv: pivots(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
-        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false}, drawings: loadDrawings(code), drawMode: null, tempLine: null};
+        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false, auto: true}, drawings: [], drawMode: null, tempLine: null};
   setSide(side || (pickS && !pickL ? "short" : "long"));
 }
 
@@ -2671,10 +2687,7 @@ function buildOverlay() {
   ctr.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
   ctr.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
   ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
-  ctr.appendChild(chip("✏️趨勢線", CH.drawMode === "trend", function () { CH.drawMode = CH.drawMode === "trend" ? null : "trend"; buildOverlay(); }));
-  ctr.appendChild(chip("✏️水平線", CH.drawMode === "hline", function () { CH.drawMode = CH.drawMode === "hline" ? null : "hline"; buildOverlay(); }));
-  ctr.appendChild(chip("清除畫線", false, function () { CH.drawings = []; saveDrawings(); redrawChart(); }));
-  ctr.appendChild(chip("自動趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
+  ctr.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
   ctr.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
   ctr.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
   overlay.appendChild(ctr);
@@ -2779,6 +2792,15 @@ function drawUserLines(cv, S) {
     drawFit(at.up, at.highs.slice(-3), "#e03131");
     drawFit(at.dn, at.lows.slice(-3), "#2b8a3e");
     if (at.triangle) {
+      var lastI = geo.s0 + geo.N - 1, apexI = lastI + at.triangle.apexIn;
+      var apexV = at.up.m * apexI + at.up.b;
+      g0.setLineDash([4, 3]);
+      g0.strokeStyle = "#e03131"; g0.beginPath(); g0.moveTo(gx(lastI), gy(at.up.m * lastI + at.up.b)); g0.lineTo(gx(apexI), gy(apexV)); g0.stroke();
+      g0.strokeStyle = "#2b8a3e"; g0.beginPath(); g0.moveTo(gx(lastI), gy(at.dn.m * lastI + at.dn.b)); g0.lineTo(gx(apexI), gy(apexV)); g0.stroke();
+      g0.strokeStyle = "#9775fa";
+      g0.beginPath(); g0.moveTo(gx(apexI), gy(at.triangle.upTarget)); g0.lineTo(geo.W - 54, gy(at.triangle.upTarget)); g0.stroke();
+      g0.beginPath(); g0.moveTo(gx(apexI), gy(at.triangle.dnTarget)); g0.lineTo(geo.W - 54, gy(at.triangle.dnTarget)); g0.stroke();
+      g0.setLineDash([]);
       g0.fillStyle = "#9775fa"; g0.font = "bold 12px system-ui, sans-serif"; g0.textAlign = "left";
       g0.fillText("三角收斂：約 " + at.triangle.apexIn + " 日後收斂，突破 " + at.triangle.upTarget + "／跌破 " + at.triangle.dnTarget, geo.padL + 4, geo.padT + 10);
     }
