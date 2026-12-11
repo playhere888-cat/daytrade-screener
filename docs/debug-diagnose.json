@@ -1,8 +1,8 @@
 {
  "run": "diagnose",
- "run_id": "20261211-100336",
- "started": "2026-12-11T10:03:36.584038+08:00",
- "summary": "✅14 ⚠️2 ❌0",
+ "run_id": "20261211-103403",
+ "started": "2026-12-11T10:34:03.602564+08:00",
+ "summary": "✅17 ⚠️1 ❌0",
  "notes": [],
  "funnel": [],
  "steps": [
@@ -10,7 +10,7 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 1557,
+   "ms": 704,
    "infos": {
     "http": "1203B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
@@ -24,7 +24,7 @@
    "name": "probe:twse_quotes",
    "status": "ok",
    "critical": false,
-   "ms": 1677,
+   "ms": 1693,
    "infos": {
     "http": "322208B application/json",
     "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
@@ -77,9 +77,9 @@
   },
   {
    "name": "probe:tpex_quotes",
-   "status": "warn",
+   "status": "ok",
    "critical": false,
-   "ms": 57967,
+   "ms": 9596,
    "infos": {
     "http": "5357401B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
@@ -140,19 +140,15 @@
      "2026-12-10"
     ]
    },
-   "warnings": [
-    "第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes → TimeoutError('The read operation timed out')"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
-   ]
+   "hints": []
   },
   {
    "name": "probe:twse_inst",
-   "status": "warn",
+   "status": "ok",
    "critical": false,
-   "ms": 19980,
+   "ms": 9461,
    "infos": {
     "http": "1758800B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261210&selectType=ALL&response=json",
@@ -206,19 +202,15 @@
      "date": null
     }
    },
-   "warnings": [
-    "第1次失敗 https://www.twse.com.tw/rwd/zh/fund/T86?date=20261210&selectType=ALL&response=json → URLError(gaierror(-5, 'No address associated with hostname'))"
-   ],
+   "warnings": [],
    "error": null,
-   "hints": [
-    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
-   ]
+   "hints": []
   },
   {
    "name": "probe:tpex_inst",
    "status": "ok",
    "critical": false,
-   "ms": 3541,
+   "ms": 3557,
    "infos": {
     "http": "825951B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
@@ -289,7 +281,7 @@
    "name": "probe:twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 532,
+   "ms": 577,
    "infos": {
     "http": "8885B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
@@ -330,7 +322,7 @@
    "name": "probe:twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 2234,
+   "ms": 2247,
    "infos": {
     "http": "3355B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate=20261210&endDate=20261210",
@@ -367,7 +359,7 @@
    "name": "probe:tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 262,
+   "ms": 508,
    "infos": {
     "http": "23809B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
@@ -400,7 +392,7 @@
    "name": "probe:tpex_warning",
    "status": "ok",
    "critical": false,
-   "ms": 2162,
+   "ms": 1753,
    "infos": {
     "http": "13955B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
@@ -433,7 +425,7 @@
    "name": "probe:twse_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 501,
+   "ms": 688,
    "infos": {
     "http": "897B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json",
@@ -460,7 +452,7 @@
    "name": "probe:tpex_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 2716,
+   "ms": 5002,
    "infos": {
     "http": "4382B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_cmode",
@@ -499,7 +491,7 @@
    "name": "probe:twse_sector",
    "status": "ok",
    "critical": false,
-   "ms": 1996,
+   "ms": 1705,
    "infos": {
     "http": "1331174B application/json",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
@@ -585,9 +577,9 @@
   },
   {
    "name": "probe:tpex_sector",
-   "status": "ok",
+   "status": "warn",
    "critical": false,
-   "ms": 39209,
+   "ms": 16516,
    "infos": {
     "http": "1083076B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
@@ -665,6 +657,37 @@
      "industry": "SecuritiesIndustryCode"
     }
    },
+   "warnings": [
+    "第1次失敗 https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O → HTTP 525 b'{\"type\":\"https://developers.cloudflare.com/support/troubleshooting/http-status-codes/cloudflare-5xx-errors/error-525/\",\"title\":\"Error 525: SSL handshake failed\",\"status\":525,\"detail\":\"The SSL/TLS hand'"
+   ],
+   "error": null,
+   "hints": [
+    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
+   ]
+  },
+  {
+   "name": "outlook:us",
+   "status": "ok",
+   "critical": false,
+   "ms": 8130,
+   "infos": {
+    "http": "2332B application/json;charset=utf-8",
+    "檔數": 5
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "outlook:taiex",
+   "status": "ok",
+   "critical": false,
+   "ms": 2558,
+   "infos": {
+    "http": "2317B application/json;charset=UTF-8",
+    "月份補抓": 2,
+    "交易日數": 492
+   },
    "warnings": [],
    "error": null,
    "hints": []
@@ -673,7 +696,7 @@
    "name": "swagger_twse",
    "status": "ok",
    "critical": false,
-   "ms": 1869,
+   "ms": 1169,
    "infos": {
     "http": "309984B application/json",
     "base": "/v1",
@@ -716,7 +739,7 @@
    "name": "swagger_tpex",
    "status": "ok",
    "critical": false,
-   "ms": 3758,
+   "ms": 1313,
    "infos": {
     "http": "476923B application/json",
     "base": [
@@ -777,7 +800,7 @@
    "name": "discord",
    "status": "ok",
    "critical": false,
-   "ms": 334,
+   "ms": 411,
    "infos": {
     "結果": "已送出"
    },
