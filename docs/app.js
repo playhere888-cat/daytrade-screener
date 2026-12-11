@@ -1316,6 +1316,10 @@ function renderOutlook() {
     }).join("、")));
   }
   box.appendChild(c4);
+  // 順序：美股隔夜 → 斐波 → 波浪 → 選擇權
+  box.appendChild(c4);
+  box.appendChild(c3);
+  if (typeof c5 !== "undefined" && c5) box.appendChild(c5);
   box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；斐波那契與波浪是機率工具不是預言，請搭配停損紀律。"));
   requestAnimationFrame(function () { drawOutlookTV(cv, O); drawFibTV(fibCv, O); drawPayoffs(O); });
   return box;
