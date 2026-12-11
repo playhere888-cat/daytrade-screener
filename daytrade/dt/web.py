@@ -2682,31 +2682,25 @@ function buildOverlay() {
   overlay.appendChild(top);
   var bt = briefOf(m);
   if (bt.length) { overlay.appendChild(h("div", {class: "one small", style: "margin:6px 0 0"}, "💡 " + briefLine(m, bt))); overlay.appendChild(briefTags(bt)); }
-  var grp = function (label) { var d = h("div", {class: "chips compact", style: "align-items:center;gap:4px;margin:2px 0"}); d.appendChild(h("span", {class: "tag", style: "min-width:44px;font-size:11px"}, label)); overlay.appendChild(d); return d; };
-  var gPeriod = grp("期間");
+  var tabs = h("div", {class: "chips compact", style: "gap:2px;margin:4px 0"});
   [30, 60, 90, 120].forEach(function (n) {
-    if (n <= p.c.length || n === 30) gPeriod.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
+    if (n <= p.c.length || n === 30) tabs.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
   });
-  var gMA = gPeriod; gMA.appendChild(h("span", {class: "tag", style: "min-width:34px;font-size:11px;margin-left:6px"}, "均線"));
+  overlay.appendChild(tabs);
+  var markRow = h("div", {class: "chips compact", style: "gap:4px;margin:2px 0"});
+  markRow.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
+  markRow.appendChild(chip("隔日樞紐", CH.show.pv, function () { CH.show.pv = !CH.show.pv; buildOverlay(); }));
+  markRow.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
+  markRow.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
+  markRow.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
+  overlay.appendChild(markRow);
+  var maLegend = h("div", {style: "font-size:12px;margin:2px 0"});
+  var lastI = p.c.length - 1;
   MA_PERIODS.forEach(function (n) {
-    var b = chip("MA" + n, CH.show["ma" + n], function () { CH.show["ma" + n] = !CH.show["ma" + n]; buildOverlay(); });
-    b.style.borderColor = MA_COLORS[n]; if (CH.show["ma" + n]) { b.style.background = MA_COLORS[n]; b.style.color = "#fff"; }
-    gMA.appendChild(b);
+    var v = p.ma[n] && p.ma[n][lastI];
+    maLegend.appendChild(h("span", {style: "color:" + MA_COLORS[n] + ";margin-right:8px"}, "MA" + n + ":" + (v == null ? "—" : v.toFixed(2))));
   });
-  var gMark = grp("標示");
-  gMark.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
-  gMark.appendChild(chip("隔日樞紐", CH.show.pv, function () { CH.show.pv = !CH.show.pv; buildOverlay(); }));
-  gMark.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
-  gMark.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
-  gMark.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
-  var gCalc = gMark; gCalc.appendChild(h("span", {class: "tag", style: "min-width:34px;font-size:11px;margin-left:6px"}, "試算"));
-  gCalc.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
-  gCalc.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
-  var gInd = grp("技術指標");
-  gInd.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
-  gInd.appendChild(chip("SAR", !!CH.show.sar, function () { CH.show.sar = !CH.show.sar; buildOverlay(); }));
-  OSC_DEFS.forEach(function (od) { gInd.appendChild(chip(od.name, !!(CH.show.osc && CH.show.osc[od.key]), function () { CH.show.osc = CH.show.osc || {}; CH.show.osc[od.key] = !CH.show.osc[od.key]; buildOverlay(); })); });
-  gInd.appendChild(chip("清除指標", false, function () { CH.show.auto = false; CH.show.bb = false; CH.show.fib = false; CH.show.sar = false; CH.show.osc = {}; buildOverlay(); }));
+  overlay.appendChild(maLegend);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
   overlay.appendChild(cv);
@@ -2715,6 +2709,22 @@ function buildOverlay() {
   zbar.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
   zbar.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
   overlay.appendChild(zbar);
+  var selBar = h("div", {style: "display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 2px;border-top:1px solid var(--line)"});
+  var selTab = function (label, on, fn) {
+    var b = h("button", {style: "background:none;border:none;font-size:14px;padding:4px 2px;color:" + (on ? "#f76707" : "#868e96") + ";font-weight:" + (on ? "700" : "400") + ";cursor:pointer", onclick: fn}, label);
+    selBar.appendChild(b);
+  };
+  var maAll = MA_PERIODS.every(function (n) { return CH.show["ma" + n]; });
+  selTab("MA", maAll, function () { var v = !maAll; MA_PERIODS.forEach(function (n) { CH.show["ma" + n] = v; }); buildOverlay(); });
+  selTab("EMA", !!CH.show.ema, function () { CH.show.ema = !CH.show.ema; buildOverlay(); });
+  selTab("BOLL", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); });
+  selTab("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); });
+  selTab("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); });
+  selTab("SAR", !!CH.show.sar, function () { CH.show.sar = !CH.show.sar; buildOverlay(); });
+  selBar.appendChild(h("span", {style: "color:var(--line)"}, "|"));
+  OSC_DEFS.forEach(function (od) { selTab(od.name, !!(CH.show.osc && CH.show.osc[od.key]), function () { CH.show.osc = CH.show.osc || {}; CH.show.osc[od.key] = !CH.show.osc[od.key]; buildOverlay(); }); });
+  selTab("清除", false, function () { CH.show.auto = false; CH.show.bb = false; CH.show.fib = false; CH.show.sar = false; CH.show.ema = false; CH.show.osc = {}; buildOverlay(); });
+  overlay.appendChild(selBar);
   overlay.appendChild(detailTables());
   document.body.appendChild(overlay);
   document.body.style.overflow = "hidden";
@@ -2891,12 +2901,12 @@ function wrArr(p, n) { var out = new Array(p.c.length).fill(null); for (var i = 
 function biasArr(c, n) { var out = new Array(c.length).fill(null); for (var i = n - 1; i < c.length; i++) { var s = 0; for (var j = i - n + 1; j <= i; j++) s += c[j]; var m = s / n; out[i] = (c[i] - m) / m * 100; } return out; }
 function sarArr(p) { var out = new Array(p.c.length).fill(null); if (p.c.length < 3) return out; var up = p.c[1] >= p.c[0], sar = up ? p.l[0] : p.h[0], ep = up ? p.h[0] : p.l[0], af = 0.02; for (var i = 1; i < p.c.length; i++) { sar = sar + af * (ep - sar); if (up) { sar = Math.min(sar, p.l[i - 1], i > 1 ? p.l[i - 2] : p.l[i - 1]); if (p.l[i] < sar) { up = false; sar = ep; ep = p.l[i]; af = 0.02; } else if (p.h[i] > ep) { ep = p.h[i]; af = Math.min(af + 0.02, 0.2); } } else { sar = Math.max(sar, p.h[i - 1], i > 1 ? p.h[i - 2] : p.h[i - 1]); if (p.h[i] > sar) { up = true; sar = ep; ep = p.h[i]; af = 0.02; } else if (p.l[i] < ep) { ep = p.l[i]; af = Math.min(af + 0.02, 0.2); } } out[i] = sar; } return out; }
 var OSC_DEFS = [
-  {key: "rsi", name: "RSI", lines: function (p) { return [{v: rsiArr(p.c, 14), c: "#9775fa", t: "RSI14"}]; }, refs: [30, 70]},
-  {key: "kd", name: "KD", lines: function (p) { var kd = kdArr(p, 9); return [{v: kd.K, c: "#1c7ed6", t: "K"}, {v: kd.D, c: "#f08c00", t: "D"}]; }, refs: [20, 80]},
-  {key: "macd", name: "MACD", lines: function (p) { var m = macdArr(p.c); return [{v: m.dif, c: "#1c7ed6", t: "DIF"}, {v: m.dea, c: "#f08c00", t: "DEA"}]; }, bars: function (p) { return macdArr(p.c).hist; }, refs: [0]},
-  {key: "cci", name: "CCI", lines: function (p) { return [{v: cciArr(p, 20), c: "#0ca678", t: "CCI20"}]; }, refs: [-100, 100]},
-  {key: "wr", name: "威廉", lines: function (p) { return [{v: wrArr(p, 14), c: "#e64980", t: "W%R14"}]; }, refs: [-80, -20]},
-  {key: "bias", name: "乖離", lines: function (p) { return [{v: biasArr(p.c, 10), c: "#1c7ed6", t: "BIAS10"}, {v: biasArr(p.c, 20), c: "#f08c00", t: "BIAS20"}]; }, refs: [0]}
+  {key: "rsi", name: "RSI", title: "RSI(14)", lines: function (p) { return [{v: rsiArr(p.c, 14), c: "#9775fa", t: "RSI14"}]; }, refs: [30, 70]},
+  {key: "kd", name: "KDJ", title: "KDJ(9,3,3)", lines: function (p) { var kd = kdArr(p, 9); var J = kd.K.map(function (k, i) { return k == null ? null : 3 * k - 2 * kd.D[i]; }); return [{v: kd.K, c: "#f08c00", t: "K"}, {v: kd.D, c: "#1c7ed6", t: "D"}, {v: J, c: "#e64980", t: "J"}]; }, refs: [20, 50, 80]},
+  {key: "macd", name: "MACD", title: "MACD(12,26,9)", lines: function (p) { var m = macdArr(p.c); return [{v: m.dif, c: "#1c7ed6", t: "DIF"}, {v: m.dea, c: "#f08c00", t: "DEA"}]; }, bars: function (p) { return macdArr(p.c).hist; }, refs: [0]},
+  {key: "cci", name: "CCI", title: "CCI(20)", lines: function (p) { return [{v: cciArr(p, 20), c: "#0ca678", t: "CCI20"}]; }, refs: [-100, 100]},
+  {key: "wr", name: "威廉", title: "W%R(14)", lines: function (p) { return [{v: wrArr(p, 14), c: "#e64980", t: "W%R14"}]; }, refs: [-80, -20]},
+  {key: "bias", name: "乖離", title: "BIAS", lines: function (p) { return [{v: biasArr(p.c, 10), c: "#1c7ed6", t: "BIAS10"}, {v: biasArr(p.c, 20), c: "#f08c00", t: "BIAS20"}]; }, refs: [0]}
 ];
 function drawChart(cv, S) {
   var oscActive = (typeof OSC_DEFS !== "undefined" && S.show) ? OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; }) : [];
@@ -3004,7 +3014,15 @@ function drawChart(cv, S) {
     var cxl = Math.round(x(S.cross)) + 0.5;
     g.save(); g.strokeStyle = mute; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cxl, padT); g.lineTo(cxl, vy0); g.stroke(); g.restore();
   }
-}  if (S.show.sar) {
+}  if (S.show.ema) {
+    [[12, "#f08c00"], [26, "#1c7ed6"]].forEach(function (cfg) {
+      var ev = emaArr(p.c, cfg[0]);
+      g.strokeStyle = cfg[1]; g.lineWidth = 1.2; g.beginPath(); var started = false;
+      for (i = s0; i < n; i++) { if (!started) { g.moveTo(x(i), y(ev[i])); started = true; } else g.lineTo(x(i), y(ev[i])); }
+      g.stroke();
+    });
+  }
+  if (S.show.sar) {
     var sar = sarArr(p);
     g.fillStyle = "#9775fa";
     for (i = s0; i < n; i++) { if (sar[i] == null) continue; g.beginPath(); g.arc(x(i), y(sar[i]), 1.6, 0, 7); g.fill(); }
@@ -3027,9 +3045,11 @@ function drawChart(cv, S) {
       for (var i5 = s0; i5 < n; i5++) { var v = ln.v[i5]; if (v == null) continue; if (!started) { g.moveTo(x(i5), oy(v)); started = true; } else g.lineTo(x(i5), oy(v)); }
       g.stroke();
     });
-    g.fillStyle = mute; g.font = "11px system-ui, sans-serif"; g.textAlign = "left";
-    var lastTxt = lines.map(function (ln) { var v = ln.v[n - 1]; return ln.t + " " + (v == null ? "—" : v.toFixed(1)); }).join("  ");
-    g.fillText(od.name + "  " + lastTxt, padL + 4, top + 11);
+    g.font = "bold 11px system-ui, sans-serif"; g.textAlign = "left";
+    var hx = padL + 4;
+    g.fillStyle = fg; g.fillText(od.title || od.name, hx, top + 11); hx += g.measureText(od.title || od.name).width + 8;
+    lines.forEach(function (ln) { var v = ln.v[n - 1]; var txt = ln.t + ":" + (v == null ? "—" : v.toFixed(1)); g.fillStyle = ln.c; g.fillText(txt, hx, top + 11); hx += g.measureText(txt).width + 8; });
+    if (bars) { var bv = bars[n - 1]; g.fillStyle = "#e64980"; g.fillText("MACD:" + (bv == null ? "—" : bv.toFixed(1)), hx, top + 11); }
   });
 
 
