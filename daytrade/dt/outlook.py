@@ -1,9 +1,9 @@
-"""大盤預估：美股隔夜訊號＋台指夜盤＋費波納契＋波浪理論（自動判讀）。
+"""大盤預估：美股隔夜訊號＋台指夜盤＋斐波那契納契＋波浪理論（自動判讀）。
 
 - 美股：stooq 日 CSV（^SPX/^NDQ/^SOX/^VIX/TSM ADR），取最近兩個收盤算隔夜漲跌。
 - 加權指數歷史：證交所 FMTQIK 月資料（收盤），快取在 data/taiex_hist.json，增量補當月。
-- 費波：對最近一個完整推動波（或最大波段）算回檔 23.6/38.2/50/61.8/78.6 與延伸 127.2/161.8。
-- 波浪：5% zigzag 轉折點找五波推動（規則檢查＋費波比率評分），之後接 ABC 修正與 C 波目標。
+- 斐波那契：對最近一個完整推動波（或最大波段）算回檔 23.6/38.2/50/61.8/78.6 與延伸 127.2/161.8。
+- 波浪：5% zigzag 轉折點找五波推動（規則檢查＋斐波那契比率評分），之後接 ABC 修正與 C 波目標。
   自動數浪是啟發式判讀，不是預言：輸出會標示失效價位，網頁上也註明僅供參考。
 - 綜合偏向：美股隔夜合成（費半權重高，台股電子權重重）＋台指夜盤漲跌＋波浪位置 → 偏多/中性/偏空。
 """
@@ -123,7 +123,7 @@ def fetch_taiex(run, cfg, path="data/taiex_hist.json", months=25):
     return rows
 
 
-# ---------- 費波 / 波浪 ----------
+# ---------- 斐波那契 / 波浪 ----------
 
 def zigzag(closes, pct=0.05):
     """百分比 zigzag：回傳轉折點 index 清單（首尾含目前極值端點）。"""
@@ -153,7 +153,7 @@ def zigzag(closes, pct=0.05):
 
 
 def _close_to(x, targets, tol=0.35):
-    """x 與任一費波比率的接近程度 0~1（越接近 1 越高）。"""
+    """x 與任一斐波那契比率的接近程度 0~1（越接近 1 越高）。"""
     return max(0.0, 1 - min(abs(x - t) for t in targets) / tol)
 
 
@@ -181,7 +181,7 @@ def _impulse_score(p):
 def wave_count(dates, closes, pcts=(0.03, 0.05, 0.08, 0.12)):
     """多尺度找最佳五波推動＋其後 ABC（波浪是碎形的：主浪在小尺度下會被子浪切碎，
     要在多個 zigzag 尺度都找，再用幅度與新近程度挑「現在這一段」的主浪）。
-    回傳 dict（找不到合格推動波時 impulse=None，改用最大波段做費波）。"""
+    回傳 dict（找不到合格推動波時 impulse=None，改用最大波段做斐波那契）。"""
     cands = []
     for pct in pcts:
         piv = zigzag(closes, pct)
@@ -325,7 +325,7 @@ def wave_forecast(cur, wave, scales):
     agree = sum(1 for s in scales if s.get("found") and s.get("up") == (imp or {}).get("up"))
     found = sum(1 for s in scales if s.get("found"))
     if not imp:
-        return {"lines": ["未找到合格五波推動，波浪預測暫停（改看費波與偏向分數）。"],
+        return {"lines": ["未找到合格五波推動，波浪預測暫停（改看斐波那契與偏向分數）。"],
                 "targets": [], "agree": f"{agree}/{found} 尺度同向" if found else "無"}
     P = [p["price"] for p in imp["points"]]
     w1 = abs(P[1] - P[0])
@@ -354,7 +354,7 @@ def wave_forecast(cur, wave, scales):
 
 
 def fib_forecast(cur, wave, closes):
-    """費波獨立預測：三個錨點（推動波、B→C 波段、W3 波段）的價位與共振區。"""
+    """斐波那契獨立預測：三個錨點（推動波、B→C 波段、W3 波段）的價位與共振區。"""
     anchors = []
     imp, corr = wave.get("impulse"), wave.get("correction")
     if imp:
@@ -451,9 +451,13 @@ def fetch_txo(run, cfg, spot):
         days = max((exp - today).days, 1)
         iv = straddle / (0.4 * spot * (days / 365) ** 0.5) * 100
         st.info("txo", f"ATM {atm:,.0f} 跨式 {straddle:.0f} 點，隱含波動 {straddle / spot * 100:.1f}%，到期 {exp}（{days} 天）")
+        premiums = {}
+        for r in rows:
+            if abs(r["strike"] - spot) <= spot * 0.15:
+                premiums.setdefault(str(int(r["strike"])), {})[r["cp"]] = r["price"]
         return {"atm": atm, "call": call, "put": put, "straddle": round(straddle, 1),
                 "implied_move_pct": round(straddle / spot * 100, 2), "iv": round(iv, 1),
-                "expiry": exp.isoformat(), "days": days}
+                "expiry": exp.isoformat(), "days": days, "premiums": premiums}
 
 
 def _strike(price):
@@ -461,8 +465,59 @@ def _strike(price):
     return int(round(price / 100) * 100) if price else None
 
 
+def backtest_stats(dates, closes):
+    """歷史回測：斐波那契回檔位的支撐反彈率＋波浪 C 目標命中率（給預測卡當可信度依據）。
+
+    方法：5% zigzag 切出已完成波段；每個上升波段（低→高）算回檔位，之後 15 個交易日內
+    若價格觸及該位（±0.5%）且其後 10 日內反彈 ≥2% 且未先跌破該位 1% 以上，記為支撐成功。
+    波浪：每個已完成推動＋修正（用 wave_count 對歷史切片重跑太貴，改用 zigzag 五段近似：
+    連續 5 段同向推進後出現反向 A 段，C 目標＝B 點 - 1.0×A 長度，之後 40 日內觸及記命中）。
+    """
+    piv = zigzag(closes, 0.05)
+    ratios = (0.382, 0.5, 0.618)
+    fib_stat = {r: {"n": 0, "ok": 0, "reb": []} for r in ratios}
+    for i in range(len(piv) - 1):
+        ia, ib = piv[i], piv[i + 1]
+        if not (closes[ib] > closes[ia]):
+            continue
+        lo, hi = closes[ia], closes[ib]
+        j0 = ib
+        for r in ratios:
+            lvl = hi - (hi - lo) * r
+            touch = None
+            for j in range(j0 + 1, min(j0 + 16, len(closes))):
+                if closes[j] <= lvl * 1.005:
+                    touch = j
+                    break
+            if touch is None:
+                continue
+            fib_stat[r]["n"] += 1
+            seg = closes[touch:touch + 11]
+            if seg and min(seg) >= lvl * 0.99 and max(seg) >= lvl * 1.02:
+                fib_stat[r]["ok"] += 1
+                fib_stat[r]["reb"].append((max(seg) / lvl - 1) * 100)
+    fib_out = []
+    for r in ratios:
+        s = fib_stat[r]
+        fib_out.append({"ratio": r, "n": s["n"], "bounce": round(s["ok"] / s["n"] * 100) if s["n"] else None,
+                        "avg_reb": round(sum(s["reb"]) / len(s["reb"]), 1) if s["reb"] else None})
+    # 波浪 C 目標命中率（zigzag 近似）：五段推進後 A 段下跌、B 段反彈，C 目標＝B－1.0×A
+    c_n = c_ok = 0
+    prices = [closes[i] for i in piv]
+    for i in range(len(piv) - 7):
+        p = prices[i:i + 8]
+        if p[1] > p[0] and p[2] > p[0] and p[3] > p[1] and p[4] > p[2] and p[5] > p[3] and p[6] < p[5] and p[7] > p[6]:
+            c_tgt = p[7] - (p[5] - p[6])
+            j0 = piv[i + 7]
+            c_n += 1
+            if min(closes[j0:j0 + 41] or [1e18]) <= c_tgt * 1.01:
+                c_ok += 1
+    return {"fib": fib_out, "wave_c": {"n": c_n, "hit": round(c_ok / c_n * 100) if c_n else None},
+            "days": len(closes)}
+
+
 def options_plan(spot, bias, wave_fc, fib_fc, txo, pcr):
-    """依偏向＋波浪＋費波共振給選擇權策略建議（規則式、附失效點與最大損失說明）。"""
+    """依偏向＋波浪＋斐波那契共振給選擇權策略建議（規則式、附失效點與最大損失說明）。"""
     score = bias["score"]
     sup, res = fib_fc.get("support"), fib_fc.get("resistance")
     atm = _strike(spot)
@@ -505,7 +560,7 @@ def options_plan(spot, bias, wave_fc, fib_fc, txo, pcr):
     plans = []
     if score <= -50:
         plans.append({"name": "買進賣權價差（主策略）", "structure": f"買 {atm} Put ＋ 賣 {sup_k} Put",
-                      "why": "強偏空＋修正進行中：價差把成本壓低，目標位就是費波支撐，到了就獲利了結。",
+                      "why": "強偏空＋修正進行中：價差把成本壓低，目標位就是斐波那契支撐，到了就獲利了結。",
                       "max_loss": "淨權利金（兩腳價差），不超過買單獨 Put 的一半左右", "profit": profit_put_spread(), "invalid": f"指數站上 {res:,.0f} 壓力共振區即失效，停損出場。" if res else "指數站回壓力區即失效。"})
         plans.append({"name": "買進賣權（積極）", "structure": f"買 {atm} Put",
                       "why": "若 C 波延伸到 1.618×A，單買 Put 的爆發力最大；代價是時間價值流失快。",
@@ -532,6 +587,34 @@ def options_plan(spot, bias, wave_fc, fib_fc, txo, pcr):
         plans.append({"name": "買進買權（積極）", "structure": f"買 {atm} Call",
                       "why": "新上升波展開時爆發力最大；注意時間價值。",
                       "max_loss": "全部權利金", "profit": profit_long_call(), "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
+    # 結構化腳位＋到期損益數字（給前端畫損益圖；有 TXO 權利金時算實際損益兩平與最大損益）
+    prem = (txo or {}).get("premiums") or {}
+    for p in plans:
+        legs = []
+        for m in re.finditer(r"(買|賣)\s*([\d,]+)\s*(Put|Call)", p["structure"]):
+            k = float(m.group(2).replace(",", ""))
+            cp = "P" if m.group(3) == "Put" else "C"
+            legs.append({"side": "buy" if m.group(1) == "買" else "sell", "cp": cp, "strike": k,
+                         "premium": (prem.get(str(int(k))) or {}).get(cp)})
+        p["legs"] = legs
+        if legs and all(l["premium"] is not None for l in legs):
+            def payoff(s):
+                v = 0.0
+                for l in legs:
+                    iv = max(l["strike"] - s, 0) if l["cp"] == "P" else max(s - l["strike"], 0)
+                    v += (iv - l["premium"]) if l["side"] == "buy" else (l["premium"] - iv)
+                return v
+            grid = [spot * (0.85 + 0.003 * i) for i in range(101)]
+            vals = [payoff(s) for s in grid]
+            be = None
+            for i in range(len(grid) - 1):
+                if vals[i] == 0 or vals[i] * vals[i + 1] < 0:
+                    be = round(grid[i] + (grid[i + 1] - grid[i]) * abs(vals[i]) / (abs(vals[i]) + abs(vals[i + 1])))
+                    break
+            p["payoff"] = {"max_profit": round(max(vals)), "max_loss": round(min(vals)), "breakeven": be,
+                           "net_premium": round(sum(l["premium"] if l["side"] == "buy" else -l["premium"] for l in legs), 1)}
+        else:
+            p["payoff"] = None
     if txo and txo["days"] <= 3:
         ctx.append("到期只剩 3 天內：時間價值流失極快，買方策略縮小部位或改用下週/下月合約。")
     return {"context": ctx, "plans": plans,
@@ -556,13 +639,13 @@ def build_outlook(run, cfg, night_chg=None):
     fib = fib_block(lo, hi, cur)
     fib["source"] = fib_src
     score, label, notes = bias_score(us, night_chg, wave)
-    # 支撐/壓力：費波回檔位＋C 波目標＋近期轉折
+    # 支撐/壓力：斐波那契回檔位＋C 波目標＋近期轉折
     levels = sorted({x["price"] for x in fib["retr"]} |
                     {x["price"] for x in (wave["correction"] or {}).get("c_targets", [])})
     support = [x for x in levels if x < cur][-3:]
     resistance = [x for x in levels if x > cur][:3]
     state, scenarios = _state_text(cur, wave, fib, support, resistance)
-    # 分開預測：波浪（多尺度＋下一浪目標）、費波（三錨點共振區）、選擇權策略
+    # 分開預測：波浪（多尺度＋下一浪目標）、斐波那契（三錨點共振區）、選擇權策略
     scales = scale_states(dates, closes)
     wave_fc = wave_forecast(cur, wave, scales)
     wave_fc["scales"] = scales
@@ -579,6 +662,10 @@ def build_outlook(run, cfg, night_chg=None):
     opt = options_plan(cur, {"score": score, "label": label}, wave_fc, fib_fc, txo, pcr)
     opt["txo"] = txo
     opt["pcr"] = pcr
+    bt = backtest_stats(dates, closes)
+    wave_fc["backtest"] = bt["wave_c"]
+    fib_fc["backtest"] = bt["fib"]
+    backtest_days = f"{bt['days']} 個交易日"
     # 圖表序列要涵蓋推動波起點，浪標籤 0 才畫得出來（至少 250 天）
     start = max(0, len(dates) - 250)
     if wave["impulse"]:
@@ -591,7 +678,7 @@ def build_outlook(run, cfg, night_chg=None):
         "us": us, "night_chg": night_chg,
         "bias": {"score": score, "label": label, "notes": notes},
         "fib": fib, "wave": wave, "state": state, "scenarios": scenarios,
-        "wave_forecast": wave_fc, "fib_forecast": fib_fc, "options": opt,
+        "wave_forecast": wave_fc, "fib_forecast": fib_fc, "options": opt, "backtest_days": backtest_days,
         "levels": {"support": support, "resistance": resistance},
         "series": {"dates": dates[start:], "closes": closes[start:]},
     }
@@ -600,7 +687,7 @@ def build_outlook(run, cfg, night_chg=None):
 def _state_text(cur, wave, fib, support, resistance):
     """波浪現況一句話＋情境推演（守住/跌破關鍵位各看哪裡）。"""
     imp, corr = wave.get("impulse"), wave.get("correction")
-    state = "未找到合格五波推動，以最大波段費波判讀"
+    state = "未找到合格五波推動，以最大波段斐波那契判讀"
     if imp:
         p5 = imp["points"][5]
         state = f"{'上升' if imp['up'] else '下跌'}五波已於 {p5['date']} 完成（{p5['price']:,.0f}，貼合度 {imp['score']}）"
@@ -617,7 +704,7 @@ def _state_text(cur, wave, fib, support, resistance):
     near = fib.get("nearest_retr")
     scenarios = []
     if near:
-        scenarios.append(f"現價 {cur:,.0f} 最接近費波 {near['ratio']:.1%} 回檔位 {near['price']:,.0f}"
+        scenarios.append(f"現價 {cur:,.0f} 最接近斐波那契 {near['ratio']:.1%} 回檔位 {near['price']:,.0f}"
                          f"（推動波全段回檔 {100 - (fib['pos_pct'] or 0):.1f}%）")
     if support:
         scenarios.append(f"守住 {support[-1]:,.0f}：短線止穩，反彈先看 " +

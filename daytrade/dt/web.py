@@ -989,6 +989,7 @@ function applyLiveIndex(ix) {
   if (ix.tpex && ix.tpex.z) setLiveTile("tpex", ix.tpex.z, ix.tpex.y, ix.ts);
   var f = ix.fut, v = document.getElementById("lv-fut-v"), box = document.getElementById("lv-fut-chart");
   if (f && v) {
+    if (f.diff == null && f.last && f.ref) { f.diff = f.last - f.ref; f.rate = f.diff / f.ref * 100; }
     v.textContent = fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）";
     v.className = "chv " + cls(f.diff);
     var lab = document.getElementById("lv-fut-label");
@@ -1522,7 +1523,7 @@ function renderOverview() {
   return box;
 }
 
-// ---------- 大盤預估（美股隔夜＋費波＋波浪） ----------
+// ---------- 大盤預估（美股隔夜＋斐波那契＋波浪） ----------
 function olPct(x) { return x == null ? "—" : (x > 0 ? "+" : "") + Number(x).toFixed(2) + "%"; }
 function olCls(x) { return x == null ? "" : x > 0 ? "up" : x < 0 ? "down" : ""; }
 function renderOutlook() {
@@ -1557,14 +1558,30 @@ function renderOutlook() {
   // 選擇權策略建議
   var op = O.options;
   if (op) {
-    var c5 = ovCard("選擇權策略建議", "依綜合偏向＋波浪＋費波共振；TXO 台指選擇權");
+    var c5 = ovCard("選擇權策略建議", "依綜合偏向＋波浪＋斐波那契共振；TXO 台指選擇權");
     (op.context || []).forEach(function (s) { c5.appendChild(h("p", {class: "note"}, "・" + s)); });
     (op.plans || []).forEach(function (p) {
       c5.appendChild(h("h4", {}, p.name));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "結構："), p.structure));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "理由："), p.why));
-      c5.appendChild(h("p", {class: "note"}, h("b", {}, "最大損失："), p.max_loss, "｜", h("b", {}, "失效點："), p.invalid));
-      (p.profit || []).forEach(function (s, i) { c5.appendChild(h("p", {class: "note"}, h("b", {}, i === 0 ? "獲利操作：" : "　"), s)); });
+      var lc = h("div", {class: "chips"});
+      (p.legs || []).forEach(function (l) {
+        lc.appendChild(h("span", {class: "chip"}, (l.side === "buy" ? "買 " : "賣 ") + Math.round(l.strike) + (l.cp === "P" ? " Put" : " Call") + (l.premium != null ? "（" + l.premium + "點）" : "")));
+      });
+      c5.appendChild(lc);
+      c5.appendChild(h("canvas", {class: "chart", "data-payoff": JSON.stringify({legs: p.legs || []})}));
+      var st = h("div", {class: "chips"});
+      if (p.payoff) {
+        st.appendChild(h("span", {class: "chip"}, "最大獲利 " + p.payoff.max_profit + " 點"));
+        st.appendChild(h("span", {class: "chip"}, "最大損失 " + Math.abs(p.payoff.max_loss) + " 點"));
+        if (p.payoff.breakeven) st.appendChild(h("span", {class: "chip"}, "損益兩平 " + fmt1(p.payoff.breakeven)));
+        st.appendChild(h("span", {class: "chip"}, "淨權利金 " + p.payoff.net_premium + " 點"));
+      } else {
+        st.appendChild(h("span", {class: "chip"}, "最大損失：" + p.max_loss));
+        st.appendChild(h("span", {class: "chip"}, "損益圖未計權利金"));
+      }
+      c5.appendChild(st);
+      c5.appendChild(h("p", {class: "note"}, p.why));
+      (p.profit || []).forEach(function (s) { c5.appendChild(h("p", {class: "note"}, "・" + s)); });
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "失效點："), p.invalid));
     });
     c5.appendChild(h("p", {class: "note"}, op.note || ""));
     box.appendChild(c5);
@@ -1589,6 +1606,9 @@ function renderOutlook() {
       "、第4浪回檔 " + Math.round(imp.ratios.w4_retr * 100) + "%、第5浪＝第1浪×" + imp.ratios.w5_w1 + "（貼合度 " + imp.score + "）"));
   }
   var wf = O.wave_forecast;
+  if (wf && wf.backtest) {
+    c3.appendChild(h("p", {class: "note"}, "歷史回測：C 波目標命中率 " + (wf.backtest.hit == null ? "樣本不足" : wf.backtest.hit + "%（n=" + wf.backtest.n + "）") + "；圖中河流＝MA20/60/120 趨勢帶"));
+  }
   if (wf) {
     c3.appendChild(h("h4", {}, "下一浪預測（多尺度 " + (wf.agree || "") + "）"));
     (wf.lines || []).forEach(function (s) { c3.appendChild(h("p", {class: "note"}, "・" + s)); });
@@ -1607,38 +1627,28 @@ function renderOutlook() {
     }
   }
   box.appendChild(c3);
-  // 費波預測（獨立卡：三錨點共振區＋情境階梯）
+  // 斐波那契數列（獨立卡：共振區階梯圖＋回測可信度）
   var ff = O.fib_forecast;
-  var c4 = ovCard("費波預測", "三錨點共振區：多個費波位重疊處支撐壓力較強");
+  var c4 = ovCard("斐波那契數列", "三錨點回檔共振區：重疊處支撐壓力較強");
+  var fibCv = h("canvas", {class: "chart", id: "fibcv"});
+  c4.appendChild(fibCv);
   if (ff && (ff.zones || []).length) {
-    var zt = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "共振區"), h("th", {}, "價位"), h("th", {}, "距現價"), h("th", {}, "來源")));
-    ff.zones.slice().reverse().forEach(function (z) {
-      var near = Math.abs(z.dist) <= 4;
-      zt.appendChild(h("tr", {style: near ? "font-weight:700" : null},
-        h("td", {}, z.mid > O.taiex.close ? "壓力" : "支撐"),
-        h("td", {}, z.lo === z.hi ? fmt1(z.mid) : fmt1(z.lo) + "～" + fmt1(z.hi)),
-        h("td", {class: olCls(z.mid - O.taiex.close)}, olPct(z.dist)),
-        h("td", {}, (z.strong ? "★ " : "") + z.src.join("＋"))));
-    });
-    c4.appendChild(h("div", {class: "wrap"}, zt));
-    c4.appendChild(h("p", {class: "note"}, "★＝兩個以上錨點重疊的強共振區；粗體＝距現價 4% 內。"));
+    var supZ = ff.zones.filter(function (z) { return z.mid < O.taiex.close; }).pop();
+    var resZ = ff.zones.filter(function (z) { return z.mid > O.taiex.close; })[0];
+    var chips = h("div", {class: "chips"});
+    if (resZ) chips.appendChild(h("span", {class: "chip"}, "壓力 " + fmt1(resZ.mid) + "（" + olPct(resZ.dist) + "）"));
+    if (supZ) chips.appendChild(h("span", {class: "chip"}, "支撐 " + fmt1(supZ.mid) + "（" + olPct(supZ.dist) + "）" + (supZ.strong ? " ★強共振" : "")));
+    c4.appendChild(chips);
     (ff.ladder || []).forEach(function (s) { c4.appendChild(h("p", {class: "note"}, "・" + s)); });
-    (ff.anchors || []).forEach(function (a) {
-      c4.appendChild(h("p", {class: "note"}, a.name + "：" + (a.retr || []).map(function (r) {
-        return (r.ratio * 100).toFixed(1) + "% " + fmt1(r.price);
-      }).join("、")));
-    });
-  } else {
-    var ft = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "費波回檔"), h("th", {}, "價位"), h("th", {}, "距現價")));
-    ((O.fib || {}).retr || []).forEach(function (r) {
-      ft.appendChild(h("tr", {}, h("td", {}, (r.ratio * 100).toFixed(1) + "%"), h("td", {}, fmt1(r.price)),
-        h("td", {class: olCls(r.price - O.taiex.close)}, olPct((r.price / O.taiex.close - 1) * 100))));
-    });
-    c4.appendChild(h("div", {class: "wrap"}, ft));
+  }
+  if (ff && (ff.backtest || []).length) {
+    c4.appendChild(h("p", {class: "note"}, "歷史回測（" + (O.backtest_days || "") + "）：回檔位支撐反彈率 " + ff.backtest.map(function (b) {
+      return (b.ratio * 100).toFixed(1) + "%：" + (b.bounce == null ? "樣本不足" : b.bounce + "%（n=" + b.n + "）");
+    }).join("、")));
   }
   box.appendChild(c4);
-  box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；費波與波浪是機率工具不是預言，請搭配停損紀律。"));
-  requestAnimationFrame(function () { drawOutlook(cv, O); });
+  box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；斐波那契與波浪是機率工具不是預言，請搭配停損紀律。"));
+  requestAnimationFrame(function () { drawOutlook(cv, O); drawFibLadder(fibCv, O); drawPayoffs(O); });
   return box;
 }
 function drawOutlook(cv, O) {
@@ -1657,7 +1667,7 @@ function drawOutlook(cv, O) {
   var x = function (i) { return padL + i / (n - 1) * (W - padL - padR); };
   var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
-  // 費波線
+  // 斐波那契線
   ((O.fib || {}).retr || []).forEach(function (r) {
     if (r.price < lo || r.price > hi) return;
     var yy = Math.round(y(r.price)) + 0.5;
@@ -1666,7 +1676,7 @@ function drawOutlook(cv, O) {
     g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = acc; g.textAlign = "right";
     g.fillText((r.ratio * 100).toFixed(1) + "% " + Math.round(r.price), W - 2, yy);
   });
-  // 價格軸（避開費波標籤，避免重疊）
+  // 價格軸（避開斐波那契標籤，避免重疊）
   g.fillStyle = mute;
   var fibYs = ((O.fib || {}).retr || []).filter(function (r) { return r.price >= lo && r.price <= hi; }).map(function (r) { return y(r.price); });
   for (var i = 0; i <= 4; i++) {
@@ -1674,10 +1684,36 @@ function drawOutlook(cv, O) {
     if (fibYs.some(function (fy) { return Math.abs(fy - yy) < 12; })) continue;
     g.fillText(Math.round(v), W - padR + 4, yy);
   }
+  // 河流圖：MA20/60/120 帶狀填色（趨勢河流）
+  var ma = function (p) { var out = [], s = 0; for (var i = 0; i < n; i++) { s += closes[i]; if (i >= p) s -= closes[i - p]; out.push(i >= p - 1 ? s / p : null); } return out; };
+  var band = function (a, b, color) {
+    g.fillStyle = color; g.beginPath(); var started = false;
+    for (var i = 0; i < n; i++) { if (a[i] == null || b[i] == null) continue; if (!started) { g.moveTo(x(i), y(a[i])); started = true; } else g.lineTo(x(i), y(a[i])); }
+    for (var j = n - 1; j >= 0; j--) { if (a[j] == null || b[j] == null) continue; g.lineTo(x(j), y(b[j])); }
+    g.closePath(); g.fill();
+  };
+  var m20 = ma(20), m60 = ma(60), m120 = ma(120);
+  band(m60, m120, "rgba(32,191,165,0.20)");
+  band(m20, m60, "rgba(66,135,245,0.22)");
+  [["#4287f5", m20], ["#20bfa5", m60], ["#9775fa", m120]].forEach(function (pr) {
+    g.strokeStyle = pr[0]; g.lineWidth = 1.2; g.beginPath(); var st = false;
+    pr[1].forEach(function (v, i) { if (v == null) return; if (!st) { g.moveTo(x(i), y(v)); st = true; } else g.lineTo(x(i), y(v)); });
+    g.stroke();
+  });
   // 收盤線
-  g.strokeStyle = fg; g.lineWidth = 1.6; g.beginPath();
+  g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.beginPath();
   closes.forEach(function (c, i) { if (i === 0) g.moveTo(x(i), y(c)); else g.lineTo(x(i), y(c)); });
   g.stroke();
+  // 波浪折線（推動紅、修正橘）
+  var seg = function (pts, color) {
+    if (!pts || pts.length < 2) return;
+    g.strokeStyle = color; g.lineWidth = 2.4; g.beginPath(); var st = false;
+    pts.forEach(function (p) { var idx = dates.indexOf(p.date); if (idx < 0) return; if (!st) { g.moveTo(x(idx), y(p.price)); st = true; } else g.lineTo(x(idx), y(p.price)); });
+    g.stroke();
+  };
+  var _imp = O.wave && O.wave.impulse, _corr = O.wave && O.wave.correction;
+  if (_imp) seg(_imp.points, "#e03131");
+  if (_corr) seg([_imp ? _imp.points[5] : null, _corr.a_end, _corr.b_end, _corr.c_end].filter(Boolean), "#f08c00");
   // 波浪標籤
   var imp = O.wave && O.wave.impulse, corr = O.wave && O.wave.correction;
   var marks = [];
@@ -1692,14 +1728,86 @@ function drawOutlook(cv, O) {
     var idx = dates.indexOf(m[0]);
     if (idx < 0) return;
     var xx = x(idx), yy = y(m[1]);
-    g.fillStyle = up; g.beginPath(); g.arc(xx, yy, 3, 0, 7); g.fill();
-    g.fillStyle = fg; g.font = "bold 12px system-ui, sans-serif";
-    g.fillText(m[2], xx, yy + (mi % 2 ? 14 : -14));
+    g.fillStyle = up; g.beginPath(); g.arc(xx, yy, 3.5, 0, 7); g.fill();
+    g.font = "bold 12px system-ui, sans-serif";
+    var ly = yy + (mi % 2 ? 15 : -15), tw = g.measureText(m[2]).width + 8;
+    g.fillStyle = "rgba(255,255,255,0.85)"; g.fillRect(xx - tw / 2, ly - 8, tw, 16);
+    g.fillStyle = "#1c7ed6"; g.fillText(m[2], xx, ly);
     g.font = "11px system-ui, sans-serif";
   });
   // 日期軸
   g.fillStyle = mute;
   for (var j = 0; j < 4; j++) { var k = Math.round((n - 1) * j / 3); g.fillText((dates[k] || "").slice(2), Math.min(Math.max(x(k), 26), W - padR - 24), H - padB / 2 + 2); }
+}
+function drawFibLadder(cv, O) {
+  if (!cv) return;
+  var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 220;
+  if (!W) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
+  var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  var cur = O.taiex.close, ff = O.fib_forecast || {};
+  var zones = (ff.zones || []).slice().sort(function (a, b) { return b.mid - a.mid; });
+  if (!zones.length) return;
+  var lo = Math.min.apply(null, zones.map(function (z) { return z.lo; }).concat([cur])) * 0.995;
+  var hi = Math.max.apply(null, zones.map(function (z) { return z.hi; }).concat([cur])) * 1.005;
+  var padL = 8, padR = 8, padT = 14, padB = 14;
+  var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
+  g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
+  zones.forEach(function (z) {
+    var sup = z.mid < cur, y1 = y(z.hi), y2 = y(z.lo);
+    g.fillStyle = sup ? "rgba(43,138,62,0.20)" : "rgba(224,49,49,0.16)";
+    g.fillRect(padL, y1, W - padL - padR, Math.max(y2 - y1, 3));
+    g.fillStyle = sup ? "#2b8a3e" : "#e03131"; g.textAlign = "left";
+    g.fillText((sup ? "支撐 " : "壓力 ") + Math.round(z.mid) + (z.strong ? " ★" : ""), padL + 4, (y1 + y2) / 2);
+    g.textAlign = "right"; g.fillText((z.dist > 0 ? "+" : "") + z.dist.toFixed(1) + "%", W - padR - 4, (y1 + y2) / 2);
+  });
+  var cy = y(cur);
+  g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.beginPath(); g.moveTo(padL, cy); g.lineTo(W - padR, cy); g.stroke();
+  g.fillStyle = "#2563eb"; g.textAlign = "center"; g.font = "bold 12px system-ui, sans-serif";
+  g.fillText("現價 " + Math.round(cur), W / 2, cy - 10);
+}
+function drawPayoffs(O) {
+  document.querySelectorAll("canvas[data-payoff]").forEach(function (cv) {
+    var plan = JSON.parse(cv.getAttribute("data-payoff"));
+    var legs = plan.legs || []; if (!legs.length) return;
+    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 150;
+    if (!W) return;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
+    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    var spot = O.taiex.close, lo = spot * 0.88, hi = spot * 1.12;
+    var pay = function (s) {
+      var v = 0;
+      legs.forEach(function (l) {
+        var iv = l.cp === "P" ? Math.max(l.strike - s, 0) : Math.max(s - l.strike, 0);
+        var prem = l.premium || 0;
+        v += l.side === "buy" ? iv - prem : prem - iv;
+      });
+      return v;
+    };
+    var vals = [], mn = 1e18, mx = -1e18;
+    for (var i = 0; i <= 100; i++) { var s = lo + (hi - lo) * i / 100, v = pay(s); vals.push([s, v]); mn = Math.min(mn, v); mx = Math.max(mx, v); }
+    var pad = (mx - mn) * 0.15 || 10; mn -= pad; mx += pad;
+    var padL = 6, padR = 6, padT = 16, padB = 16;
+    var x = function (s) { return padL + (s - lo) / (hi - lo) * (W - padL - padR); };
+    var y = function (v) { return padT + (mx - v) / (mx - mn) * (H - padT - padB); };
+    g.font = "10px system-ui, sans-serif"; g.textBaseline = "middle";
+    g.strokeStyle = "rgba(128,128,128,0.5)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(padL, y(0)); g.lineTo(W - padR, y(0)); g.stroke();
+    g.beginPath();
+    vals.forEach(function (p, i) { if (i === 0) g.moveTo(x(p[0]), y(p[1])); else g.lineTo(x(p[0]), y(p[1])); });
+    g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.stroke();
+    g.lineTo(x(hi), y(0)); g.lineTo(x(lo), y(0)); g.closePath();
+    g.fillStyle = "rgba(37,99,235,0.12)"; g.fill();
+    var mark = function (s, label, color, dy) {
+      if (s < lo || s > hi) return;
+      g.strokeStyle = color; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x(s), padT); g.lineTo(x(s), H - padB); g.stroke(); g.setLineDash([]);
+      g.fillStyle = color; g.textAlign = "center"; g.fillText(label, x(s), H - padB / 2 + (dy || 0));
+    };
+    mark(spot, "現價", "#2563eb");
+    legs.forEach(function (l) { mark(l.strike, (l.side === "buy" ? "買" : "賣") + Math.round(l.strike), l.side === "buy" ? "#2b8a3e" : "#e03131"); });
+    g.fillStyle = "#2b8a3e"; g.textAlign = "left"; g.fillText("獲利區", padL + 2, padT - 6);
+    g.fillStyle = "#e03131"; g.textAlign = "right"; g.fillText("虧損區", W - padR - 2, padT - 6);
+  });
 }
 
 // ---------- 法人買賣超 ----------

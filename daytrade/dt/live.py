@@ -139,6 +139,9 @@ class Monitor:
         fut = None
         if self.fut:
             fut = {k: self.fut.get(k) for k in ("name", "last", "ref", "diff", "rate", "time")}
+            if fut.get("diff") is None and fut.get("last") and fut.get("ref"):
+                fut["diff"] = round(fut["last"] - fut["ref"], 1)
+                fut["rate"] = round(fut["diff"] / fut["ref"] * 100, 2)
             fut["sess"] = getattr(self, "fut_sess", "day")
             fut["ticks"] = self.fut_ticks[-900:]
         return {"ts": datetime.fromtimestamp(ts, TZ).strftime("%H:%M:%S"),
