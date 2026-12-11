@@ -1,10 +1,10 @@
 {
  "run": "snapshot",
- "run_id": "20261211-071715",
- "started": "2026-12-11T07:17:15.659809+08:00",
- "summary": "✅1 ⚠️0 ❌0",
+ "run_id": "20261211-163913",
+ "started": "2026-12-11T16:39:13.392746+08:00",
+ "summary": "✅7 ⚠️1 ❌0",
  "notes": [
-  "2026-12-10 快照已存在且含法人資料，略過"
+  "2026-12-11 為盤後暫定快照，改抓官方收盤資料覆蓋"
  ],
  "funnel": [],
  "steps": [
@@ -12,11 +12,175 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 1013,
+   "ms": 842,
    "infos": {
-    "http": "1203B application/json;charset=UTF-8",
+    "http": "1113B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
-    "最近交易日": "2026-12-10"
+    "最近交易日": "2026-12-11"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_quotes",
+   "status": "warn",
+   "critical": false,
+   "ms": 2260,
+   "infos": {
+    "http": "322208B application/json",
+    "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
+    "欄位對應": {
+     "code": "Code",
+     "name": "Name",
+     "open": "OpeningPrice",
+     "high": "HighestPrice",
+     "low": "LowestPrice",
+     "close": "ClosingPrice",
+     "change": "Change",
+     "volume": "TradeVolume",
+     "value": "TradeValue",
+     "date": "Date"
+    },
+    "筆數": "1084 檔（略過 315）",
+    "資料日期": [
+     "2026-12-10"
+    ]
+   },
+   "warnings": [
+    "主來源還沒更新，改用指定日期的資料（1089 檔）"
+   ],
+   "error": null,
+   "hints": [
+    "晚一點再跑，或確認排程時間是否早於資料發布時間"
+   ]
+  },
+  {
+   "name": "backfill_twse_2026-12-11",
+   "status": "ok",
+   "critical": false,
+   "ms": 1284,
+   "infos": {
+    "http": "251525B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261211&type=ALLBUT0999&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "name": "證券名稱",
+     "open": "開盤價",
+     "high": "最高價",
+     "low": "最低價",
+     "close": "收盤價",
+     "change": "漲跌價差",
+     "volume": "成交股數",
+     "value": "成交金額",
+     "date": null
+    },
+    "筆數": "1089 檔（略過 310）"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_quotes",
+   "status": "ok",
+   "critical": false,
+   "ms": 22611,
+   "infos": {
+    "http": "5330388B application/json",
+    "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
+    "欄位對應": {
+     "code": "SecuritiesCompanyCode",
+     "name": "CompanyName",
+     "open": "Open",
+     "high": "High",
+     "low": "Low",
+     "close": "Close",
+     "change": "Change",
+     "volume": "TradingShares",
+     "value": "TransactionAmount",
+     "date": "Date"
+    },
+    "筆數": "863 檔（略過 12883）",
+    "資料日期": [
+     "2026-12-11"
+    ]
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "twse_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 1747,
+   "infos": {
+    "http": "1671478B application/json;charset=UTF-8",
+    "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&selectType=ALL&response=json",
+    "欄位對應": {
+     "code": "證券代號",
+     "foreign": "外陸資買賣超股數(不含外資自營商)",
+     "trust": "投信買賣超股數",
+     "date": null
+    },
+    "筆數": 12952
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "tpex_inst",
+   "status": "ok",
+   "critical": false,
+   "ms": 3445,
+   "infos": {
+    "http": "849174B application/json",
+    "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
+    "欄位候選.foreign": [
+     "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference",
+     "ForeignInvestorsInclude MainlandAreaInvestors-Difference"
+    ],
+    "欄位對應": {
+     "code": "SecuritiesCompanyCode",
+     "foreign": "Foreign Investors include Mainland Area Investors (Foreign Dealers excluded)-Difference",
+     "trust": "SecuritiesInvestmentTrustCompanies-Difference",
+     "date": "Date"
+    },
+    "筆數": 897,
+    "資料日期": [
+     "2026-12-11"
+    ]
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "save_snapshot",
+   "status": "ok",
+   "critical": true,
+   "ms": 35,
+   "infos": {
+    "快照": "2026-12-11: 上市1089 上櫃863 法人13849"
+   },
+   "warnings": [],
+   "error": null,
+   "hints": []
+  },
+  {
+   "name": "web",
+   "status": "ok",
+   "critical": false,
+   "ms": 2721,
+   "infos": {
+    "盤後檢討": [
+     "2026-12-11",
+     "2026-12-10",
+     "2026-12-09"
+    ],
+    "K線資料": "399 檔 × 130 天（2026-06-04～2026-12-11），1.9 MB"
    },
    "warnings": [],
    "error": null,
