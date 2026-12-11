@@ -964,8 +964,8 @@ function liveAmount(s) {
   if (q && q.p != null && q.v) return q.p * q.v * 1000 / 1e8;
   return null;
 }
-function renderHot() {
-  var box = document.getElementById("hot-list");
+function renderHot(boxEl) {
+  var box = boxEl || document.getElementById("hot-list");
   if (!box) return;
   var live = STOCKS.some(function (s) { return liveAmount(s) != null; });
   var hot = STOCKS.slice().sort(function (a, b) {
@@ -2272,7 +2272,7 @@ function renderSearch() {
     results.appendChild(h("h3", {}, "熱門（成交金額前 10）"));
     var hotBox = h("div", {id: "hot-list"});
     results.appendChild(hotBox);
-    renderHot();
+    renderHot(hotBox);
   };
   var input = h("input", {id: "q", class: "search big", type: "search", inputmode: "search", autocomplete: "off",
     placeholder: "代碼或公司名稱（如 2330 或 台積電）", value: state.q || "",
