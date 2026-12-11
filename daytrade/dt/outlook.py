@@ -427,15 +427,31 @@ def fetch_txo(run, cfg, spot):
             if strike is None:
                 m = re.search(r"(\d{4,6})[CP]", sid)
                 strike = float(m.group(1)) if m else None
-            cp = x.get("CallPut") or x.get("CP") or ("C" if re.search(r"\dC", sid) else "P" if re.search(r"\dP", sid) else None)
+            _m = re.search(r"\d([CP])\d", sid)
+            cp = x.get("CallPut") or x.get("CP") or (_m.group(1) if _m else None)
+            if cp not in ("C", "P"):
+                cp = {"C": "C", "P": "P", "Call": "C", "Put": "P", "買權": "C", "賣權": "P"}.get(str(cp), cp)
             price = None
-            for k in ("CLastPrice", "CRefPrice"):
+            for k in ("CLastPrice", "CRefPrice", "LastPrice", "RefPrice", "PLastPrice", "PRefPrice"):
                 if x.get(k) not in (None, "", "-"):
-                    price = float(str(x[k]).replace(",", ""))
+                    try:
+                        price = float(str(x[k]).replace(",", ""))
+                    except ValueError:
+                        continue
                     break
+            if price is None:   # 欄位名不同時，掃所有含 LastPrice/RefPrice 的欄位
+                for k, v in x.items():
+                    if ("LastPrice" in k or "RefPrice" in k) and v not in (None, "", "-"):
+                        try:
+                            price = float(str(v).replace(",", ""))
+                            break
+                        except ValueError:
+                            continue
             if strike and cp in ("C", "P") and price:
                 rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
                              "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
+        from collections import Counter as _C
+        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，到期別 {dict(_C(r['exp'] for r in rows))}，範例 {[r['sym'] for r in rows[:5]]}")
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
