@@ -1662,10 +1662,11 @@ function renderPicks() {
   box.appendChild(h("h2", {class: "ptitle"}, "今日當沖候選"));
   var OL = MARKET.outlook;
   if (OL && OL.bias) {
-    var sc = OL.bias.score;
+    var sc = OL.bias.score, of = PICKS && PICKS.outlookFilter;
     box.appendChild(h("p", {class: sc <= -30 ? "warn" : "note", onclick: function () { goTab("outlook"); }},
       (sc <= -30 ? "🔴" : sc >= 30 ? "🟢" : "🟡") + " 大盤預估：" + OL.bias.label + "（" + (sc > 0 ? "+" : "") + sc + "）" +
-      (sc <= -30 ? "——做多候選開盤跌破停損就不要進場" : "") + "（點此看大盤預估）"));
+      (of && of.before > of.after ? "——做多候選已由 " + of.before + " 檔減為 " + of.after + " 檔" :
+       sc <= -30 ? "——做多候選開盤跌破停損就不要進場" : "") + "（點此看大盤預估）"));
   }
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
   if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));

@@ -18,6 +18,14 @@
     "cluster_min": 2,
     "max_picks": 8
   },
+  "outlook_filter": {
+    "enabled": true,
+    "tiers": [
+      [-80, 2],
+      [-50, 4],
+      [-30, 6]
+    ]
+  },
   "price": {
     "stop_pct": 0.02,
     "low_stop_band": [

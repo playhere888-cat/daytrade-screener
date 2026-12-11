@@ -113,6 +113,7 @@ def cmd_screen(cfg, args):
     today = now.date()
     trade_date = args.date or today.isoformat()
     reason, warnings, result, excl, sectors = None, [], None, {}, {}
+    outlook_data = None
     if getattr(args, "next", False) and not args.date:
         # 前一晚就先選好「下一個交易日」的候選（GitHub 早上的排程常延遲 1 小時以上，趕不上開盤）
         ds_all = store.dates()
@@ -183,12 +184,18 @@ def cmd_screen(cfg, args):
         if reason:   # 必要排除名單沒取得：不出候選，也不用白算一輪篩選（漏斗會誤導除錯）
             run.note("必要排除名單未取得，略過篩選計算")
         else:
+            try:  # 大盤資料＋預估先算：偏向要參與做多候選的檔數上限
+                overview.build(run, cfg, store.dates())
+            except Exception as ex:  # noqa: BLE001
+                run.note(f"總覽資料抓取失敗：{ex!r}"[:300])
+            outlook_data = build_outlook(run, cfg)
             with run.step("screen", critical=True) as st:
                 result = screen.run_screen(cfg, snaps, excl, sectors, trade_date, ext)
                 run.funnel = list(result["funnel"])
                 if result.get("shorts"):
                     run.funnel += [("—— 以下是做空 ——", "")] + [("【空】" + l, n) for l, n in result["shorts"]["funnel"]]
                     st.info("做空候選", [f"{p['symbol']}{p['name']}" for p in result["shorts"]["picks"]])
+                apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings)
                 st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
                 if not result["picks"]:
                     st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
@@ -199,11 +206,8 @@ def cmd_screen(cfg, args):
         except Exception as ex:  # noqa: BLE001
             run.note(f"處置追蹤失敗：{ex!r}"[:300])
     output.write_outputs(trade_date, result, reason, warnings)
-    try:  # 總覽頁的大盤資料
-        overview.build(run, cfg, store.dates())
-    except Exception as ex:  # noqa: BLE001
-        run.note(f"總覽資料抓取失敗：{ex!r}"[:300])
-    outlook_data = build_outlook(run, cfg)
+    if outlook_data is None:  # 篩選前沒算到（例如資料不足路徑）：補算一次給網站與推播用
+        outlook_data = build_outlook(run, cfg)
     web.build_web(run, cfg)
     text = output.notify_text(trade_date, result, reason, warnings, run, outlook=outlook_data)
     if output.pages_url():
@@ -388,6 +392,33 @@ def cmd_extra(cfg, args):
         build_outlook(run, cfg)
     web.build_web(run, cfg)
     return finish(run)
+
+
+def apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings):
+    """大盤偏空時縮減做多候選（只留排名最前面的）。前一晚 --next 預選不套用（美股還沒收盤，
+    隔天早上 06:05 的正式篩選會用最新隔夜數據重算）；美股資料太舊也不套用。"""
+    if not result or not outlook_data:
+        return
+    if getattr(args, "next", False):
+        return
+    from dt import outlook
+    score = (outlook_data.get("bias") or {}).get("score")
+    us_dates = [u.get("date") for u in (outlook_data.get("us") or {}).values() if u.get("date")]
+    if us_dates:
+        gap = (datetime.fromisoformat(trade_date).date() - datetime.fromisoformat(max(us_dates)).date()).days
+        if gap > 5:
+            run.note(f"美股資料日 {max(us_dates)} 距交易日 {trade_date} 已 {gap} 天，偏向檔數上限不套用")
+            return
+    cap, note = outlook.pick_cap(score, cfg)
+    if cap is None:
+        return
+    before = len(result["picks"])
+    result["outlook_filter"] = {"score": score, "label": (outlook_data.get("bias") or {}).get("label"),
+                                "cap": cap, "before": before, "after": min(before, cap)}
+    if before > cap:
+        result["picks"] = result["picks"][:cap]
+        warnings.append(f"{note}：做多候選由 {before} 檔減為 {cap} 檔（只留排名最前面的）")
+        run.note(f"偏向檔數上限：{before} → {cap} 檔")
 
 
 def build_outlook(run, cfg):

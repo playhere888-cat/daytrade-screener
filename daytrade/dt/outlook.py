@@ -279,6 +279,21 @@ def bias_score(us, night_chg, wave):
     return score, label, notes
 
 
+def pick_cap(score, cfg):
+    """偏向分數→做多候選上限。回傳 (cap 或 None, 說明)。tiers: [[門檻, 上限], ...] 由嚴到寬。
+
+    依據（近兩年 499 日對照）：費半隔夜跌逾 2% 時台股隔日平均 −1.55%、81% 收跌，
+    做多候選在這種日子多半開盤就跌破停損；分數越偏空、留的檔數越少，只留排名最前面的。
+    """
+    f = cfg.get("outlook_filter") or {}
+    if not f.get("enabled", True) or score is None:
+        return None, ""
+    for thr, cap in sorted(f.get("tiers", [[-80, 2], [-50, 4], [-30, 6]])):
+        if score <= thr:
+            return cap, f"大盤預估偏空（{score:+.0f}），做多候選上限 {cap} 檔"
+    return None, ""
+
+
 def build_outlook(run, cfg, night_chg=None):
     """組出大盤預估 dict（寫入 data/outlook.json 由呼叫端負責）。"""
     us = fetch_us(run, cfg)

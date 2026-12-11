@@ -183,6 +183,33 @@ class T(unittest.TestCase):
         line = output._outlook_line({"bias": {"score": sc, "label": label}, "us": us, "night_chg": -1.0})
         self.assertIn("偏空", line); self.assertIn("費半 -5.00%", line)
 
+    def test_outlook_pick_cap(self):
+        from dt import outlook as OL
+        cfg = {"outlook_filter": {"enabled": True, "tiers": [[-80, 2], [-50, 4], [-30, 6]]}}
+        self.assertEqual(OL.pick_cap(-100, cfg)[0], 2)
+        self.assertEqual(OL.pick_cap(-80, cfg)[0], 2)
+        self.assertEqual(OL.pick_cap(-65, cfg)[0], 4)
+        self.assertEqual(OL.pick_cap(-30, cfg)[0], 6)
+        self.assertIsNone(OL.pick_cap(-29, cfg)[0])
+        self.assertIsNone(OL.pick_cap(50, cfg)[0])
+        self.assertIsNone(OL.pick_cap(-100, {"outlook_filter": {"enabled": False}})[0])
+        # 套用：偏空 -85 時 8 檔減為 2 檔；--next 與美股資料太舊時不套用
+        import run as R
+        from types import SimpleNamespace
+        mk = lambda: {"picks": [{"symbol": str(i), "rank": i} for i in range(1, 9)]}
+        od = {"bias": {"score": -85, "label": "偏空"}, "us": {"^SPX": {"date": "2026-12-10"}}}
+        res, warns = mk(), []
+        R.apply_outlook_cap(Run("t"), cfg, res, od, "2026-12-11", SimpleNamespace(next=False), warns)
+        self.assertEqual([p["rank"] for p in res["picks"]], [1, 2])
+        self.assertEqual(res["outlook_filter"]["before"], 8)
+        self.assertTrue(any("減為 2 檔" in w for w in warns))
+        res2 = mk()
+        R.apply_outlook_cap(Run("t"), cfg, res2, od, "2026-12-11", SimpleNamespace(next=True), [])
+        self.assertEqual(len(res2["picks"]), 8)
+        res3 = mk()
+        R.apply_outlook_cap(Run("t"), cfg, res3, od, "2026-12-21", SimpleNamespace(next=False), [])
+        self.assertEqual(len(res3["picks"]), 8)  # 美股資料距交易日 11 天，不套用
+
     def test_screen_pipeline(self):
         snaps = make_snaps()
         excl = {"twse_punish": {"CCC"}, "twse_notice": set(), "tpex_disposal": set(), "full_delivery": None}

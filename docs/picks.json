@@ -2,7 +2,7 @@
  "tradeDate": "2026-12-11",
  "reason": null,
  "warnings": [
-  "全額交割名單未接，請人工確認"
+  "大盤預估偏空（-100），做多候選上限 2 檔：做多候選由 8 檔減為 2 檔（只留排名最前面的）"
  ],
  "picks": [
   {
@@ -65,181 +65,14 @@
    "openMax": 299.0,
    "openHi": 296.0,
    "rank": 2
-  },
-  {
-   "market": "TPEX",
-   "symbol": "5536",
-   "name": "聖暉*",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 730.0,
-   "stopPrice": 697.0,
-   "targetPrice": 762.0,
-   "riskReward": 0.97,
-   "volumeRatio": 2.76,
-   "changePct": 9.95,
-   "turnoverYi": 10.13,
-   "amp5": 6.33,
-   "sector": "其他電子",
-   "tags": [
-    "族群帶頭",
-    "外資買超",
-    "營收成長",
-    "昨日漲停"
-   ],
-   "reason": "量2.8倍、成交10.1億、5日振幅6.3%、其他電子同族群3檔發動、外資買超、月營收年增60%、昨日漲停（隔天常跳空，開高不追）",
-   "posMax": [
-    508,
-    1017
-   ],
-   "prevClose": 729.0,
-   "openMin": 729.0,
-   "openMax": 750.0,
-   "openHi": 729.0,
-   "rank": 3
-  },
-  {
-   "market": "TPEX",
-   "symbol": "4541",
-   "name": "晟田",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 53.8,
-   "stopPrice": 52.3,
-   "targetPrice": 55.2,
-   "riskReward": 0.93,
-   "volumeRatio": 3.14,
-   "changePct": 7.77,
-   "turnoverYi": 2.95,
-   "amp5": 3.94,
-   "sector": "其他",
-   "tags": [
-    "族群帶頭",
-    "外資買超",
-    "營收成長"
-   ],
-   "reason": "量3.1倍、成交2.9億、5日振幅3.9%、其他同族群2檔發動、外資買超、月營收年增21%",
-   "posMax": [
-    140,
-    281
-   ],
-   "prevClose": 52.7,
-   "openMin": 52.7,
-   "openMax": 54.2,
-   "openHi": 53.7,
-   "rank": 4
-  },
-  {
-   "market": "TWSE",
-   "symbol": "2374",
-   "name": "佳能",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 56.4,
-   "stopPrice": 54.4,
-   "targetPrice": 58.3,
-   "riskReward": 0.95,
-   "volumeRatio": 8.62,
-   "changePct": 9.96,
-   "turnoverYi": 16.03,
-   "amp5": 4.97,
-   "sector": "光電",
-   "tags": [
-    "族群帶頭",
-    "投信買超",
-    "爆量",
-    "昨日漲停"
-   ],
-   "reason": "量8.6倍、成交16.0億、5日振幅5.0%、光電同族群3檔發動、投信買超、昨日漲停（隔天常跳空，開高不追）",
-   "posMax": [
-    477,
-    954
-   ],
-   "prevClose": 56.3,
-   "openMin": 56.3,
-   "openMax": 57.9,
-   "openHi": 56.3,
-   "rank": 5
-  },
-  {
-   "market": "TWSE",
-   "symbol": "4583",
-   "name": "台灣精銳",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 416.0,
-   "stopPrice": 395.0,
-   "targetPrice": 436.5,
-   "riskReward": 0.98,
-   "volumeRatio": 3.32,
-   "changePct": 8.59,
-   "turnoverYi": 2.72,
-   "amp5": 7.16,
-   "sector": "電機機械",
-   "tags": [
-    "營收成長"
-   ],
-   "reason": "量3.3倍、成交2.7億、5日振幅7.2%、月營收年增22%",
-   "posMax": [
-    111,
-    223
-   ],
-   "prevClose": 411.0,
-   "openMin": 411.0,
-   "openMax": 423.0,
-   "openHi": 415.5,
-   "rank": 6
-  },
-  {
-   "market": "TWSE",
-   "symbol": "1795",
-   "name": "美時",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 125.5,
-   "stopPrice": 120.5,
-   "targetPrice": 130.0,
-   "riskReward": 0.9,
-   "volumeRatio": 3.84,
-   "changePct": 5.56,
-   "turnoverYi": 7.05,
-   "amp5": 5.44,
-   "sector": "生技醫療",
-   "tags": [],
-   "reason": "量3.8倍、成交7.1億、5日振幅5.4%",
-   "posMax": [
-    288,
-    576
-   ],
-   "prevClose": 123.5,
-   "openMin": 123.5,
-   "openMax": 127.0,
-   "openHi": 125.0,
-   "rank": 7
-  },
-  {
-   "market": "TWSE",
-   "symbol": "2634",
-   "name": "漢翔",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 53.5,
-   "stopPrice": 52.1,
-   "targetPrice": 54.8,
-   "riskReward": 0.93,
-   "volumeRatio": 2.6,
-   "changePct": 4.56,
-   "turnoverYi": 5.58,
-   "amp5": 3.47,
-   "sector": "航運業",
-   "tags": [
-    "外資買超"
-   ],
-   "reason": "量2.6倍、成交5.6億、5日振幅3.5%、外資買超",
-   "posMax": [
-    282,
-    564
-   ],
-   "prevClose": 52.7,
-   "openMin": 52.7,
-   "openMax": 54.2,
-   "openHi": 53.4,
-   "rank": 8
   }
  ],
- "shorts": []
+ "shorts": [],
+ "outlookFilter": {
+  "score": -100.0,
+  "label": "偏空",
+  "cap": 2,
+  "before": 8,
+  "after": 2
+ }
 }
