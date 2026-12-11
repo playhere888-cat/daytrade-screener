@@ -2,8 +2,8 @@
 (function (root) {
 "use strict";
 
-var MA_PERIODS = [5, 10, 20, 60];
-var MA_COLORS = {5: "#f08c00", 10: "#1c7ed6", 20: "#ae3ec9", 60: "#868e96"};
+var MA_PERIODS = [5, 10, 20, 60, 120];
+var MA_COLORS = {5: "#f08c00", 10: "#1c7ed6", 20: "#ae3ec9", 60: "#868e96", 120: "#e64980"};
 
 // ---------- 基礎計算（可在 node 測試） ----------
 function sma(a, n) {
@@ -2242,7 +2242,7 @@ function openDetail(code, side) {
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
   CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), pv: pivots(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
-        show: {ma5: true, ma10: true, ma20: true, ma60: true, lv: true, plan: true, pv: false, auto: true}, drawings: [], drawMode: null, tempLine: null};
+        show: {ma5: true, ma10: true, ma20: true, ma60: true, ma120: false, lv: true, plan: true, pv: false, auto: true}, drawings: [], drawMode: null, tempLine: null};
   setSide(side || (pickS && !pickL ? "short" : "long"));
 }
 
@@ -2267,33 +2267,39 @@ function buildOverlay() {
   overlay.appendChild(top);
   var bt = briefOf(m);
   if (bt.length) { overlay.appendChild(h("div", {class: "one small", style: "margin:6px 0 0"}, "💡 " + briefLine(m, bt))); overlay.appendChild(briefTags(bt)); }
-  var ctr = h("div", {class: "chips"});
-  [60, 90, 120].forEach(function (n) {
-    if (n <= p.c.length || n === 60) ctr.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
+  var grp = function (label) { var d = h("div", {class: "chips", style: "align-items:center"}); d.appendChild(h("span", {class: "tag", style: "min-width:52px"}, label)); overlay.appendChild(d); return d; };
+  var gPeriod = grp("期間");
+  [30, 60, 90, 120].forEach(function (n) {
+    if (n <= p.c.length || n === 30) gPeriod.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
   });
+  var gMA = grp("均線");
   MA_PERIODS.forEach(function (n) {
     var b = chip("MA" + n, CH.show["ma" + n], function () { CH.show["ma" + n] = !CH.show["ma" + n]; buildOverlay(); });
     b.style.borderColor = MA_COLORS[n]; if (CH.show["ma" + n]) { b.style.background = MA_COLORS[n]; b.style.color = "#fff"; }
-    ctr.appendChild(b);
+    gMA.appendChild(b);
   });
-  ctr.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
-  ctr.appendChild(chip("隔日樞紐", CH.show.pv, function () { CH.show.pv = !CH.show.pv; buildOverlay(); }));
-  ctr.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
-  ctr.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
-  ctr.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
-  ctr.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
-  ctr.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
-  ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
-  ctr.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
-  ctr.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
-  ctr.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
-  ctr.appendChild(chip("SAR", !!CH.show.sar, function () { CH.show.sar = !CH.show.sar; buildOverlay(); }));
-  OSC_DEFS.forEach(function (od) { ctr.appendChild(chip(od.name, !!(CH.show.osc && CH.show.osc[od.key]), function () { CH.show.osc = CH.show.osc || {}; CH.show.osc[od.key] = !CH.show.osc[od.key]; buildOverlay(); })); });
-  ctr.appendChild(chip("清除指標", false, function () { CH.show.auto = false; CH.show.bb = false; CH.show.fib = false; CH.show.sar = false; CH.show.osc = {}; buildOverlay(); }));
-  overlay.appendChild(ctr);
+  var gMark = grp("標示");
+  gMark.appendChild(chip("壓力/支撐", CH.show.lv, function () { CH.show.lv = !CH.show.lv; buildOverlay(); }));
+  gMark.appendChild(chip("隔日樞紐", CH.show.pv, function () { CH.show.pv = !CH.show.pv; buildOverlay(); }));
+  gMark.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
+  gMark.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
+  gMark.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
+  var gCalc = grp("試算");
+  gCalc.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
+  gCalc.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
+  var gInd = grp("技術指標");
+  gInd.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
+  gInd.appendChild(chip("SAR", !!CH.show.sar, function () { CH.show.sar = !CH.show.sar; buildOverlay(); }));
+  OSC_DEFS.forEach(function (od) { gInd.appendChild(chip(od.name, !!(CH.show.osc && CH.show.osc[od.key]), function () { CH.show.osc = CH.show.osc || {}; CH.show.osc[od.key] = !CH.show.osc[od.key]; buildOverlay(); })); });
+  gInd.appendChild(chip("清除指標", false, function () { CH.show.auto = false; CH.show.bb = false; CH.show.fib = false; CH.show.sar = false; CH.show.osc = {}; buildOverlay(); }));
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
   overlay.appendChild(cv);
+  var zbar = h("div", {class: "chips", style: "justify-content:center"});
+  zbar.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
+  zbar.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
+  zbar.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
+  overlay.appendChild(zbar);
   overlay.appendChild(detailTables());
   document.body.appendChild(overlay);
   document.body.style.overflow = "hidden";
