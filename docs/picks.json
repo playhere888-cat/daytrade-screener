@@ -1,168 +1,300 @@
 {
- "tradeDate": "2026-12-11",
- "generatedAt": "2026-12-11T12:09:00+08:00",
+ "tradeDate": "2026-12-14",
+ "generatedAt": "2026-12-11T16:05:33+08:00",
  "reason": null,
- "warnings": [
-  "大盤預估偏空（-100），做多候選上限 0 檔：強偏空不做多，做多候選全數取消（8 檔）"
- ],
- "picks": [],
- "shorts": [
+ "warnings": [],
+ "picks": [
   {
-   "side": "short",
-   "market": "TWSE",
-   "symbol": "2345",
-   "name": "智邦",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 1680.0,
-   "stopPrice": 1715.0,
-   "targetPrice": 1600.0,
-   "riskReward": 2.29,
-   "volumeRatio": 1.84,
-   "changePct": 1.51,
-   "turnoverYi": 173.66,
-   "amp5": 9.88,
+   "market": "TPEX",
+   "symbol": "3564",
+   "name": "其陽",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 60.2,
+   "stopPrice": 56.6,
+   "targetPrice": 63.7,
+   "riskReward": 0.97,
+   "volumeRatio": 14.46,
+   "changePct": 9.87,
+   "turnoverYi": 7.05,
+   "amp5": 8.32,
    "sector": "通信網路",
    "tags": [
-    "放量不漲",
-    "族群同弱",
-    "外資賣超"
+    "族群帶頭",
+    "爆量",
+    "營收成長",
+    "昨日漲停"
    ],
-   "reason": "前日大漲後放量不漲（+1.5%）、量1.8倍、成交173.7億、通信網路同族群3檔轉弱、外資賣超",
+   "reason": "量14.5倍、成交7.0億、5日振幅8.3%、通信網路同族群2檔發動、月營收年增24%、昨日漲停（隔天常跳空，開高不追）",
    "posMax": [
-    10812,
-    21624
+    176,
+    352
    ],
+   "prevClose": 60.1,
+   "openMin": 60.1,
+   "openMax": 61.9,
+   "openHi": 60.1,
    "rank": 1
   },
   {
+   "market": "TPEX",
+   "symbol": "8088",
+   "name": "品安",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 36.95,
+   "stopPrice": 36.0,
+   "targetPrice": 37.85,
+   "riskReward": 0.95,
+   "volumeRatio": 38.81,
+   "changePct": 7.6,
+   "turnoverYi": 2.53,
+   "amp5": 3.5,
+   "sector": "半導體",
+   "tags": [
+    "族群帶頭",
+    "爆量",
+    "營收成長"
+   ],
+   "reason": "量38.8倍、成交2.5億、5日振幅3.5%、半導體同族群2檔發動、月營收年增248%",
+   "posMax": [
+    55,
+    110
+   ],
+   "prevClose": 36.1,
+   "openMin": 36.1,
+   "openMax": 37.15,
+   "openHi": 36.9,
+   "rank": 2
+  },
+  {
+   "market": "TPEX",
+   "symbol": "5475",
+   "name": "德宏",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 165.0,
+   "stopPrice": 157.5,
+   "targetPrice": 172.0,
+   "riskReward": 0.93,
+   "volumeRatio": 4.41,
+   "changePct": 7.87,
+   "turnoverYi": 30.16,
+   "amp5": 6.1,
+   "sector": "電子零組件",
+   "tags": [
+    "族群帶頭",
+    "外資買超",
+    "營收成長"
+   ],
+   "reason": "量4.4倍、成交30.2億、5日振幅6.1%、電子零組件同族群3檔發動、外資買超、月營收年增357%",
+   "posMax": [
+    1080,
+    2160
+   ],
+   "prevClose": 164.5,
+   "openMin": 164.5,
+   "openMax": 169.0,
+   "openHi": 164.5,
+   "rank": 3
+  },
+  {
+   "market": "TPEX",
+   "symbol": "6221",
+   "name": "晉泰",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 41.5,
+   "stopPrice": 39.2,
+   "targetPrice": 43.75,
+   "riskReward": 0.98,
+   "volumeRatio": 2.49,
+   "changePct": 9.95,
+   "turnoverYi": 4.48,
+   "amp5": 7.82,
+   "sector": "資訊服務",
+   "tags": [
+    "族群帶頭",
+    "外資買超",
+    "營收成長",
+    "昨日漲停"
+   ],
+   "reason": "量2.5倍、成交4.5億、5日振幅7.8%、資訊服務同族群2檔發動、外資買超、月營收年增183%、昨日漲停（隔天常跳空，開高不追）",
+   "posMax": [
+    179,
+    357
+   ],
+   "prevClose": 41.45,
+   "openMin": 41.45,
+   "openMax": 42.65,
+   "openHi": 41.45,
+   "rank": 4
+  },
+  {
+   "market": "TPEX",
+   "symbol": "6425",
+   "name": "易發",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 75.3,
+   "stopPrice": 71.9,
+   "targetPrice": 78.6,
+   "riskReward": 0.97,
+   "volumeRatio": 6.07,
+   "changePct": 8.63,
+   "turnoverYi": 3.96,
+   "amp5": 6.33,
+   "sector": "電機機械",
+   "tags": [
+    "外資買超",
+    "爆量",
+    "營收成長"
+   ],
+   "reason": "量6.1倍、成交4.0億、5日振幅6.3%、外資買超、月營收年增424%",
+   "posMax": [
+    116,
+    231
+   ],
+   "prevClose": 74.3,
+   "openMin": 74.3,
+   "openMax": 76.5,
+   "openHi": 75.2,
+   "rank": 5
+  }
+ ],
+ "shorts": [
+  {
    "side": "short",
    "market": "TPEX",
-   "symbol": "1569",
-   "name": "濱川",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 73.9,
-   "stopPrice": 75.4,
-   "targetPrice": 71.7,
-   "riskReward": 1.47,
-   "volumeRatio": 1.69,
-   "changePct": -5.82,
-   "turnoverYi": 5.46,
-   "amp5": 7.51,
-   "sector": "電腦及週邊",
+   "symbol": "6147",
+   "name": "頎邦",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 126.5,
+   "stopPrice": 129.5,
+   "targetPrice": 121.0,
+   "riskReward": 1.83,
+   "volumeRatio": 1.6,
+   "changePct": -9.29,
+   "turnoverYi": 26.9,
+   "amp5": 7.53,
+   "sector": "半導體",
    "tags": [
     "收弱",
     "族群同弱",
     "外資賣超",
     "均線轉弱"
    ],
-   "reason": "收跌5.8%、量1.7倍、成交5.5億、電腦及週邊同族群3檔轉弱、外資賣超",
+   "reason": "收跌9.3%、量1.6倍、成交26.9億、半導體同族群6檔轉弱、外資賣超",
    "posMax": [
-    344,
-    688
+    1842,
+    3683
+   ],
+   "rank": 1
+  },
+  {
+   "side": "short",
+   "market": "TWSE",
+   "symbol": "3653",
+   "name": "健策",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 4585.0,
+   "stopPrice": 4680.0,
+   "targetPrice": 4360.0,
+   "riskReward": 2.37,
+   "volumeRatio": 3.24,
+   "changePct": -7.45,
+   "turnoverYi": 113.33,
+   "amp5": 8.44,
+   "sector": "電子零組件",
+   "tags": [
+    "放量不漲",
+    "族群同弱",
+    "均線轉弱"
+   ],
+   "reason": "前日大漲後放量不漲（-7.5%）、量3.2倍、成交113.3億、電子零組件同族群7檔轉弱",
+   "posMax": [
+    5293,
+    10585
    ],
    "rank": 2
   },
   {
    "side": "short",
    "market": "TWSE",
-   "symbol": "8046",
-   "name": "南電",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 611.0,
-   "stopPrice": 624.0,
-   "targetPrice": 593.0,
-   "riskReward": 1.38,
-   "volumeRatio": 1.53,
-   "changePct": -5.39,
-   "turnoverYi": 125.42,
-   "amp5": 7.61,
-   "sector": "電子零組件",
+   "symbol": "2359",
+   "name": "所羅門",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 97.1,
+   "stopPrice": 99.1,
+   "targetPrice": 92.3,
+   "riskReward": 2.4,
+   "volumeRatio": 8.01,
+   "changePct": 2.0,
+   "turnoverYi": 45.66,
+   "amp5": 8.17,
+   "sector": "其他電子",
    "tags": [
-    "收弱",
+    "放量不漲",
     "族群同弱",
-    "投信賣超",
-    "均線轉弱"
+    "爆量"
    ],
-   "reason": "收跌5.4%、量1.5倍、成交125.4億、電子零組件同族群2檔轉弱、投信賣超",
+   "reason": "前日大漲後放量不漲（+2.0%）、量8.0倍、成交45.7億、其他電子同族群4檔轉弱",
    "posMax": [
-    9142,
-    18284
+    1280,
+    2560
    ],
    "rank": 3
   },
   {
    "side": "short",
-   "market": "TWSE",
-   "symbol": "2376",
-   "name": "技嘉",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 227.0,
-   "stopPrice": 232.0,
-   "targetPrice": 220.5,
-   "riskReward": 1.3,
-   "volumeRatio": 2.89,
-   "changePct": -5.45,
-   "turnoverYi": 38.34,
-   "amp5": 3.97,
-   "sector": "電腦及週邊",
+   "market": "TPEX",
+   "symbol": "3581",
+   "name": "博磊",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 75.4,
+   "stopPrice": 77.0,
+   "targetPrice": 71.7,
+   "riskReward": 2.31,
+   "volumeRatio": 3.68,
+   "changePct": -1.94,
+   "turnoverYi": 1.68,
+   "amp5": 4.61,
+   "sector": "半導體",
    "tags": [
     "收弱",
     "族群同弱",
-    "投信賣超",
-    "均線轉弱"
+    "外資賣超"
    ],
-   "reason": "收跌5.5%、量2.9倍、成交38.3億、電腦及週邊同族群3檔轉弱、投信賣超",
+   "reason": "收跌1.9%、量3.7倍、成交1.7億、半導體同族群6檔轉弱、外資賣超",
    "posMax": [
-    1915,
-    3831
+    62,
+    124
    ],
    "rank": 4
   },
   {
    "side": "short",
-   "market": "TWSE",
-   "symbol": "3044",
-   "name": "健鼎",
-   "tradeDate": "2026-12-11",
-   "entryPrice": 509.0,
-   "stopPrice": 520.0,
-   "targetPrice": 484.0,
-   "riskReward": 2.27,
-   "volumeRatio": 3.4,
-   "changePct": -3.0,
-   "turnoverYi": 70.34,
-   "amp5": 4.92,
+   "market": "TPEX",
+   "symbol": "5309",
+   "name": "系統電",
+   "tradeDate": "2026-12-14",
+   "entryPrice": 44.3,
+   "stopPrice": 45.2,
+   "targetPrice": 42.1,
+   "riskReward": 2.44,
+   "volumeRatio": 1.61,
+   "changePct": -6.74,
+   "turnoverYi": 1.81,
+   "amp5": 7.13,
    "sector": "電子零組件",
    "tags": [
     "收弱",
     "族群同弱",
+    "外資賣超",
     "投信賣超"
    ],
-   "reason": "收跌3.0%、量3.4倍、成交70.3億、電子零組件同族群2檔轉弱、投信賣超",
+   "reason": "收跌6.7%、量1.6倍、成交1.8億、電子零組件同族群7檔轉弱、外資賣超、投信賣超",
    "posMax": [
-    3117,
-    6235
+    130,
+    260
    ],
    "rank": 5
   }
  ],
- "outlookFilter": {
-  "score": -100.0,
-  "label": "偏空",
-  "cap": 0,
-  "before": 8,
-  "after": 0,
-  "mode": "limgap",
-  "kept": [],
-  "cut": [
-   "3653",
-   "5536",
-   "2374",
-   "4583",
-   "2634",
-   "1795",
-   "2467",
-   "4541"
-  ]
- }
+ "outlookFilter": null
 }

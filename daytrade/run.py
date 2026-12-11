@@ -127,14 +127,21 @@ def cmd_afternoon(cfg, args):
     mis = Mis()
     exch = []
     for code, r in prev["quotes"].items():
-        exch.append(("tse_" if str(r.get("market", "")).upper() == "TWSE" else "otc_") + code + ".tw")
+        exch.append(("tse_" if str(r.get("market", "")).lower() == "twse" else "otc_") + code + ".tw")
     quotes = {}
+    import time as _t
     for i in range(0, len(exch), 40):
-        try:
-            _, arr = mis.fetch(exch[i:i + 40])
-        except Exception as ex:  # noqa: BLE001
-            run.note(f"MIS 批次失敗（{i}）：{ex}")
-            continue
+        arr = []
+        for _try in range(4):
+            try:
+                _, arr = mis.fetch(exch[i:i + 40])
+                if arr:
+                    break
+            except Exception as ex:  # noqa: BLE001
+                if _try == 3:
+                    run.note(f"MIS 批次失敗（{i}）：{ex}")
+            _t.sleep(1.5 * (_try + 1))
+        _t.sleep(1.1)
         for m in arr:
             code = str(m.get("c", "")).strip()
             z, y = S.num(m.get("z")), S.num(m.get("y"))
@@ -144,15 +151,34 @@ def cmd_afternoon(cfg, args):
                 continue
             vol = v * 1000
             quotes[code] = {"code": code, "name": str(m.get("n", "")).strip(),
-                            "market": "TWSE" if str(m.get("ex", "")).startswith("tse") else "TPEX",   # 與官方快照一致（大寫）
+                            "market": (prev["quotes"].get(code) or {}).get("market") or ("TWSE" if str(m.get("ex", "")).startswith("tse") else "TPEX"),
                             "open": o, "high": h, "low": l, "close": z, "volume": vol,
                             "value": round(z * vol), "change": round(z - y, 2) if y else None,
                             "prev_close": y}
+    run.note(f"MIS 取得 {len(quotes)}/{len(exch)} 檔")
     if len(quotes) < 800:
-        return finish(run, f"⚠️ 盤後暫定更新略過：MIS 只取得 {len(quotes)} 檔（<800），等 18:30 官方排程")
+        return finish(run, f"⚠️ 盤後暫定更新略過：MIS 只取得 {len(quotes)} 檔（<800），等 16:40 官方排程")
     store.save({"date": td, "fingerprint": store.fingerprint(quotes), "quotes": quotes, "inst": {},
                 "meta": {"provisional": True, "source": "mis", "rows": len(quotes)}}, keep_n(cfg))
     run.note(f"{td} 暫定快照已存：{len(quotes)} 檔（MIS 最終價，成交值為估算）")
+    # 大盤：用 MIS 加權指數收盤先更新大盤預估（官方 FMTQIK 晚點覆蓋）
+    try:
+        _, _arr = mis.fetch(["tse_t00.tw"])
+        _z = S.num(_arr[0].get("z")) if _arr else None
+        if _z:
+            from dt import outlook as OL
+            _hp = os.path.join("data", "taiex_hist.json")
+            _hist = json.load(open(_hp, encoding="utf-8")) if os.path.exists(_hp) else []
+            if not _hist or _hist[-1][0] != td:
+                _hist.append([td, _z])
+                with open(_hp, "w", encoding="utf-8") as _f:
+                    json.dump(_hist, _f, ensure_ascii=False)
+                run.note(f"加權指數暫定收盤 {_z} 已寫入大盤預估")
+            _doc = OL.build_outlook(run, cfg)
+            with open(os.path.join("data", "outlook.json"), "w", encoding="utf-8") as _f:
+                json.dump(_doc, _f, ensure_ascii=False)
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"大盤預估暫定更新略過：{ex}")
     finish(run)
     import types
     return cmd_screen(cfg, types.SimpleNamespace(date=None, no_notify=True, skip_if_done=False, next=True))
@@ -455,12 +481,12 @@ def cmd_extra(cfg, args):
 def apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings):
     """大盤偏空時縮減做多候選。保留排序由 config outlook_filter.mode 決定：
     limgap＝進場價離漲停距離最大者優先（昨收貼近最高點的強勢收盤股，回測在偏空日表現較好），
-    rank＝原排名。前一晚預選隔天的不套用（美股還沒收盤，隔天早上 06:05 的正式篩選會用
-    最新隔夜數據重算；06:05 也是 --next，但候選日＝今天，所以會套用）；美股資料太舊也不套用。"""
+    rank＝原排名。前一晚 --next 預選不套用（美股還沒收盤，隔天早上 06:05 的正式篩選會用
+    最新隔夜數據重算）；美股資料太舊也不套用。"""
     if not result or not outlook_data:
         return
-    if getattr(args, "next", False) and trade_date != datetime.now(TZ).date().isoformat():
-        return   # 前一晚預選隔天的：美股還沒收；當天早上（06:05 的 --next 也算）才套用
+    if getattr(args, "next", False):
+        return
     from dt import outlook
     score = (outlook_data.get("bias") or {}).get("score")
     us_dates = [u.get("date") for u in (outlook_data.get("us") or {}).values() if u.get("date")]
