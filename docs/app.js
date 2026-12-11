@@ -773,13 +773,13 @@ function ovMarket(box, O) {
   });
   // 加權指數近三個月走勢＋成交值（紅＝上漲日、綠＝下跌日）
   var last = ix.slice(-60);
-  c.appendChild(h("div", {class: "chd"}, h("b", {}, "加權指數"), h("span", {class: "meta"}, " " + d.replace(/-/g, "/")),
+  c.appendChild(h("div", {class: "chd"}, h("b", {}, "加權指數"),
     h("div", {class: "chv " + cls(chg), id: "lv-twse-h"}, fmt2c(close) + " " + (chg >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(chgPt)) + "（" + fp(chg) + "）")));
   c.appendChild(lineVolChart(last.map(function (r) { return {x: md(r[0]), c: r[1], v: r[3], up: r[2] >= 0}; }), {xn: 7}));
   // 櫃買指數近三個月走勢＋成交值
   if (TL) {
     var tlast = tp.slice(-60), tchgp = TL[2] / (TL[1] - TL[2]) * 100;
-    c.appendChild(h("div", {class: "chd"}, h("b", {}, "櫃買指數"), h("span", {class: "meta"}, " " + TL[0].replace(/-/g, "/")),
+    c.appendChild(h("div", {class: "chd"}, h("b", {}, "櫃買指數"),
       h("div", {class: "chv " + cls(tchgp), id: "lv-tpex-h"}, fmt2c(TL[1]) + " " + (tchgp >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(TL[2])) + "（" + fp(tchgp) + "）")));
     c.appendChild(lineVolChart(tlast.map(function (r) { return {x: md(r[0]), c: r[1], v: r[3], up: r[2] >= 0}; }), {xn: 7}));
   }
