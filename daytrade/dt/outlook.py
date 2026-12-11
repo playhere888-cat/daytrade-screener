@@ -292,7 +292,7 @@ def pick_cap(score, cfg):
         return None, ""
     for thr, cap in sorted(f.get("tiers", [[-80, 2], [-50, 4], [-30, 6]])):
         if score <= thr:
-            return cap, f"大盤預估偏空（{score:+.0f}），做多候選上限 {cap} 檔"
+            return cap, (f"大盤預估偏空（{score:+.0f}），今天不做多" if cap == 0 else f"大盤預估偏空（{score:+.0f}），做多候選上限 {cap} 檔")
     return None, ""
 
 
