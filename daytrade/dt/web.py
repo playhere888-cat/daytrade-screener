@@ -1826,7 +1826,8 @@ function drawFibLadder(cv, O) {
     var yy = y(r.price);
     g.strokeStyle = col; g.lineWidth = 1.4; g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
     g.fillStyle = col; g.textAlign = "left";
-    g.fillText(key + " (" + Math.round(r.price).toLocaleString() + ")", W - padR + 4, yy);
+    var ly2 = Math.abs(yy - y(cur)) < 15 ? yy + 15 : yy;
+    g.fillText(key + " (" + Math.round(r.price).toLocaleString() + ")", W - padR + 4, ly2);
   });
   // 現價標籤
   var cy = y(cur);
