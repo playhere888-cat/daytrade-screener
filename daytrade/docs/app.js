@@ -543,6 +543,27 @@ function render() {
 // 來源一：即時監控寫的 live_events.json（每 20 秒輪詢；檔案由 Actions 約每 2 分鐘推送）。
 // 來源二：瀏覽器直連證交所 MIS（若瀏覽器允許跨域，更新更快；失敗就自動停用，退回來源一）。
 var liveTimer = null, misDirect = true;
+
+function liveAmount(s) {
+  var q = LIVE && LIVE.quotes && LIVE.quotes[s.p.code];
+  if (q && q.p != null && q.v) return q.p * q.v * 1000 / 1e8;
+  return null;
+}
+function renderHot() {
+  var box = document.getElementById("hot-list");
+  if (!box) return;
+  var live = STOCKS.some(function (s) { return liveAmount(s) != null; });
+  var hot = STOCKS.slice().sort(function (a, b) {
+    var va = liveAmount(a), vb = liveAmount(b);
+    return (vb != null ? vb : (b.m.turnover || 0)) - (va != null ? va : (a.m.turnover || 0));
+  }).slice(0, 10);
+  box.innerHTML = "";
+  hot.forEach(function (s) {
+    var amt = liveAmount(s);
+    box.appendChild(stockRow(s, amt != null ? "即時成交 " + f2(amt) + " 億" : "成交 " + f2(s.m.turnover) + " 億"));
+  });
+  if (live) box.appendChild(h("p", {class: "note"}, "盤中以即時成交金額排序（約每 2 分鐘更新）"));
+}
 function applyLiveQuotes(qs) {
   var lb = document.getElementById("live-breadth");
   if (lb) {
@@ -1731,9 +1752,10 @@ function renderSearch() {
     results.appendChild(h("h3", {}, "你的追蹤"));
     if (!w.length) results.appendChild(h("p", {class: "note"}, "在個股頁按「☆ 追蹤」加入，清單只存在這支手機。"));
     w.forEach(function (c) { results.appendChild(stockRow(BY_CODE[c])); });
-    var hot = STOCKS.slice().sort(function (a, b) { return (b.m.turnover || 0) - (a.m.turnover || 0); }).slice(0, 10);
     results.appendChild(h("h3", {}, "熱門（成交金額前 10）"));
-    hot.forEach(function (s) { results.appendChild(stockRow(s, "成交 " + f2(s.m.turnover) + " 億")); });
+    var hotBox = h("div", {id: "hot-list"});
+    results.appendChild(hotBox);
+    renderHot();
   };
   var input = h("input", {id: "q", class: "search big", type: "search", inputmode: "search", autocomplete: "off",
     placeholder: "代碼或公司名稱（如 2330 或 台積電）", value: state.q || "",
