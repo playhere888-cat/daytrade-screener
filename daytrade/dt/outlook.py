@@ -407,7 +407,7 @@ def fetch_txo(run, cfg, spot):
             from .overview import _taifex
             q = {"QuoteList": []}
             _seen = set()
-            _ym = time.strftime("%Y%m")
+            _ym = datetime.now().strftime("%Y%m")
             # TAIFEX 清單預設只回買權；逐一試賣權查詢參數組合並合併
             for _extra in ({}, {"CP": "P"}, {"CallPut": "P"}, {"ExpireMonth": _ym}, {"CP": "P", "ExpireMonth": _ym}, {"KindID": "2"}):
                 _got_p = False
