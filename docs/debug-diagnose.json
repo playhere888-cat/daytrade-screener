@@ -1,8 +1,8 @@
 {
  "run": "diagnose",
- "run_id": "20261211-175532",
- "started": "2026-12-11T17:55:32.831279+08:00",
- "summary": "✅17 ⚠️2 ❌1",
+ "run_id": "20261211-180621",
+ "started": "2026-12-11T18:06:21.523223+08:00",
+ "summary": "✅16 ⚠️3 ❌1",
  "notes": [],
  "funnel": [],
  "steps": [
@@ -10,7 +10,7 @@
    "name": "trading_date",
    "status": "ok",
    "critical": true,
-   "ms": 1400,
+   "ms": 733,
    "infos": {
     "http": "1288B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&response=json",
@@ -24,7 +24,7 @@
    "name": "probe:twse_quotes",
    "status": "error",
    "critical": false,
-   "ms": 1907,
+   "ms": 1405,
    "infos": {
     "http": "322208B application/json",
     "url": "https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL",
@@ -81,9 +81,9 @@
    "name": "probe:tpex_quotes",
    "status": "warn",
    "critical": false,
-   "ms": 61570,
+   "ms": 46962,
    "infos": {
-    "http": "5330388B application/json",
+    "http": "5330390B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes",
     "筆數": "863 檔（略過 12883）",
     "實際欄位": [
@@ -154,7 +154,7 @@
    "name": "probe:twse_inst",
    "status": "ok",
    "critical": false,
-   "ms": 2182,
+   "ms": 1667,
    "infos": {
     "http": "1671478B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&selectType=ALL&response=json",
@@ -216,7 +216,7 @@
    "name": "probe:tpex_inst",
    "status": "ok",
    "critical": false,
-   "ms": 4414,
+   "ms": 46274,
    "infos": {
     "http": "849174B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading",
@@ -287,7 +287,7 @@
    "name": "probe:twse_punish",
    "status": "ok",
    "critical": false,
-   "ms": 611,
+   "ms": 732,
    "infos": {
     "http": "10358B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/punish?response=json",
@@ -328,7 +328,7 @@
    "name": "probe:twse_notice",
    "status": "ok",
    "critical": false,
-   "ms": 2725,
+   "ms": 2105,
    "infos": {
     "http": "5714B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&querytype=1&startDate=20261211&endDate=20261211",
@@ -365,11 +365,11 @@
    "name": "probe:tpex_disposal",
    "status": "ok",
    "critical": false,
-   "ms": 302,
+   "ms": 2329,
    "infos": {
-    "http": "20664B application/json",
+    "http": "24712B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_disposal_information",
-    "筆數": 19,
+    "筆數": 23,
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -379,12 +379,12 @@
      "DisposalCondition"
     ],
     "第一筆": {
-     "Date": "1151210",
-     "SecuritiesCompanyCode": "8155",
-     "CompanyName": "博智",
-     "DispositionPeriod": "1151211~1151217",
+     "Date": "1151211",
+     "SecuritiesCompanyCode": "3529",
+     "CompanyName": "力旺",
+     "DispositionPeriod": "1151214~1151218",
      "DispositionReasons": "連續3個營業日",
-     "DisposalCondition": "* 公布日期：115/12/10* 證券代號：8155* 證券名稱：博智電子股份有限公司* 處置原因：連續3個營業日達本中心「公布注意交易資訊」標準。* 處置起訖期間：自115年12月11日起5個營業日(115年12月11日至115年12月17日)，如遇：(1)有價證券最後交易日在處置期間，僅處置至其最後交易日；(2)休市、有價證券停止買賣、全日暫停交易，則順延執行。* 處置措施：(1)以人工管制之撮合終端機執行撮合作業(約每2分鐘撮合一次)；(2)證券商應就投資人每日已委託買賣該有價證券之數量單筆達10交易單位或多筆累積達30交易單位以上時，向該投資人收取全部之買進價金或賣出證券；(3)信用交易部分，則收足融資自備款或融券保證金。但信用交易了結及違約專戶委託買賣該有價證券時，不在此限。"
+     "DisposalCondition": "* 公布日期：115/12/11* 證券代號：3529* 證券名稱：力旺電子股份有限公司* 處置原因：連續3個營業日達本中心「公布注意交易資訊」標準，且最近30個營業日內曾發布處置。* 處置起訖期間：自115年12月14日起5個營業日(115年12月14日至115年12月18日)，如遇：(1)有價證券最後交易日在處置期間，僅處置至其最後交易日；(2)休市、有價證券停止買賣、全日暫停交易，則順延執行。* 處置措施：(1)以人工管制之撮合終端機執行撮合作業(約每2分鐘撮合一次)；(2)證券商應就投資人每日已委託買賣該有價證券，向該投資人收取全部之買進價金或賣出證券；(3)信用交易部分，則收足融資自備款或融券保證金。但信用交易了結及違約專戶委託買賣該有價證券時，不在此限。"
     },
     "欄位對應": {
      "code": "SecuritiesCompanyCode"
@@ -398,11 +398,11 @@
    "name": "probe:tpex_warning",
    "status": "ok",
    "critical": false,
-   "ms": 2592,
+   "ms": 255,
    "infos": {
-    "http": "8079B application/json",
+    "http": "16458B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information",
-    "筆數": 26,
+    "筆數": 53,
     "實際欄位": [
      "Date",
      "SecuritiesCompanyCode",
@@ -412,11 +412,11 @@
      "PriceEarningRatio"
     ],
     "第一筆": {
-     "Date": "1151210",
+     "Date": "1151211",
      "SecuritiesCompanyCode": "1591",
      "CompanyName": "駿吉-KY",
-     "TradingInformation": "最近六個營業日(含當日)累積之最後成交價漲幅達32.25%(第一款)",
-     "ClosePrice": "43.65",
+     "TradingInformation": "最近六個營業日(含當日)累積之最後成交價漲幅達31.45%(第一款)",
+     "ClosePrice": "44.60",
      "PriceEarningRatio": "N/A"
     },
     "欄位對應": {
@@ -431,7 +431,7 @@
    "name": "probe:twse_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 1210,
+   "ms": 802,
    "infos": {
     "http": "897B application/json;charset=UTF-8",
     "url": "https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json",
@@ -458,7 +458,7 @@
    "name": "probe:tpex_full_delivery",
    "status": "ok",
    "critical": false,
-   "ms": 541,
+   "ms": 1253,
    "infos": {
     "http": "4382B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/tpex_cmode",
@@ -497,7 +497,7 @@
    "name": "probe:twse_sector",
    "status": "ok",
    "critical": false,
-   "ms": 1696,
+   "ms": 1685,
    "infos": {
     "http": "1331174B application/json",
     "url": "https://openapi.twse.com.tw/v1/opendata/t187ap03_L",
@@ -583,11 +583,11 @@
   },
   {
    "name": "probe:tpex_sector",
-   "status": "ok",
+   "status": "warn",
    "critical": false,
-   "ms": 5499,
+   "ms": 36297,
    "infos": {
-    "http": "1083076B application/json",
+    "http": "1083083B application/json",
     "url": "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O",
     "筆數": 900,
     "實際欄位": [
@@ -625,7 +625,7 @@
      "IssueShares"
     ],
     "第一筆": {
-     "Date": "1151210",
+     "Date": "1151211",
      "SecuritiesCompanyCode": "1240",
      "CompanyName": "茂生農經股份有限公司",
      "CompanyAbbreviation": "茂生農經",
@@ -663,15 +663,19 @@
      "industry": "SecuritiesIndustryCode"
     }
    },
-   "warnings": [],
+   "warnings": [
+    "第1次失敗 https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O → TimeoutError('The read operation timed out')"
+   ],
    "error": null,
-   "hints": []
+   "hints": [
+    "HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。"
+   ]
   },
   {
    "name": "outlook:us",
    "status": "ok",
    "critical": false,
-   "ms": 8132,
+   "ms": 8121,
    "infos": {
     "http": "2331B application/json;charset=utf-8",
     "檔數": 5
@@ -684,7 +688,7 @@
    "name": "outlook:taiex",
    "status": "ok",
    "critical": false,
-   "ms": 2705,
+   "ms": 2569,
    "infos": {
     "http": "2317B application/json;charset=UTF-8",
     "月份補抓": 2,
@@ -698,11 +702,84 @@
    "name": "outlook:txo",
    "status": "warn",
    "critical": false,
-   "ms": 8309,
+   "ms": 351481,
    "infos": {
-    "txo解析": "原始 3287 筆，解析 28 筆，CP分布 {'C': 28}"
+    "txo解析": "原始 3287 筆，解析 28 筆，CP分布 {'C': 28}",
+    "txo賣權明細": "補入 0 筆"
    },
    "warnings": [
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第1次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第2次失敗：<HTTPError 400: 'Bad Request'>",
+    "期交所 getQuoteDetail 第3次失敗：<HTTPError 400: 'Bad Request'>",
     "TXO 結算 CSV 備援失敗：期交所回傳 HTML（可能查無資料）",
     "TXO 無成對買賣權（解析 28 筆，範例 ['TXO38000C7-O', 'TXO39000C7-O', 'TXO40000C7-O']）"
    ],
@@ -713,7 +790,7 @@
    "name": "swagger_twse",
    "status": "ok",
    "critical": false,
-   "ms": 1154,
+   "ms": 1325,
    "infos": {
     "http": "309984B application/json",
     "base": "/v1",
@@ -756,7 +833,7 @@
    "name": "swagger_tpex",
    "status": "ok",
    "critical": false,
-   "ms": 1609,
+   "ms": 5445,
    "infos": {
     "http": "476923B application/json",
     "base": [
@@ -817,7 +894,7 @@
    "name": "discord_alerts",
    "status": "ok",
    "critical": false,
-   "ms": 355,
+   "ms": 308,
    "infos": {
     "alerts webhook": "已送出測試訊息"
    },
@@ -829,7 +906,7 @@
    "name": "discord",
    "status": "ok",
    "critical": false,
-   "ms": 223,
+   "ms": 267,
    "infos": {
     "結果": "已送出"
    },

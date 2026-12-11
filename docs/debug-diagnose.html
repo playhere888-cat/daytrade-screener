@@ -6,13 +6,13 @@ body{margin:0;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-s
 main{max-width:960px;margin:0 auto;padding:20px 14px 40px}table{width:100%;border-collapse:collapse;background:var(--c)}
 td{padding:6px 10px;border-bottom:1px solid #8883;vertical-align:top}tr.error td{background:#ff4d4f22}tr.warn td{background:#faad1422}
 pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{color:#ff4d4f}.h{color:#2f9e44}.w{color:#d98e04}</style></head>
-<body><main><h1>除錯報告：diagnose</h1><p>2026-12-11 17:55:32（台灣時間）　✅17 ⚠️2 ❌1</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/gongbei/actions/runs/48758692433">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
+<body><main><h1>除錯報告：diagnose</h1><p>2026-12-11 18:06:21（台灣時間）　✅16 ⚠️3 ❌1</p><p>原始回應與完整 log：<a href="https://github.com/playhere888-cat/gongbei/actions/runs/48759543308">GitHub Actions 這次執行（Artifacts 內有 debug-raw）</a></p>
 
-<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>1400 ms</td><td><details ><summary>細節</summary><pre>{
+<table><tr><td></td><td>步驟</td><td>耗時</td><td>內容</td></tr><tr class='ok'><td>✅</td><td>trading_date <b>(關鍵)</b></td><td>733 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1288B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK?date=20261201&amp;response=json&quot;,
  &quot;最近交易日&quot;: &quot;2026-12-11&quot;
-}</pre></details></td></tr><tr class='error'><td>❌</td><td>probe:twse_quotes</td><td>1907 ms</td><td><details open><summary>細節</summary><pre class='err'>資料日期 [&#x27;2026-12-10&#x27;] ≠ 最近交易日 2026-12-11，來源可能還沒更新</pre><div class='h'>💡 晚一點再跑，或確認排程時間是否早於資料發布時間</div><pre>{
+}</pre></details></td></tr><tr class='error'><td>❌</td><td>probe:twse_quotes</td><td>1405 ms</td><td><details open><summary>細節</summary><pre class='err'>資料日期 [&#x27;2026-12-10&#x27;] ≠ 最近交易日 2026-12-11，來源可能還沒更新</pre><div class='h'>💡 晚一點再跑，或確認排程時間是否早於資料發布時間</div><pre>{
  &quot;http&quot;: &quot;322208B application/json&quot;,
  &quot;url&quot;: &quot;https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL&quot;,
  &quot;筆數&quot;: &quot;1084 檔（略過 315）&quot;,
@@ -57,8 +57,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;資料日期&quot;: [
   &quot;2026-12-10&quot;
  ]
-}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>probe:tpex_quotes</td><td>61570 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes → TimeoutError(&#x27;The read operation timed out&#x27;)</div><div class='h'>💡 HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。</div><pre>{
- &quot;http&quot;: &quot;5330388B application/json&quot;,
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>probe:tpex_quotes</td><td>46962 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 第1次失敗 https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes → TimeoutError(&#x27;The read operation timed out&#x27;)</div><div class='h'>💡 HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。</div><pre>{
+ &quot;http&quot;: &quot;5330390B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes&quot;,
  &quot;筆數&quot;: &quot;863 檔（略過 12883）&quot;,
  &quot;實際欄位&quot;: [
@@ -116,7 +116,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;資料日期&quot;: [
   &quot;2026-12-11&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_inst</td><td>2182 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_inst</td><td>1667 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1671478B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fund/T86?date=20261211&amp;selectType=ALL&amp;response=json&quot;,
  &quot;筆數&quot;: 12952,
@@ -168,7 +168,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;trust&quot;: &quot;投信買賣超股數&quot;,
   &quot;date&quot;: null
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_inst</td><td>4414 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_inst</td><td>46274 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;849174B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_3insti_daily_trading&quot;,
  &quot;筆數&quot;: 897,
@@ -229,7 +229,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;資料日期&quot;: [
   &quot;2026-12-11&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_punish</td><td>611 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_punish</td><td>732 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;10358B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/punish?response=json&quot;,
  &quot;筆數&quot;: 7,
@@ -260,7 +260,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_notice</td><td>2725 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_notice</td><td>2105 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;5714B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/announcement/notice?response=json&amp;querytype=1&amp;startDate=20261211&amp;endDate=20261211&quot;,
  &quot;筆數&quot;: 25,
@@ -287,10 +287,10 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_disposal</td><td>302 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;20664B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_disposal</td><td>2329 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;24712B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_disposal_information&quot;,
- &quot;筆數&quot;: 19,
+ &quot;筆數&quot;: 23,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -300,20 +300,20 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;DisposalCondition&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
-  &quot;SecuritiesCompanyCode&quot;: &quot;8155&quot;,
-  &quot;CompanyName&quot;: &quot;博智&quot;,
-  &quot;DispositionPeriod&quot;: &quot;1151211~1151217&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
+  &quot;SecuritiesCompanyCode&quot;: &quot;3529&quot;,
+  &quot;CompanyName&quot;: &quot;力旺&quot;,
+  &quot;DispositionPeriod&quot;: &quot;1151214~1151218&quot;,
   &quot;DispositionReasons&quot;: &quot;連續3個營業日&quot;,
-  &quot;DisposalCondition&quot;: &quot;* 公布日期：115/12/10* 證券代號：8155* 證券名稱：博智電子股份有限公司* 處置原因：連續3個營業日達本中心「公布注意交易資訊」標準。* 處置起訖期間：自115年12月11日起5個營業日(115年12月11日至115年12月17日)，如遇：(1)有價證券最後交易日在處置期間，僅處置至其最後交易日；(2)休市、有價證券停止買賣、全日暫停交易，則順延執行。* 處置措施：(1)以人工管制之撮合終端機執行撮合作業(約每2分鐘撮合一次)；(2)證券商應就投資人每日已委託買賣該有價證券之數量單筆達10交易單位或多筆累積達30交易單位以上時，向該投資人收取全部之買進價金或賣出證券；(3)信用交易部分，則收足融資自備款或融券保證金。但信用交易了結及違約專戶委託買賣該有價證券時，不在此限。&quot;
+  &quot;DisposalCondition&quot;: &quot;* 公布日期：115/12/11* 證券代號：3529* 證券名稱：力旺電子股份有限公司* 處置原因：連續3個營業日達本中心「公布注意交易資訊」標準，且最近30個營業日內曾發布處置。* 處置起訖期間：自115年12月14日起5個營業日(115年12月14日至115年12月18日)，如遇：(1)有價證券最後交易日在處置期間，僅處置至其最後交易日；(2)休市、有價證券停止買賣、全日暫停交易，則順延執行。* 處置措施：(1)以人工管制之撮合終端機執行撮合作業(約每2分鐘撮合一次)；(2)證券商應就投資人每日已委託買賣該有價證券，向該投資人收取全部之買進價金或賣出證券；(3)信用交易部分，則收足融資自備款或融券保證金。但信用交易了結及違約專戶委託買賣該有價證券時，不在此限。&quot;
  },
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_warning</td><td>2592 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;8079B application/json&quot;,
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_warning</td><td>255 ms</td><td><details ><summary>細節</summary><pre>{
+ &quot;http&quot;: &quot;16458B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information&quot;,
- &quot;筆數&quot;: 26,
+ &quot;筆數&quot;: 53,
  &quot;實際欄位&quot;: [
   &quot;Date&quot;,
   &quot;SecuritiesCompanyCode&quot;,
@@ -323,17 +323,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;PriceEarningRatio&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
   &quot;SecuritiesCompanyCode&quot;: &quot;1591&quot;,
   &quot;CompanyName&quot;: &quot;駿吉-KY&quot;,
-  &quot;TradingInformation&quot;: &quot;最近六個營業日(含當日)累積之最後成交價漲幅達32.25%(第一款)&quot;,
-  &quot;ClosePrice&quot;: &quot;43.65&quot;,
+  &quot;TradingInformation&quot;: &quot;最近六個營業日(含當日)累積之最後成交價漲幅達31.45%(第一款)&quot;,
+  &quot;ClosePrice&quot;: &quot;44.60&quot;,
   &quot;PriceEarningRatio&quot;: &quot;N/A&quot;
  },
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_full_delivery</td><td>1210 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_full_delivery</td><td>802 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;897B application/json;charset=UTF-8&quot;,
  &quot;url&quot;: &quot;https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json&quot;,
  &quot;筆數&quot;: 10,
@@ -350,7 +350,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;證券代號&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_full_delivery</td><td>541 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_full_delivery</td><td>1253 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;4382B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/tpex_cmode&quot;,
  &quot;筆數&quot;: 20,
@@ -379,7 +379,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
  &quot;欄位對應&quot;: {
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_sector</td><td>1696 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:twse_sector</td><td>1685 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;1331174B application/json&quot;,
  &quot;url&quot;: &quot;https://openapi.twse.com.tw/v1/opendata/t187ap03_L&quot;,
  &quot;筆數&quot;: 1098,
@@ -457,8 +457,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;code&quot;: &quot;公司代號&quot;,
   &quot;industry&quot;: &quot;產業別&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>probe:tpex_sector</td><td>5499 ms</td><td><details ><summary>細節</summary><pre>{
- &quot;http&quot;: &quot;1083076B application/json&quot;,
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>probe:tpex_sector</td><td>36297 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 第1次失敗 https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O → TimeoutError(&#x27;The read operation timed out&#x27;)</div><div class='h'>💡 HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 → 調高 config.request_delay；仍失敗就改用自架 runner 或本機排程。</div><pre>{
+ &quot;http&quot;: &quot;1083083B application/json&quot;,
  &quot;url&quot;: &quot;https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O&quot;,
  &quot;筆數&quot;: 900,
  &quot;實際欄位&quot;: [
@@ -496,7 +496,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;IssueShares&quot;
  ],
  &quot;第一筆&quot;: {
-  &quot;Date&quot;: &quot;1151210&quot;,
+  &quot;Date&quot;: &quot;1151211&quot;,
   &quot;SecuritiesCompanyCode&quot;: &quot;1240&quot;,
   &quot;CompanyName&quot;: &quot;茂生農經股份有限公司&quot;,
   &quot;CompanyAbbreviation&quot;: &quot;茂生農經&quot;,
@@ -533,16 +533,17 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;code&quot;: &quot;SecuritiesCompanyCode&quot;,
   &quot;industry&quot;: &quot;SecuritiesIndustryCode&quot;
  }
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:us</td><td>8132 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:us</td><td>8121 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;2331B application/json;charset=utf-8&quot;,
  &quot;檔數&quot;: 5
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:taiex</td><td>2705 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>outlook:taiex</td><td>2569 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;2317B application/json;charset=UTF-8&quot;,
  &quot;月份補抓&quot;: 2,
  &quot;交易日數&quot;: 493
-}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>outlook:txo</td><td>8309 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ TXO 結算 CSV 備援失敗：期交所回傳 HTML（可能查無資料）</div><div class='w'>⚠ TXO 無成對買賣權（解析 28 筆，範例 [&#x27;TXO38000C7-O&#x27;, &#x27;TXO39000C7-O&#x27;, &#x27;TXO40000C7-O&#x27;]）</div><pre>{
- &quot;txo解析&quot;: &quot;原始 3287 筆，解析 28 筆，CP分布 {&#x27;C&#x27;: 28}&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_twse</td><td>1154 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='warn'><td>⚠️</td><td>outlook:txo</td><td>351481 ms</td><td><details open><summary>細節</summary><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第1次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第2次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ 期交所 getQuoteDetail 第3次失敗：&lt;HTTPError 400: &#x27;Bad Request&#x27;&gt;</div><div class='w'>⚠ TXO 結算 CSV 備援失敗：期交所回傳 HTML（可能查無資料）</div><div class='w'>⚠ TXO 無成對買賣權（解析 28 筆，範例 [&#x27;TXO38000C7-O&#x27;, &#x27;TXO39000C7-O&#x27;, &#x27;TXO40000C7-O&#x27;]）</div><pre>{
+ &quot;txo解析&quot;: &quot;原始 3287 筆，解析 28 筆，CP分布 {&#x27;C&#x27;: 28}&quot;,
+ &quot;txo賣權明細&quot;: &quot;補入 0 筆&quot;
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_twse</td><td>1325 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;309984B application/json&quot;,
  &quot;base&quot;: &quot;/v1&quot;,
  &quot;端點總數&quot;: 143,
@@ -575,7 +576,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;/opendata/t187ap03_L&quot;,
   &quot;/opendata/t187ap03_P&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_tpex</td><td>1609 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>swagger_tpex</td><td>5445 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;http&quot;: &quot;476923B application/json&quot;,
  &quot;base&quot;: [
   {
@@ -626,9 +627,9 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:12px;margin:4px 0}.err{c
   &quot;/mopsfin_t187ap03_O&quot;,
   &quot;/mopsfin_t187ap03_R&quot;
  ]
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord_alerts</td><td>355 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord_alerts</td><td>308 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;alerts webhook&quot;: &quot;已送出測試訊息&quot;
-}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord</td><td>223 ms</td><td><details ><summary>細節</summary><pre>{
+}</pre></details></td></tr><tr class='ok'><td>✅</td><td>discord</td><td>267 ms</td><td><details ><summary>細節</summary><pre>{
  &quot;結果&quot;: &quot;已送出&quot;
 }</pre></details></td></tr></table>
 <p><a href="debug.html">所有除錯報告</a>　<a href="index.html">候選頁</a></p></main></body></html>
