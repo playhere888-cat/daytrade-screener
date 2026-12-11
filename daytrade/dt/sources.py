@@ -330,7 +330,7 @@ def fetch_inst_tpex_by_date(run, cfg, td):
 PERIOD_KEYS = ["處置起迄時間", "處置起訖時間", "DispositionPeriod"]
 
 
-def fetch_list(run, cfg, key, required=False, on_date=None, **fmt):
+def fetch_list(run, cfg, key, on_date=None, **fmt):
     """處置／注意／全額交割名單 → set(代號)；失敗回 None（呼叫端據此標示未檢查）。
     on_date：名單有處置期間欄位時，只留期間涵蓋這天的（已出關的不排除）。"""
     res = None

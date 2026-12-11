@@ -416,7 +416,7 @@ class FutNightKeepDay(unittest.TestCase):
         cwd = os.getcwd()
         os.chdir(d)
         try:
-            os.makedirs("docs/data")
+            os.makedirs(os.path.dirname(live.EVENTS_PATH), exist_ok=True)
             with open(live.EVENTS_PATH, "w", encoding="utf-8") as f:
                 json.dump({"date": "2026-12-11", "events": [{"t": "09:10:00", "type": "big"}],
                            "quotes": {"2330": {"p": 2010}}, "index": {"twse": {"z": 36915, "y": 38880}}}, f)
