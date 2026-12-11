@@ -398,7 +398,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .overlay{position:fixed;inset:0;background:var(--bg);overflow:auto;z-index:10;padding:10px 12px 60px;-webkit-overflow-scrolling:touch}
 .overlay .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}
 .info{font-size:12px;color:var(--mute);min-height:34px;margin:4px 0}
-#chart{width:100%;height:380px;display:block;background:var(--card);border-radius:10px;touch-action:pan-y}
+#chart{width:100%;height:340px;display:block;background:var(--card);border-radius:10px;touch-action:pan-y}
 .detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-top:10px}
 .blk{background:var(--card);border-radius:10px;padding:10px 12px}
 .kv{width:100%;border-collapse:collapse;font-size:13px}.kv td{padding:4px 0;border-bottom:1px solid var(--line)}.kv td:last-child{text-align:right}
@@ -2013,7 +2013,7 @@ function drawFibTV(box, O) {
 }
 function drawOutlook(cv, O) {
   var oscActive = (typeof OSC_DEFS !== "undefined" && S.show) ? OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; }) : [];
-  cv.style.height = (380 + oscActive.length * 66) + "px";
+  cv.style.height = (340 + oscActive.length * 62) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -2682,7 +2682,7 @@ function buildOverlay() {
   overlay.appendChild(top);
   var bt = briefOf(m);
   if (bt.length) { overlay.appendChild(h("div", {class: "one small", style: "margin:6px 0 0"}, "💡 " + briefLine(m, bt))); overlay.appendChild(briefTags(bt)); }
-  var grp = function (label) { var d = h("div", {class: "chips", style: "align-items:center"}); d.appendChild(h("span", {class: "tag", style: "min-width:52px"}, label)); overlay.appendChild(d); return d; };
+  var grp = function (label) { var d = h("div", {class: "chips compact", style: "align-items:center;gap:4px;margin:2px 0"}); d.appendChild(h("span", {class: "tag", style: "min-width:44px;font-size:11px"}, label)); overlay.appendChild(d); return d; };
   var gPeriod = grp("期間");
   [30, 60, 90, 120].forEach(function (n) {
     if (n <= p.c.length || n === 30) gPeriod.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
@@ -2900,7 +2900,7 @@ var OSC_DEFS = [
 ];
 function drawChart(cv, S) {
   var oscActive = (typeof OSC_DEFS !== "undefined" && S.show) ? OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; }) : [];
-  cv.style.height = (380 + oscActive.length * 66) + "px";
+  cv.style.height = (340 + oscActive.length * 62) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -2910,13 +2910,13 @@ function drawChart(cv, S) {
   var p = S.s.p, nAll = p.c.length, N = Math.min(S.N, nAll), n = Math.min(S.e == null ? nAll : S.e, nAll), s0 = Math.max(0, n - N), i;
   N = n - s0;
   var padL = 4, padR = 54, padT = 8, padB = 18, gap = 6;
-  var oscH = oscActive.length * 66;
+  var oscH = oscActive.length * 62;
   var plotW = W - padL - padR, volH = Math.round((H - padT - padB - oscH) * 0.2), priceH = H - padT - padB - oscH - volH - gap;
   var lo = Infinity, hi = -Infinity;
   for (i = s0; i < n; i++) { if (p.l[i] < lo) lo = p.l[i]; if (p.h[i] > hi) hi = p.h[i]; }
   var pl = S.show.plan && S.plan ? [S.plan.entry, S.plan.stop, S.plan.target] : [];
   pl.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; });
-  var pad = (hi - lo) * 0.04 || hi * 0.02; lo -= pad; hi += pad;
+  var pad = (hi - lo) * 0.015 || hi * 0.01; lo -= pad; hi += pad;
   var y = function (v) { return padT + (hi - v) / (hi - lo) * priceH; };
   var bw = plotW / N, x = function (k) { return padL + (k - s0 + 0.5) * bw; };
   S.geo = {s0: s0, N: N, lo: lo, hi: hi, padL: padL, padT: padT, priceH: priceH, bw: bw, W: W, H: H};
@@ -3010,7 +3010,7 @@ function drawChart(cv, S) {
     for (i = s0; i < n; i++) { if (sar[i] == null) continue; g.beginPath(); g.arc(x(i), y(sar[i]), 1.6, 0, 7); g.fill(); }
   }
   oscActive.forEach(function (od, pi) {
-    var top = padT + priceH + gap + volH + 4 + pi * 66, ph = 58;
+    var top = padT + priceH + gap + volH + 4 + pi * 62, ph = 54;
     var lines = od.lines(p), bars = od.bars ? od.bars(p) : null;
     var mn = Infinity, mx = -Infinity;
     lines.forEach(function (ln) { for (var i2 = s0; i2 < n; i2++) { var v = ln.v[i2]; if (v != null) { mn = Math.min(mn, v); mx = Math.max(mx, v); } } });
