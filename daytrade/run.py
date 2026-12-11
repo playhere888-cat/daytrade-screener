@@ -60,6 +60,8 @@ def cmd_snapshot(cfg, args):
     with run.step("save_snapshot", critical=True) as st:
         if not twse:
             die(st, "上市收盤資料缺失，不存快照", "看 twse_quotes 步驟的錯誤與 debug/raw 原始回應")
+        if len(twse) + len(tpex) < 800:
+            die(st, f"收盤資料不完整（上市{len(twse)} 上櫃{len(tpex)}），可能尚未公布，不存快照", "等下一個排程（18:30）再抓")
         quotes = {**twse, **tpex}
         prev = store.latest_before(td)
         fp = store.fingerprint(quotes)

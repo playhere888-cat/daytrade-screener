@@ -2473,7 +2473,9 @@ function redrawChart() {
   drawUserLines(cv, CH);
   var p = CH.s.p, i = CH.cross == null ? chartEnd() - 1 : Math.max(0, Math.min(CH.cross, p.c.length - 1));
   var ma = MA_PERIODS.map(function (n) { return "MA" + n + " " + f2(p.ma[n][i]); }).join("　");
-  document.getElementById("info").textContent = p.dates[i] + "　開" + f2(p.o[i]) + " 高" + f2(p.h[i]) + " 低" + f2(p.l[i]) + " 收" + f2(p.c[i]) + "　量" + fi(p.v[i]) + "張";
+  var _pc = i > 0 ? p.c[i - 1] : p.c[i];
+  var _cc = p.c[i] > _pc ? "#e03131" : p.c[i] < _pc ? "#2b8a3e" : "#868e96";
+  document.getElementById("info").innerHTML = "<b style=\"color:#1971c2\">" + p.dates[i] + "</b>　開" + f2(p.o[i]) + " 高<span style=\"color:#e03131\">" + f2(p.h[i]) + "</span> 低<span style=\"color:#2b8a3e\">" + f2(p.l[i]) + "</span> 收<b style=\"color:" + _cc + "\">" + f2(p.c[i]) + "</b>　量" + fi(p.v[i]) + "張";
 }
 
 function css(name, d) {
