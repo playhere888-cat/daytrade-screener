@@ -25,6 +25,7 @@
 """
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -92,6 +93,10 @@ class Monitor:
         self.lc, self.T = lc, targets          # targets: {code: {name, side, entry, stop, target, ex}}
         self.sent, self.state, self.events = set(), {}, []
         self.index = None                      # 加權指數（MIS 的 t00）；拿不到就不判斷大盤
+        self.otc = None                        # 櫃買指數（MIS 的 o00）
+        self.fut = None                        # 台指期近月即時報價（期交所 API）
+        self.fut_ticks = []                    # 台指期 1 分 K：[HHMM, 價, 量]
+        self._fut_vol = 0                      # 上一筆累計量（算每分鐘量用）
 
     def thr(self, code, kind):
         """大額成交（kind=big）／大掛單（kind=wall）門檻：依該檔近5日均成交值調整。"""
@@ -102,6 +107,31 @@ class Monitor:
 
     def _event(self, now_ts, **kv):
         self.events.append({"t": datetime.fromtimestamp(now_ts, TZ).strftime("%H:%M:%S"), **kv})
+
+    def feed_fut(self, q, ts):
+        """台指期報價 → 更新即時價與 1 分 K（同分鐘覆蓋、量用累計量差）。"""
+        if not q or not q.get("last"):
+            return
+        self.fut = q
+        hm = datetime.fromtimestamp(ts, TZ).strftime("%H%M")
+        vol = q.get("vol") or 0
+        dvol = max(0, vol - self._fut_vol) if self._fut_vol else 0
+        self._fut_vol = vol
+        if self.fut_ticks and self.fut_ticks[-1][0] == hm:
+            self.fut_ticks[-1][1] = q["last"]
+            self.fut_ticks[-1][2] += dvol
+        else:
+            self.fut_ticks.append([hm, q["last"], dvol])
+
+    def index_block(self, ts):
+        """寫進 live_events.json 的即時指數區塊（網站即時更新用）。"""
+        pick = lambda q: ({k: q.get(k) for k in ("z", "y", "o", "h", "l", "t")} if q else None)
+        fut = None
+        if self.fut:
+            fut = {k: self.fut.get(k) for k in ("name", "last", "ref", "diff", "rate", "time")}
+            fut["ticks"] = self.fut_ticks[-400:]
+        return {"ts": datetime.fromtimestamp(ts, TZ).strftime("%H:%M:%S"),
+                "twse": pick(self.index), "tpex": pick(self.otc), "fut": fut}
 
     def mkt(self):
         """大盤狀態：開低／開高走低（沒有指數資料時都是 False）。"""
@@ -507,13 +537,38 @@ def attach_avg(T, days=5):
 EVENTS_PATH = os.path.join("docs", "data", "live_events.json")
 
 
-def write_events(mon, day):
+def write_events(mon, day, ts=None):
     try:
         os.makedirs(os.path.dirname(EVENTS_PATH), exist_ok=True)
         with open(EVENTS_PATH, "w", encoding="utf-8") as f:
-            json.dump({"date": day, "events": mon.events}, f, ensure_ascii=False, separators=(",", ":"))
+            json.dump({"date": day, "events": mon.events,
+                       "index": mon.index_block(ts or time.time())}, f, ensure_ascii=False, separators=(",", ":"))
     except OSError:
         pass
+
+
+def fetch_fut_quote(cfg):
+    """台指期近月即時報價（期交所 MIS API，日盤）。失敗回 None（下輪再試，不擋監控）。"""
+    import urllib.request
+    body = {"MarketType": "0", "SymbolType": "F", "KindID": "1", "CID": "TXF", "ExpireMonth": "",
+            "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"}
+    try:
+        req = urllib.request.Request("https://mis.taifex.com.tw/futures/api/getQuoteList",
+                                     data=json.dumps(body).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=cfg.get("timeout", 30)) as r:
+            obj = json.loads(r.read().decode("utf-8"))
+        if str(obj.get("RtCode")) != "0":
+            return None
+        near = next((x for x in (obj.get("RtData") or {}).get("QuoteList") or []
+                     if re.fullmatch(r"TXF[A-Z]\d-F", x.get("SymbolID", ""))), None)
+        if not near:
+            return None
+        return {"name": near.get("DispCName"), "last": num(near.get("CLastPrice")), "ref": num(near.get("CRefPrice")),
+                "diff": num(near.get("CDiff")), "rate": num(near.get("CDiffRate")), "time": near.get("CTime"),
+                "vol": int(num(near.get("CTotalVolume")) or 0)}
+    except Exception:  # noqa: BLE001 即時報價失敗不擋股票監控
+        return None
 
 
 def resolve_ex(T):
@@ -522,7 +577,7 @@ def resolve_ex(T):
     for code, t in T.items():
         for m in ([t["ex"]] if t.get("ex") else ["tse", "otc"]):
             ex.append(f"{m}_{code}.tw")
-    return ex + ["tse_t00.tw"]   # 加權指數：判斷大盤開低／開高走低
+    return ex + ["tse_t00.tw", "otc_o00.tw"]   # 加權＋櫃買指數：大盤判斷＋網站即時顯示
 
 
 def dc_send(text, stats):
@@ -634,6 +689,9 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                 if m.get("c") == "t00":
                     mon.index = parse_msg(m)
                     continue
+                if m.get("c") == "o00":
+                    mon.otc = parse_msg(m)
+                    continue
                 try:  # 單筆格式怪異只略過那一筆，不要整輪作廢
                     q = parse_msg(m)
                     texts = mon.feed(q, ts)
@@ -649,6 +707,9 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             if quiet_polls * lc["poll_sec"] > 900 and now_fn() > opening + timedelta(minutes=15):
                 run.note("開盤後 15 分鐘仍沒有任何成交量：可能休市，提早結束")
                 break
+            if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
+                mon.feed_fut(fetch_fut_quote(cfg), ts)
+            write_events(mon, today.strftime("%Y-%m-%d"), ts)   # 每輪更新即時指數檔，網站輪詢讀取
         if (now_fn() - last_report).total_seconds() > lc["report_every_min"] * 60:
             last_report = now_fn()
             write_report(run, stats)

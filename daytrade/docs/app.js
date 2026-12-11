@@ -522,8 +522,9 @@ async function init() {
   try { var saved = JSON.parse(localStorage.getItem("dt_rules2") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
   try { state.rules = state.rules.filter(function (r) { return FIELD_BY_KEY[r.k]; }); } catch (e) { state.rules = []; }
   var hs = (location.hash || "").replace("#", "");
-  if (hs === "query" || hs === "disp" || hs === "search" || hs === "ov" || hs === "inst") state.tab = hs;
+  if (hs === "query" || hs === "disp" || hs === "search" || hs === "ov" || hs === "inst" || hs === "outlook") state.tab = hs;
   render();
+  startLivePoll();
   window.addEventListener("resize", function () { if (overlay) redrawChart(); });
 }
 
@@ -535,6 +536,55 @@ function render() {
   app.appendChild(bottomNav());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
   app.appendChild(sourceLine());
+  if (LIVE && LIVE.index) applyLiveIndex(LIVE.index);
+}
+
+// ---------- 盤中即時更新（指數＋台指期） ----------
+// 來源一：即時監控寫的 live_events.json（每 20 秒輪詢；檔案由 Actions 約每 2 分鐘推送）。
+// 來源二：瀏覽器直連證交所 MIS（若瀏覽器允許跨域，更新更快；失敗就自動停用，退回來源一）。
+var liveTimer = null, misDirect = true;
+function startLivePoll() {
+  if (liveTimer) return;
+  var tick = function () {
+    fetch("data/live_events.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j) { LIVE = j; if (j.index) applyLiveIndex(j.index); } }).catch(function () {});
+    if (misDirect) {
+      fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw|otc_o00.tw&json=1&delay=0")
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          (j.msgArray || []).forEach(function (m) {
+            var z = parseFloat(m.z), y = parseFloat(m.y);
+            if (!z || !y) return;
+            if (m.c === "t00") setLiveTile("twse", z, y, m.t);
+            if (m.c === "o00") setLiveTile("tpex", z, y, m.t);
+          });
+        }).catch(function () { misDirect = false; });
+    }
+  };
+  liveTimer = setInterval(tick, 20000);
+  tick();
+}
+function setLiveTile(k, z, y, t) {
+  var chg = (z / y - 1) * 100, v = document.getElementById("lv-" + k + "-v"), s = document.getElementById("lv-" + k + "-s");
+  if (v) v.textContent = k === "twse" ? fi(z) : f2(z);
+  if (s) { s.textContent = (chg >= 0 ? "▲ " : "▼ ") + fp(chg) + "（即時 " + (t || "") + "）"; s.className = "small " + cls(chg); }
+  var hd = document.getElementById("lv-" + k + "-h");
+  if (hd) { hd.textContent = fmt2c(z) + " " + (chg >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(z - y)) + "（" + fp(chg) + "）"; hd.className = "chv " + cls(chg); }
+  var ts = document.getElementById("lv-ts");
+  if (ts) ts.textContent = "即時更新 " + (t || "");
+}
+function applyLiveIndex(ix) {
+  if (!ix) return;
+  if (ix.twse && ix.twse.z) setLiveTile("twse", ix.twse.z, ix.twse.y, ix.ts);
+  if (ix.tpex && ix.tpex.z) setLiveTile("tpex", ix.tpex.z, ix.tpex.y, ix.ts);
+  var f = ix.fut, v = document.getElementById("lv-fut-v"), box = document.getElementById("lv-fut-chart");
+  if (f && v) {
+    v.textContent = fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）";
+    v.className = "chv " + cls(f.diff);
+    if (box && f.ticks && f.ticks.length) { box.innerHTML = ""; box.appendChild(futChartNode(f)); }
+    var note = document.getElementById("lv-fut-note");
+    if (note) note.textContent = "近月合約 " + (f.name || "") + "；即時更新 " + (ix.ts || "") + "（即時監控供應，約每 20 秒～2 分鐘）。";
+  }
 }
 // 頁面最下方的資料來源
 function sourceLine() {
@@ -667,15 +717,17 @@ function ovMarket(box, O) {
   var L = ix[ix.length - 1], d = L[0], close = L[1], chgPt = L[2], prev = close - chgPt, chg = chgPt / prev * 100;
   var v20 = ix.slice(-21, -1).map(function (r) { return r[3]; }), vavg = v20.reduce(function (a, b) { return a + b; }, 0) / (v20.length || 1);
   var c = ovCard("大盤", "資料到 " + md(d) + " 收盤");
+  c.firstChild.appendChild(h("span", {class: "meta", id: "lv-ts"}));
   var tp = O.idx.TPEX || [], TL = tp[tp.length - 1];
-  var tile = function (label, val, sub, sc) { return h("div", {class: "tile"}, h("div", {class: "meta"}, label), h("div", {class: "tv"}, val), h("div", {class: "small " + (sc || "meta")}, sub)); };
+  var tile = function (label, val, sub, sc, idv, ids) { return h("div", {class: "tile"}, h("div", {class: "meta"}, label),
+    h("div", {class: "tv", id: idv || null}, val), h("div", {class: "small " + (sc || "meta"), id: ids || null}, sub)); };
   var grid = h("div", {class: "tiles"});
-  grid.appendChild(tile("加權指數", fi(close), (chg >= 0 ? "▲ " : "▼ ") + fp(chg), cls(chg)));
+  grid.appendChild(tile("加權指數", fi(close), (chg >= 0 ? "▲ " : "▼ ") + fp(chg), cls(chg), "lv-twse-v", "lv-twse-s"));
   grid.appendChild(tile("上市成交值", fi(L[3]) + " 億", "平常的 " + (L[3] / vavg).toFixed(1) + " 倍（前20日均 " + fi(vavg) + " 億）"));
   if (TL) {
     var tv20 = tp.slice(-21, -1).map(function (r) { return r[3]; }), tavg = tv20.reduce(function (a, b) { return a + b; }, 0) / (tv20.length || 1);
     var tchg = TL[2] / (TL[1] - TL[2]) * 100;
-    grid.appendChild(tile("櫃買指數", f2(TL[1]), (tchg >= 0 ? "▲ " : "▼ ") + fp(tchg), cls(tchg)));
+    grid.appendChild(tile("櫃買指數", f2(TL[1]), (tchg >= 0 ? "▲ " : "▼ ") + fp(tchg), cls(tchg), "lv-tpex-v", "lv-tpex-s"));
     grid.appendChild(tile("上櫃成交值", fi(TL[3]) + " 億", "平常的 " + (TL[3] / tavg).toFixed(1) + " 倍"));
   }
   c.appendChild(grid);
@@ -697,24 +749,53 @@ function ovMarket(box, O) {
   c.appendChild(h("div", {class: "chd"}, h("b", {}, "加權指數"), h("span", {class: "meta"}, " " + d.replace(/-/g, "/")),
     h("div", {class: "chv " + cls(chg)}, fmt2c(close) + " " + (chg >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(chgPt)) + "（" + fp(chg) + "）")));
   c.appendChild(lineVolChart(last.map(function (r) { return {x: md(r[0]), c: r[1], v: r[3], up: r[2] >= 0}; }), {xn: 7}));
-  // 台指期：最新的一盤（夜盤或日盤）1 分 K
-  var F = O.fut || {}, fs = ["night", "day"].filter(function (k) { return F[k] && F[k].ticks && F[k].ticks.length; });
+  // 櫃買指數近三個月走勢＋成交值
+  if (TL) {
+    var tlast = tp.slice(-60), tchgp = TL[2] / (TL[1] - TL[2]) * 100;
+    c.appendChild(h("div", {class: "chd"}, h("b", {}, "櫃買指數"), h("span", {class: "meta"}, " " + TL[0].replace(/-/g, "/")),
+      h("div", {class: "chv " + cls(tchgp), id: "lv-tpex-h"}, fmt2c(TL[1]) + " " + (tchgp >= 0 ? "▲ " : "▼ ") + fmt2c(Math.abs(TL[2])) + "（" + fp(tchgp) + "）")));
+    c.appendChild(lineVolChart(tlast.map(function (r) { return {x: md(r[0]), c: r[1], v: r[3], up: r[2] >= 0}; }), {xn: 7}));
+  }
+  c.appendChild(h("p", {class: "note"}, "盤中（09:00～13:30）指數數字會即時更新；台指期即時圖在大盤預估頁。"));
+  box.appendChild(c);
+}
+
+function futChartNode(f) {
+  var prevC = f.ref;
+  return lineVolChart((f.ticks || []).map(function (t) {
+    var up = t[1] >= prevC; prevC = t[1];
+    return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true});
+}
+function futCard() {
+  var O = MARKET.ov || {}, F = O.fut || {};
+  var fs = ["night", "day"].filter(function (k) { return F[k] && F[k].ticks && F[k].ticks.length; });
   fs.sort(function (a, b) { return (F[b].date + (b === "night" ? "1" : "0")).localeCompare(F[a].date + (a === "night" ? "1" : "0")); });
-  if (fs.length) {
-    var f = F[fs[0]], prevC = f.ref;
-    // 夜盤的日期是「交易日」：過了午夜（時間 < 15:00）實際是隔天
+  var c = ovCard("台指期", "盤中即時更新（約每 20 秒～2 分鐘）");
+  if (!fs.length && !(LIVE && LIVE.index && LIVE.index.fut)) {
+    c.appendChild(h("p", {class: "note"}, "台指期資料還沒抓到（執行 extra 後會出現）。"));
+    return c;
+  }
+  var f = fs.length ? F[fs[0]] : null;
+  var head = h("div", {class: "chd", id: "lv-fut-head"});
+  var chartBox = h("div", {id: "lv-fut-chart"});
+  if (f) {
     var dt0 = new Date(+f.date.slice(0, 4), +f.date.slice(4, 6) - 1, +f.date.slice(6, 8));
     if (fs[0] === "night" && (f.time || "") < "150000") dt0.setDate(dt0.getDate() + 1);
     var ds = dt0.getFullYear() + "/" + ("0" + (dt0.getMonth() + 1)).slice(-2) + "/" + ("0" + dt0.getDate()).slice(-2),
         tm = (f.time || "").replace(/^(\d\d)(\d\d)(\d\d)$/, "$1:$2:$3");
-    c.appendChild(h("div", {class: "chd"}, h("b", {}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")), h("span", {class: "meta"}, " " + ds + " " + tm),
-      h("div", {class: "chv " + cls(f.diff)}, fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）")));
-    c.appendChild(lineVolChart(f.ticks.map(function (t) {
-      var up = t[1] >= prevC; prevC = t[1];
-      return {x: t[0].slice(0, 2) + ":" + t[0].slice(2), c: t[1], v: t[2], up: up}; }), {xn: 5, intY: true}));
-    c.appendChild(h("p", {class: "note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。網站在 18:30、21:40、06:05（夜盤收盤後）、07:35 更新，不是即時報價。"));
+    head.appendChild(h("b", {}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")));
+    head.appendChild(h("span", {class: "meta"}, " " + ds + " " + tm));
+    head.appendChild(h("div", {class: "chv " + cls(f.diff), id: "lv-fut-v"}, fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）"));
+    chartBox.appendChild(futChartNode(f));
+    c.appendChild(head); c.appendChild(chartBox);
+    c.appendChild(h("p", {class: "note", id: "lv-fut-note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。盤中即時圖由即時監控供應，夜盤以 06:05 收盤資料為準。"));
+  } else {
+    head.appendChild(h("b", {}, "台指期（日盤）"));
+    head.appendChild(h("div", {class: "chv", id: "lv-fut-v"}, "—"));
+    c.appendChild(head); c.appendChild(chartBox);
+    c.appendChild(h("p", {class: "note", id: "lv-fut-note"}, "盤中即時圖由即時監控供應。"));
   }
-  box.appendChild(c);
+  return c;
 }
 
 function ovMoney(box, O) {
@@ -1035,6 +1116,7 @@ function renderOutlook() {
   c1.appendChild(h("div", {class: "biaslab"}, h("span", {}, "偏空"), h("span", {}, "中性"), h("span", {}, "偏多")));
   (b.notes || []).forEach(function (n) { c1.appendChild(h("p", {class: "note"}, "・" + n)); });
   box.appendChild(c1);
+  box.appendChild(futCard());
   // 美股隔夜
   var c2 = ovCard("美股隔夜", "Yahoo Finance 日收盤；台股開盤前最新一個美股交易日");
   var t = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "指數"), h("th", {}, "收盤"), h("th", {}, "隔夜"), h("th", {}, "5日")));

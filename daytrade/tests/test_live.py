@@ -332,6 +332,27 @@ class LastTradePrice(unittest.TestCase):
         self.assertEqual((q["z"], q["est"]), (120.5, True))
 
 
+class LiveIndex(unittest.TestCase):
+    def test_fut_ticks_and_index_block(self):
+        m = live.Monitor({}, LC)
+        ts = datetime(2026, 12, 11, 9, 30, 10, tzinfo=TZ).timestamp()
+        q = {"name": "台指期", "last": 37000, "ref": 38880, "diff": -1880, "rate": -4.83, "time": "093010", "vol": 1000}
+        m.feed_fut(q, ts)
+        m.feed_fut(dict(q, last=37100, vol=1500), ts + 30)          # 同分鐘：覆蓋價、量累加
+        m.feed_fut(dict(q, last=37200, vol=2000), ts + 70)          # 下一分鐘
+        self.assertEqual(m.fut_ticks, [["0930", 37100, 500], ["0931", 37200, 500]])
+        m.index = live.parse_msg({"c": "t00", "z": "37262.15", "y": "38880.12", "o": "37000", "h": "37300", "l": "36900", "t": "09:31:00"})
+        m.otc = live.parse_msg({"c": "o00", "z": "293.04", "y": "310.26", "o": "295", "h": "296", "l": "290", "t": "09:31:00"})
+        blk = m.index_block(ts + 70)
+        self.assertEqual(blk["ts"], "09:31:20")
+        self.assertEqual(blk["twse"]["z"], 37262.15)
+        self.assertEqual(blk["tpex"]["z"], 293.04)
+        self.assertEqual(blk["fut"]["last"], 37200)
+        self.assertEqual(len(blk["fut"]["ticks"]), 2)
+        m.feed_fut(None, ts)                                        # 抓不到不壞
+        self.assertEqual(m.fut["last"], 37200)
+
+
 class CloseTime(unittest.TestCase):
     def _ts(self, hh, mm):
         return datetime(2026, 12, 10, hh, mm, tzinfo=TZ).timestamp()
