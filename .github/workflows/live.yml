@@ -33,14 +33,14 @@ jobs:
           echo "::warning::今天的候選還沒產生，先用現有名單監控"
       - name: Live monitor
         working-directory: daytrade
-        # 盤中每 30 分鐘把訊號紀錄（live_events.json）推上去，總覽「盤中大單與訊號」卡白天就看得到
+        # 盤中每 2 分鐘把訊號紀錄（live_events.json，含即時指數與台指期）推上去，網站白天即時更新
         run: |
           python run.py live &
           pid=$!
           git config user.name "dt-bot"
           git config user.email "dt-bot@users.noreply.github.com"
           while kill -0 $pid 2>/dev/null; do
-            for i in $(seq 1 186); do kill -0 $pid 2>/dev/null || break; sleep 10; done
+            for i in $(seq 1 12); do kill -0 $pid 2>/dev/null || break; sleep 10; done
             kill -0 $pid 2>/dev/null || break
             if [ -f docs/data/live_events.json ]; then
               mkdir -p ../docs/data && cp docs/data/live_events.json ../docs/data/live_events.json
