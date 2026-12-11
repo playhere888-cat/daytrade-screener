@@ -1,7 +1,8 @@
 name: Daytrade
 on:
   schedule:
-    - cron: "30 10 * * 1-5"   # 18:30 收盤快照＋更新網站（盤後行情、法人、處置）＋先選好明天的候選（網站可看，不推播）
+    - cron: "40 5 * * 1-5" 
+    - cron: "40 8 * * 1-5"   # 18:30 收盤快照＋更新網站（盤後行情、法人、處置）＋先選好明天的候選（網站可看，不推播）
     - cron: "40 13 * * 1-5"   # 21:40 盤後資料補齊（融資、法人排行等晚間才公布的）；18:30 快照失敗的話這裡重試；候選再選一次（不推播）
     - cron: "5 22 * * 1-5"    # 06:05（週二～六）夜盤收盤後全部更新一次＋今天候選重選並推播（UTC 前一天 22:05）
     - cron: "35 23 * * 0-4"   # 07:35（週一～五）備援：上面都沒推播成功才選股＋推播；GitHub 排程常延遲 30～90 分鐘
@@ -10,7 +11,7 @@ on:
       command:
         description: "要執行的指令"
         type: choice
-        options: [diagnose, backfill, backfill-inst, snapshot, screen, extra, evening, evening-quiet, morning]
+        options: [diagnose, backfill, backfill-inst, snapshot, screen, extra, evening, evening-quiet, morning, afternoon]
         default: diagnose
       days:
         description: "backfill／backfill-inst 回補天數"
@@ -45,7 +46,8 @@ jobs:
         run: |
           if [ "$EVENT" != "workflow_dispatch" ]; then
             case "$SCHEDULE" in
-              "30 10 * * 1-5") CMD=evening-quiet ;;
+              "40 5 * * 1-5") CMD=afternoon ;;
+              "40 8 * * 1-5") CMD=evening-quiet ;;
               "40 13 * * 1-5") CMD=evening-quiet ;;   # 快照已存在會自動略過
               "5 22 * * 1-5") CMD=morning ;;          # 夜盤收盤後：台指期夜盤、總覽、網站＋今天候選推播
               *) CMD=screen ;;
@@ -57,6 +59,7 @@ jobs:
             backfill-inst) python run.py backfill-inst --days "${DAYS:-130}" ;;
             diagnose) python run.py diagnose --notify ;;
             snapshot) python run.py snapshot ;;
+            afternoon) python run.py afternoon ;;
             screen) if [ "$EVENT" = "schedule" ]; then python run.py screen --skip-if-done; else python run.py screen; fi ;;
             extra) python run.py extra ;;
             evening) rc=0; python run.py snapshot || rc=$?; python run.py extra || rc=$?; exit $rc ;;
