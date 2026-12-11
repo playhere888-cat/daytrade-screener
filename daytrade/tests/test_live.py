@@ -125,6 +125,17 @@ class TLive(unittest.TestCase):
         self.assertFalse(any("ORB" in x for x in mon.feed(self._q(102, 900, 102, 99), self._ts(9, 8))))       # 只通知一次
         self.assertEqual([e["sig"] for e in mon.events if e["type"] == "sig"], ["ORB"])
 
+    def test_orb_after_open_filter_skip_marked(self):
+        mon = live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 200.0, "stop": 190.0, "target": 210.0, "ex": "tse",
+                                    "avgVal": 2e8, "openMin": 100.0, "openMax": 103.0}}, LC)
+        out = mon.feed(self._q(97, 100, 98, 96, o=97), self._ts(9, 1))      # 開低 −3%：今天不做
+        self.assertTrue(any("今天不做" in x for x in out), out)
+        mon.feed(self._q(97.5, 200, 98, 96, o=97), self._ts(9, 3))
+        mon.feed(self._q(97.8, 210, 98, 96, o=97), self._ts(9, 6))
+        out = mon.feed(self._q(98.5, 600, 98.5, 96, o=97), self._ts(9, 7))
+        self.assertTrue(any("ORB" in x and "僅參考" in x for x in out), out)
+        self.assertTrue(mon.events[-1].get("skip"))
+
     def test_n_pattern(self):
         mon = self._mon()
         mon.feed(self._q(102.5, 1000, 102.5, 99.5), self._ts(9, 11))

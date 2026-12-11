@@ -22,15 +22,27 @@ def review_cfg(cfg):
 
 
 def archive_picks(doc):
-    """把今天的候選另存一份（docs/picks.json 每天會被覆蓋）。"""
+    """把今天的候選另存一份（docs/picks.json 每天會被覆蓋）。
+    盤中（候選日 09:00 後）重跑選股不覆蓋已存的盤前名單：檢討要對照開盤前真正能照做的那一份；盤中版另存 D-HHMM.json 備查。"""
     d = (doc or {}).get("tradeDate")
     if not d or not (doc.get("picks") or doc.get("shorts")):
         return None
     os.makedirs(PICK_DIR, exist_ok=True)
     path = os.path.join(PICK_DIR, f"{d}.json")
+    gen = doc.get("generatedAt") or ""
+    if os.path.exists(path) and gen[:10] == d and gen[11:16] >= "09:00":
+        old = _load(path) or {}
+        if old.get("generatedAt") != gen:
+            path = os.path.join(PICK_DIR, f"{d}-{gen[11:13]}{gen[14:16]}.json.late")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
     return path
+
+
+def premarket_picks(doc):
+    """檢討用的候選：有盤前存檔就用存檔（盤中重跑的不算）。"""
+    d = (doc or {}).get("tradeDate")
+    return (_load(os.path.join(PICK_DIR, f"{d}.json")) if d else None) or doc
 
 
 def _cost(buy, sell, rc):
@@ -155,6 +167,7 @@ def build(cfg, out_dir="docs"):
 
 def provisional(cfg, doc, quotes, out_dir="docs"):
     """盤中監控收盤時：用即時行情的開高低收先算一份暫定檢討（晚上收盤快照進來後由 build() 換成正式版）。"""
+    doc = premarket_picks(doc)
     if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts")):
         return None
     day = {**review_day(doc, {"quotes": quotes}, review_cfg(cfg)), "provisional": True}

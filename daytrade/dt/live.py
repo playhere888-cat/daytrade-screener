@@ -344,10 +344,12 @@ class Monitor:
         vol_ok = burst is not None and burst >= lc["vol_burst"]
         code = q["code"]
 
+        skipped = ("skip", code) in self.sent   # 開盤濾網已判今天不做：策略訊號照發但註明只供參考
+
         def sig(kind, text):
             self._event(now_ts, type="sig", sig=kind, code=code, name=t["name"] or q["name"], z=z, pct=round(pct, 2),
-                        vwap=round(vwap, 2) if vwap else None)
-            out.append(text + warn)
+                        vwap=round(vwap, 2) if vwap else None, **({"skip": True} if skipped else {}))
+            out.append(text + warn + ("（開盤不在濾網區間，今天不做，僅參考）" if skipped else ""))
 
         # 開盤量能
         if mins >= lc["open_vol_min"] and ("openvol", code) not in self.sent and t.get("avgVal") and st.get("pv"):

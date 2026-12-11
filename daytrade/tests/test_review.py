@@ -79,3 +79,22 @@ def test_provisional_then_final(tmp_path, monkeypatch):
     review.provisional({}, dict(doc, tradeDate="2026-12-11"), {"1111": q(99, 105, 99, 103)}, out_dir="docs")
     out = review.build({}, out_dir="docs")
     assert [x["date"] for x in out["days"]] == ["2026-12-11", "2026-12-10"]
+
+
+def test_archive_keeps_premarket_version(tmp_path, monkeypatch):
+    import json, os
+    monkeypatch.chdir(tmp_path)
+    am = {"tradeDate": "2026-12-11", "generatedAt": "2026-12-11T08:19:00+08:00", "picks": [{"symbol": "A"}], "shorts": []}
+    noon = {"tradeDate": "2026-12-11", "generatedAt": "2026-12-11T12:09:00+08:00", "picks": [], "shorts": [{"symbol": "B"}]}
+    review.archive_picks(am)
+    review.archive_picks(noon)                     # 盤中重選：不覆蓋盤前名單
+    review.archive_picks(noon)
+    with open(os.path.join("data", "picks", "2026-12-11.json"), encoding="utf-8") as f:
+        assert json.load(f)["picks"] == [{"symbol": "A"}]
+    assert os.path.exists(os.path.join("data", "picks", "2026-12-11-1209.json.late"))
+    assert review.premarket_picks(noon)["picks"] == [{"symbol": "A"}]
+    eve = {"tradeDate": "2026-12-14", "generatedAt": "2026-12-11T18:40:00+08:00", "picks": [{"symbol": "C"}]}
+    review.archive_picks(eve)
+    review.archive_picks({**eve, "generatedAt": "2026-12-12T06:10:00+08:00", "picks": [{"symbol": "D"}]})   # 盤前重選：覆蓋
+    with open(os.path.join("data", "picks", "2026-12-14.json"), encoding="utf-8") as f:
+        assert json.load(f)["picks"] == [{"symbol": "D"}]
