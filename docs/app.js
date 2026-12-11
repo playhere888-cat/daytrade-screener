@@ -2290,7 +2290,7 @@ function buildOverlay() {
   var cv = h("canvas", {id: "chart"});
   var cvWrap = h("div", {style: "position:relative"});
   cvWrap.appendChild(cv);
-  var zcol = h("div", {style: "position:absolute;right:56px;top:42%;display:flex;flex-direction:column;gap:4px;z-index:3"});
+  var zcol = h("div", {style: "position:absolute;right:56px;bottom:20px;display:flex;flex-direction:row;gap:4px;z-index:3"});
   var zbtn = function (label, fn) { return h("button", {style: "width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,0.9);font-size:14px;line-height:1;cursor:pointer;padding:0", onclick: fn}, label); };
   zcol.appendChild(zbtn("＋", function () { zoomBy(0.75); }));
   zcol.appendChild(zbtn("－", function () { zoomBy(1.33); }));
