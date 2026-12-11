@@ -1314,7 +1314,9 @@ function tvDrawing(chart, series, box, key) {
   box.appendChild(cv);
   var tool = null, temp = null, items = [];
   try { items = JSON.parse(localStorage.getItem("tvdraw:" + key) || "[]"); } catch (e) { items = []; }
-  var bar = h("div", {class: "chips", style: "margin-top:6px"});
+  var oldBar = box.parentNode.querySelector(".tvdraw-bar-" + key);
+  if (oldBar) oldBar.remove();
+  var bar = h("div", {class: "chips tvdraw-bar-" + key, style: "margin-top:6px"});
   var mkBtn = function (label, t) {
     var b = h("button", {class: "chip btn", onclick: function () {
       tool = tool === t ? null : t;
@@ -1426,8 +1428,12 @@ function drawFibTV(box, O) {
     price.createPriceLine({ price: r.price, color: colors[key] || "#888", lineWidth: 1, lineStyle: 0, axisLabelVisible: true, title: key });
   });
   var zones = (ff.zones || []).slice().sort(function (a, b) { return Math.abs(a.mid - cur) - Math.abs(b.mid - cur); });
-  var picked = showAll ? zones : zones.filter(function (z) { return z.n >= 2; }).slice(0, 2);
-  if (!showAll && picked.length < 2) picked = zones.slice(0, 2);
+  var picked = zones;
+  if (!showAll) {
+    var below = zones.filter(function (z) { return z.mid < cur; })[0];
+    var above = zones.filter(function (z) { return z.mid >= cur; })[0];
+    picked = [below, above].filter(Boolean);
+  }
   picked.forEach(function (z) {
     var sup = z.mid < cur;
     price.createPriceLine({ price: z.mid, color: sup ? "#2b8a3e" : "#e03131", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: (sup ? "支撐 " : "壓力 ") + Math.round(z.mid).toLocaleString() + (z.n >= 2 ? "★" : "") });
