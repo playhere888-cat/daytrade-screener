@@ -123,6 +123,10 @@ def build_web(run, cfg, out_dir="docs"):
         for name in ("index.html", "explore.html"):
             with open(os.path.join(out_dir, name), "w", encoding="utf-8") as f:
                 f.write(page)
+        lwc_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "lwc.js")
+        if os.path.exists(lwc_src):
+            with open(lwc_src, encoding="utf-8") as fsrc, open(os.path.join(out_dir, "lwc.js"), "w", encoding="utf-8") as fdst:
+                fdst.write(fsrc.read())
         with open(os.path.join(out_dir, "icon.svg"), "w", encoding="utf-8") as f:
             f.write(ICON_SVG)
         with open(os.path.join(out_dir, "manifest.webmanifest"), "w", encoding="utf-8") as f:
@@ -400,7 +404,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 </head>
 <body>
 <div id="app">載入中…</div>
-<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script src="lwc.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
