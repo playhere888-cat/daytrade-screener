@@ -127,7 +127,7 @@ def cmd_afternoon(cfg, args):
     mis = Mis()
     exch = []
     for code, r in prev["quotes"].items():
-        exch.append(("tse_" if r.get("market") == "twse" else "otc_") + code + ".tw")
+        exch.append(("tse_" if str(r.get("market", "")).upper() == "TWSE" else "otc_") + code + ".tw")
     quotes = {}
     for i in range(0, len(exch), 40):
         try:
@@ -144,7 +144,7 @@ def cmd_afternoon(cfg, args):
                 continue
             vol = v * 1000
             quotes[code] = {"code": code, "name": str(m.get("n", "")).strip(),
-                            "market": "twse" if str(m.get("ex", "")).startswith("tse") else "tpex",
+                            "market": "TWSE" if str(m.get("ex", "")).startswith("tse") else "TPEX",   # 與官方快照一致（大寫）
                             "open": o, "high": h, "low": l, "close": z, "volume": vol,
                             "value": round(z * vol), "change": round(z - y, 2) if y else None,
                             "prev_close": y}

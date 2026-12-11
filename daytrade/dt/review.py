@@ -147,10 +147,12 @@ def build(cfg, out_dir="docs"):
         rp = os.path.join(REVIEW_DIR, f)
         if not f.endswith(".json") or os.path.exists(rp) or d not in have:
             continue
-        doc = _load(os.path.join(PICK_DIR, f))
+        doc, snap = _load(os.path.join(PICK_DIR, f)), store.load(d)
+        if (snap.get("meta") or {}).get("provisional") if snap else True:
+            continue   # 盤後暫定快照（MIS 最終價）不寫正式檢討，等 18:30 官方收盤資料
         if doc:
             with open(rp, "w", encoding="utf-8") as fh:
-                json.dump(review_day(doc, store.load(d), rc), fh, ensure_ascii=False, separators=(",", ":"))
+                json.dump(review_day(doc, snap, rc), fh, ensure_ascii=False, separators=(",", ":"))
     days = sorted((f for f in os.listdir(REVIEW_DIR) if f.endswith(".json")), reverse=True)[:rc["keep_days"]]
     final = [x for x in (_load(os.path.join(REVIEW_DIR, f)) for f in days) if x]
     have_final = {x["date"] for x in final}
