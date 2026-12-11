@@ -1413,10 +1413,12 @@ function tvDrawing(chart, series, box, key) {
     var at = autoTrend(D.closes), last = D.closes.length - 1, ext = Math.min(20, Math.round(last * 0.05));
     var mk = function (fit, color, pts) {
       if (!fit || !pts.length) return;
-      var s2 = chart.addLineSeries({ color: color, lineWidth: 2, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
-      var x0 = pts[0][0], x1 = last + ext, data = [];
-      for (var i = x0; i <= Math.min(x1, last); i++) data.push({ time: D.dates[i], value: Math.round((fit.m * i + fit.b) * 10) / 10 });
-      s2.setData(data); autoState.series.push(s2);
+      var s2 = chart.addLineSeries({ color: color, lineWidth: 3, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
+      var x0 = pts[0][0], data = [];
+      for (var i = x0; i <= last; i++) data.push({ time: D.dates[i], value: Math.round((fit.m * i + fit.b) * 10) / 10 });
+      s2.setData(data);
+      s2.setMarkers(pts.map(function (p) { return { time: D.dates[p[0]], position: color === "#e03131" ? "aboveBar" : "belowBar", color: color, shape: "circle", size: 1 }; }));
+      autoState.series.push(s2);
     };
     mk(at.up, "#e03131", at.highs.slice(-3));
     mk(at.dn, "#2b8a3e", at.lows.slice(-3));
@@ -1583,6 +1585,7 @@ function drawFibTV(box, O) {
   });
   chart.timeScale().fitContent();
   window.__tvFib = { chart: chart, price: price };
+  try { chart.timeScale().setVisibleRange({ from: dates[Math.max(0, dates.length - 120)], to: dates[dates.length - 1] }); } catch (e) {}
   window.__tvData = window.__tvData || {}; window.__tvData.fib = {dates: dates, closes: closes};
   tvDrawing(chart, price, box, "fib");
 }
