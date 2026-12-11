@@ -2687,7 +2687,7 @@ function buildOverlay() {
   [30, 60, 90, 120].forEach(function (n) {
     if (n <= p.c.length || n === 30) gPeriod.appendChild(chip(n + "日", CH.N === Math.min(n, p.c.length), function () { CH.N = Math.min(n, p.c.length); CH.e = null; buildOverlay(); }));
   });
-  var gMA = grp("均線");
+  var gMA = gPeriod; gMA.appendChild(h("span", {class: "tag", style: "min-width:34px;font-size:11px;margin-left:6px"}, "均線"));
   MA_PERIODS.forEach(function (n) {
     var b = chip("MA" + n, CH.show["ma" + n], function () { CH.show["ma" + n] = !CH.show["ma" + n]; buildOverlay(); });
     b.style.borderColor = MA_COLORS[n]; if (CH.show["ma" + n]) { b.style.background = MA_COLORS[n]; b.style.color = "#fff"; }
@@ -2699,7 +2699,7 @@ function buildOverlay() {
   gMark.appendChild(chip("進出場", CH.show.plan, function () { CH.show.plan = !CH.show.plan; buildOverlay(); }));
   gMark.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
   gMark.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
-  var gCalc = grp("試算");
+  var gCalc = gMark; gCalc.appendChild(h("span", {class: "tag", style: "min-width:34px;font-size:11px;margin-left:6px"}, "試算"));
   gCalc.appendChild(chip("做多試算", CH.side === "long", function () { setSide("long"); }));
   gCalc.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
   var gInd = grp("技術指標");
