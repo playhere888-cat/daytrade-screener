@@ -1835,6 +1835,9 @@ function tvDrawing(chart, series, box, key) {
       var s2 = chart.addLineSeries({ color: color, lineWidth: 3, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
       var x0 = pts[0][0], data = [];
       for (var i = x0; i <= last; i++) data.push({ time: D.dates[i], value: Math.round((fit.m * i + fit.b) * 10) / 10 });
+      var seg = chart.addLineSeries({ color: color, lineWidth: 3, lineStyle: 0, priceLineVisible: false, lastValueVisible: false });
+      seg.setData(pts.map(function (p) { return { time: D.dates[p[0]], value: Math.round(p[1] * 10) / 10 }; }).concat([{ time: D.dates[last], value: Math.round((fit.m * last + fit.b) * 10) / 10 }]));
+      autoState.series.push(seg);
       s2.setData(data);
       s2.setMarkers(pts.map(function (p) { return { time: D.dates[p[0]], position: color === "#e03131" ? "aboveBar" : "belowBar", color: color, shape: "circle", size: 1 }; }));
       autoState.series.push(s2);
@@ -2009,6 +2012,8 @@ function drawFibTV(box, O) {
   tvDrawing(chart, price, box, "fib");
 }
 function drawOutlook(cv, O) {
+  var oscActive = OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; });
+  cv.style.height = (380 + oscActive.length * 66) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -2697,6 +2702,9 @@ function buildOverlay() {
   ctr.appendChild(chip("趨勢線", !!CH.show.auto, function () { CH.show.auto = !CH.show.auto; buildOverlay(); }));
   ctr.appendChild(chip("BBAND", !!CH.show.bb, function () { CH.show.bb = !CH.show.bb; buildOverlay(); }));
   ctr.appendChild(chip("斐波", !!CH.show.fib, function () { CH.show.fib = !CH.show.fib; buildOverlay(); }));
+  ctr.appendChild(chip("SAR", !!CH.show.sar, function () { CH.show.sar = !CH.show.sar; buildOverlay(); }));
+  OSC_DEFS.forEach(function (od) { ctr.appendChild(chip(od.name, !!(CH.show.osc && CH.show.osc[od.key]), function () { CH.show.osc = CH.show.osc || {}; CH.show.osc[od.key] = !CH.show.osc[od.key]; buildOverlay(); })); });
+  ctr.appendChild(chip("清除指標", false, function () { CH.show.auto = false; CH.show.bb = false; CH.show.fib = false; CH.show.sar = false; CH.show.osc = {}; buildOverlay(); }));
   overlay.appendChild(ctr);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});
@@ -2866,7 +2874,26 @@ function css(name, d) {
   return v || d;
 }
 
+
+function emaArr(a, n) { var k = 2 / (n + 1), out = [], prev = null; for (var i = 0; i < a.length; i++) { prev = prev == null ? a[i] : a[i] * k + prev * (1 - k); out.push(prev); } return out; }
+function rsiArr(c, n) { var out = new Array(c.length).fill(null), g = 0, l = 0; for (var i = 1; i < c.length; i++) { var d = c[i] - c[i - 1]; if (i <= n) { g += Math.max(d, 0); l += Math.max(-d, 0); if (i === n) { g /= n; l /= n; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } else { g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } } return out; }
+function kdArr(p, n) { var K = new Array(p.c.length).fill(null), D = new Array(p.c.length).fill(null), k = 50, d = 50; for (var i = 0; i < p.c.length; i++) { if (i < n - 1) continue; var hh = -Infinity, ll = Infinity; for (var j = i - n + 1; j <= i; j++) { hh = Math.max(hh, p.h[j]); ll = Math.min(ll, p.l[j]); } var rsv = hh === ll ? 50 : (p.c[i] - ll) / (hh - ll) * 100; k = k * 2 / 3 + rsv / 3; d = d * 2 / 3 + k / 3; K[i] = k; D[i] = d; } return {K: K, D: D}; }
+function macdArr(c) { var e12 = emaArr(c, 12), e26 = emaArr(c, 26), dif = c.map(function (_, i) { return e12[i] - e26[i]; }), dea = emaArr(dif, 9), hist = dif.map(function (v, i) { return (v - dea[i]) * 2; }); return {dif: dif, dea: dea, hist: hist}; }
+function cciArr(p, n) { var out = new Array(p.c.length).fill(null); for (var i = n - 1; i < p.c.length; i++) { var tp = [], s = 0, j; for (j = i - n + 1; j <= i; j++) { var v = (p.h[j] + p.l[j] + p.c[j]) / 3; tp.push(v); s += v; } var m = s / n, md = 0; tp.forEach(function (v) { md += Math.abs(v - m); }); md /= n; out[i] = md === 0 ? 0 : (tp[n - 1] - m) / (0.015 * md); } return out; }
+function wrArr(p, n) { var out = new Array(p.c.length).fill(null); for (var i = n - 1; i < p.c.length; i++) { var hh = -Infinity, ll = Infinity; for (var j = i - n + 1; j <= i; j++) { hh = Math.max(hh, p.h[j]); ll = Math.min(ll, p.l[j]); } out[i] = hh === ll ? -50 : (hh - p.c[i]) / (hh - ll) * -100; } return out; }
+function biasArr(c, n) { var out = new Array(c.length).fill(null); for (var i = n - 1; i < c.length; i++) { var s = 0; for (var j = i - n + 1; j <= i; j++) s += c[j]; var m = s / n; out[i] = (c[i] - m) / m * 100; } return out; }
+function sarArr(p) { var out = new Array(p.c.length).fill(null); if (p.c.length < 3) return out; var up = p.c[1] >= p.c[0], sar = up ? p.l[0] : p.h[0], ep = up ? p.h[0] : p.l[0], af = 0.02; for (var i = 1; i < p.c.length; i++) { sar = sar + af * (ep - sar); if (up) { sar = Math.min(sar, p.l[i - 1], i > 1 ? p.l[i - 2] : p.l[i - 1]); if (p.l[i] < sar) { up = false; sar = ep; ep = p.l[i]; af = 0.02; } else if (p.h[i] > ep) { ep = p.h[i]; af = Math.min(af + 0.02, 0.2); } } else { sar = Math.max(sar, p.h[i - 1], i > 1 ? p.h[i - 2] : p.h[i - 1]); if (p.h[i] > sar) { up = true; sar = ep; ep = p.h[i]; af = 0.02; } else if (p.l[i] < ep) { ep = p.l[i]; af = Math.min(af + 0.02, 0.2); } } out[i] = sar; } return out; }
+var OSC_DEFS = [
+  {key: "rsi", name: "RSI", lines: function (p) { return [{v: rsiArr(p.c, 14), c: "#9775fa", t: "RSI14"}]; }, refs: [30, 70]},
+  {key: "kd", name: "KD", lines: function (p) { var kd = kdArr(p, 9); return [{v: kd.K, c: "#1c7ed6", t: "K"}, {v: kd.D, c: "#f08c00", t: "D"}]; }, refs: [20, 80]},
+  {key: "macd", name: "MACD", lines: function (p) { var m = macdArr(p.c); return [{v: m.dif, c: "#1c7ed6", t: "DIF"}, {v: m.dea, c: "#f08c00", t: "DEA"}]; }, bars: function (p) { return macdArr(p.c).hist; }, refs: [0]},
+  {key: "cci", name: "CCI", lines: function (p) { return [{v: cciArr(p, 20), c: "#0ca678", t: "CCI20"}]; }, refs: [-100, 100]},
+  {key: "wr", name: "威廉", lines: function (p) { return [{v: wrArr(p, 14), c: "#e64980", t: "W%R14"}]; }, refs: [-80, -20]},
+  {key: "bias", name: "乖離", lines: function (p) { return [{v: biasArr(p.c, 10), c: "#1c7ed6", t: "BIAS10"}, {v: biasArr(p.c, 20), c: "#f08c00", t: "BIAS20"}]; }, refs: [0]}
+];
 function drawChart(cv, S) {
+  var oscActive = OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; });
+  cv.style.height = (380 + oscActive.length * 66) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
@@ -2876,7 +2903,8 @@ function drawChart(cv, S) {
   var p = S.s.p, nAll = p.c.length, N = Math.min(S.N, nAll), n = Math.min(S.e == null ? nAll : S.e, nAll), s0 = Math.max(0, n - N), i;
   N = n - s0;
   var padL = 4, padR = 54, padT = 8, padB = 18, gap = 6;
-  var plotW = W - padL - padR, volH = Math.round((H - padT - padB) * 0.2), priceH = H - padT - padB - volH - gap;
+  var oscH = oscActive.length * 66;
+  var plotW = W - padL - padR, volH = Math.round((H - padT - padB - oscH) * 0.2), priceH = H - padT - padB - oscH - volH - gap;
   var lo = Infinity, hi = -Infinity;
   for (i = s0; i < n; i++) { if (p.l[i] < lo) lo = p.l[i]; if (p.h[i] > hi) hi = p.h[i]; }
   var pl = S.show.plan && S.plan ? [S.plan.entry, S.plan.stop, S.plan.target] : [];
