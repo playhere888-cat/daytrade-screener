@@ -433,12 +433,19 @@ def fetch_txo(run, cfg, spot):
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
-        atm = min({r["strike"] for r in rows}, key=lambda s: abs(s - spot))
-        call = next((r["price"] for r in rows if r["strike"] == atm and r["cp"] == "C"), None)
-        put = next((r["price"] for r in rows if r["strike"] == atm and r["cp"] == "P"), None)
-        if not call or not put:
-            st.warn("TXO ATM 買賣權價格不齊")
+        # 只看最近到期月份，避免週選/月選混在一起找不到成對報價
+        _exps = sorted({r["exp"] for r in rows if r["exp"]})
+        if _exps:
+            rows = [r for r in rows if r["exp"] == _exps[0]] or rows
+        pair = {}
+        for r in rows:
+            pair.setdefault(r["strike"], {})[r["cp"]] = r["price"]
+        both = [s_ for s_, d in pair.items() if d.get("C") and d.get("P")]
+        if not both:
+            st.warn(f"TXO 無成對買賣權（解析 {len(rows)} 筆，範例 {[r['sym'] for r in rows[:3]]}）")
             return None
+        atm = min(both, key=lambda s_: abs(s_ - spot))
+        call, put = pair[atm]["C"], pair[atm]["P"]
         straddle = call + put
         today = datetime.now(TZ).date()
         # 月選到期＝當月第三個星期三；過了就下個月
