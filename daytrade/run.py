@@ -375,6 +375,10 @@ def cmd_live(cfg, args):
     return live.run_live(cfg, args)
 
 
+def cmd_futnight(cfg, args):
+    return live.run_futnight(cfg, args)
+
+
 def cmd_extra(cfg, args):
     """只更新查詢頁資料（附加資料＋處置／注意），不動候選與推播。"""
     run = Run("extra")
@@ -503,12 +507,14 @@ def main():
     sub.add_parser("web")
     sub.add_parser("extra")
     sub.add_parser("live")
+    sub.add_parser("futnight")
     p = sub.add_parser("backtest"); p.add_argument("--days", type=int)
     p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
+          "futnight": cmd_futnight,
           "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst}[args.cmd]
     sys.exit(fn(cfg, args))
 

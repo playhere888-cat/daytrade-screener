@@ -353,6 +353,38 @@ class LiveIndex(unittest.TestCase):
         self.assertEqual(m.fut["last"], 37200)
 
 
+class FutNight(unittest.TestCase):
+    def test_night_end(self):
+        f = lambda h, m=0: datetime(2026, 12, 11, h, m, tzinfo=TZ)
+        self.assertEqual(live.night_end(f(15, 0)).strftime("%d %H:%M"), "12 05:05")
+        self.assertEqual(live.night_end(f(23, 30)).strftime("%d %H:%M"), "12 05:05")
+        self.assertEqual(live.night_end(f(2, 0)).strftime("%d %H:%M"), "11 05:05")
+        self.assertIsNone(live.night_end(f(11, 0)))
+        self.assertIsNone(live.night_end(f(5, 30)))
+
+    def test_futnight_loop_writes_night_index(self):
+        import os, tempfile
+        clock = [datetime(2026, 12, 11, 15, 0, 0, tzinfo=TZ)]
+        def now_fn(): return clock[0]
+        def sleep(s): clock[0] += timedelta(seconds=1800)
+        q = {"name": "臺指期127", "sym": "TXFA7-M", "sess": "night", "last": 37000, "ref": 37695,
+             "diff": -695, "rate": -1.84, "time": "150000", "date": "20261214", "vol": 100}
+        old_q, old_seed, old_path = live.fetch_fut_quote, live.seed_fut_ticks, live.EVENTS_PATH
+        live.fetch_fut_quote = lambda cfg, sess="day": dict(q)
+        live.seed_fut_ticks = lambda cfg, sess="night": ([["1500", 37000, 5]], 100)
+        with tempfile.TemporaryDirectory() as td:
+            live.EVENTS_PATH = os.path.join(td, "live_events.json")
+            try:
+                live.run_futnight({}, None, sleep=sleep, now_fn=now_fn)
+                doc = json.load(open(live.EVENTS_PATH))
+            finally:
+                live.fetch_fut_quote, live.seed_fut_ticks, live.EVENTS_PATH = old_q, old_seed, old_path
+        self.assertEqual(doc["date"], "2026-12-14")
+        self.assertEqual(doc["index"]["fut"]["sess"], "night")
+        self.assertEqual(doc["index"]["fut"]["last"], 37000)
+        self.assertGreaterEqual(len(doc["index"]["fut"]["ticks"]), 2)
+
+
 class CloseTime(unittest.TestCase):
     def _ts(self, hh, mm):
         return datetime(2026, 12, 10, hh, mm, tzinfo=TZ).timestamp()

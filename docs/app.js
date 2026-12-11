@@ -581,9 +581,13 @@ function applyLiveIndex(ix) {
   if (f && v) {
     v.textContent = fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）";
     v.className = "chv " + cls(f.diff);
+    var lab = document.getElementById("lv-fut-label");
+    if (lab) lab.textContent = "台指期" + (f.sess === "night" ? "（夜盤）" : "（日盤）");
+    var tm = document.getElementById("lv-fut-time");
+    if (tm) tm.textContent = " 即時 " + (ix.ts || "");
     if (box && f.ticks && f.ticks.length) { box.innerHTML = ""; box.appendChild(futChartNode(f)); }
     var note = document.getElementById("lv-fut-note");
-    if (note) note.textContent = "近月合約 " + (f.name || "") + "；即時更新 " + (ix.ts || "") + "（即時監控供應，約每 20 秒～2 分鐘）。";
+    if (note) note.textContent = "近月合約 " + (f.name || "") + "；即時更新 " + (ix.ts || "") + "（即時監控供應，約每 2 分鐘）。";
   }
 }
 // 頁面最下方的資料來源
@@ -783,14 +787,14 @@ function futCard() {
     if (fs[0] === "night" && (f.time || "") < "150000") dt0.setDate(dt0.getDate() + 1);
     var ds = dt0.getFullYear() + "/" + ("0" + (dt0.getMonth() + 1)).slice(-2) + "/" + ("0" + dt0.getDate()).slice(-2),
         tm = (f.time || "").replace(/^(\d\d)(\d\d)(\d\d)$/, "$1:$2:$3");
-    head.appendChild(h("b", {}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")));
-    head.appendChild(h("span", {class: "meta"}, " " + ds + " " + tm));
+    head.appendChild(h("b", {id: "lv-fut-label"}, "台指期" + (fs[0] === "night" ? "（夜盤）" : "（日盤）")));
+    head.appendChild(h("span", {class: "meta", id: "lv-fut-time"}, " " + ds + " " + tm));
     head.appendChild(h("div", {class: "chv " + cls(f.diff), id: "lv-fut-v"}, fi(f.last) + " " + (f.diff >= 0 ? "▲ " : "▼ ") + fi(Math.abs(f.diff)) + "（" + fp(f.rate) + "）"));
     chartBox.appendChild(futChartNode(f));
     c.appendChild(head); c.appendChild(chartBox);
-    c.appendChild(h("p", {class: "note", id: "lv-fut-note"}, "近月合約 " + f.name + "；夜盤 15:00～隔天 05:00。盤中即時圖由即時監控供應，夜盤以 06:05 收盤資料為準。"));
+    c.appendChild(h("p", {class: "note", id: "lv-fut-note"}, "近月合約 " + f.name + "；日盤 08:45～13:45、夜盤 15:00～隔天 05:00，即時圖由即時監控供應（約每 2 分鐘更新）。"));
   } else {
-    head.appendChild(h("b", {}, "台指期（日盤）"));
+    head.appendChild(h("b", {id: "lv-fut-label"}, "台指期（日盤）"));
     head.appendChild(h("div", {class: "chv", id: "lv-fut-v"}, "—"));
     c.appendChild(head); c.appendChild(chartBox);
     c.appendChild(h("p", {class: "note", id: "lv-fut-note"}, "盤中即時圖由即時監控供應。"));

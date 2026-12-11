@@ -113,6 +113,7 @@ class Monitor:
         if not q or not q.get("last"):
             return
         self.fut = q
+        self.fut_sess = q.get("sess", "day")
         hm = datetime.fromtimestamp(ts, TZ).strftime("%H%M")
         vol = q.get("vol") or 0
         dvol = max(0, vol - self._fut_vol) if self._fut_vol else 0
@@ -129,7 +130,8 @@ class Monitor:
         fut = None
         if self.fut:
             fut = {k: self.fut.get(k) for k in ("name", "last", "ref", "diff", "rate", "time")}
-            fut["ticks"] = self.fut_ticks[-400:]
+            fut["sess"] = getattr(self, "fut_sess", "day")
+            fut["ticks"] = self.fut_ticks[-900:]
         return {"ts": datetime.fromtimestamp(ts, TZ).strftime("%H:%M:%S"),
                 "twse": pick(self.index), "tpex": pick(self.otc), "fut": fut}
 
@@ -547,28 +549,94 @@ def write_events(mon, day, ts=None):
         pass
 
 
-def fetch_fut_quote(cfg):
-    """台指期近月即時報價（期交所 MIS API，日盤）。失敗回 None（下輪再試，不擋監控）。"""
-    import urllib.request
-    body = {"MarketType": "0", "SymbolType": "F", "KindID": "1", "CID": "TXF", "ExpireMonth": "",
+def _taifex_post(path, body, cfg):
+    req = urllib.request.Request(f"https://mis.taifex.com.tw/futures/api/{path}",
+                                 data=json.dumps(body).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=cfg.get("timeout", 30)) as r:
+        obj = json.loads(r.read().decode("utf-8"))
+    return obj.get("RtData") or {} if str(obj.get("RtCode")) == "0" else None
+
+
+def fetch_fut_quote(cfg, sess="day"):
+    """台指期近月即時報價（期交所 MIS API；sess=day 日盤／night 夜盤）。失敗回 None（下輪再試，不擋監控）。"""
+    mt, suf = ("0", "-F") if sess == "day" else ("1", "-M")
+    body = {"MarketType": mt, "SymbolType": "F", "KindID": "1", "CID": "TXF", "ExpireMonth": "",
             "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"}
     try:
-        req = urllib.request.Request("https://mis.taifex.com.tw/futures/api/getQuoteList",
-                                     data=json.dumps(body).encode(), method="POST",
-                                     headers={"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=cfg.get("timeout", 30)) as r:
-            obj = json.loads(r.read().decode("utf-8"))
-        if str(obj.get("RtCode")) != "0":
+        data = _taifex_post("getQuoteList", body, cfg)
+        if data is None:
             return None
-        near = next((x for x in (obj.get("RtData") or {}).get("QuoteList") or []
-                     if re.fullmatch(r"TXF[A-Z]\d-F", x.get("SymbolID", ""))), None)
+        near = next((x for x in data.get("QuoteList") or []
+                     if re.fullmatch(r"TXF[A-Z]\d" + suf, x.get("SymbolID", ""))), None)
         if not near:
             return None
-        return {"name": near.get("DispCName"), "last": num(near.get("CLastPrice")), "ref": num(near.get("CRefPrice")),
+        return {"name": near.get("DispCName"), "sym": near.get("SymbolID"), "sess": sess,
+                "last": num(near.get("CLastPrice")), "ref": num(near.get("CRefPrice")),
                 "diff": num(near.get("CDiff")), "rate": num(near.get("CDiffRate")), "time": near.get("CTime"),
-                "vol": int(num(near.get("CTotalVolume")) or 0)}
-    except Exception:  # noqa: BLE001 即時報價失敗不擋股票監控
+                "date": near.get("CDate"), "vol": int(num(near.get("CTotalVolume")) or 0)}
+    except Exception:  # noqa: BLE001 即時報價失敗不擋監控
         return None
+
+
+def seed_fut_ticks(cfg, sess="night"):
+    """抓期交所現成的 1 分 K 當底（夜盤監控分段啟動時接續整晚走勢）。回 (ticks, 累計量)。"""
+    q = fetch_fut_quote(cfg, sess)
+    if not q or not q.get("sym"):
+        return [], 0
+    try:
+        d = _taifex_post("getChartData1M", {"SymbolID": q["sym"]}, cfg) or {}
+        ticks = [[t[0][:4], num(t[4]), int(num(t[5]) or 0)] for t in d.get("Ticks") or [] if len(t) >= 6 and num(t[4])]
+        return ticks, q.get("vol") or 0
+    except Exception:  # noqa: BLE001
+        return [], 0
+
+
+def _finish_run(run):
+    run.write()
+    print(f"\n=== {run.name}: {run.summary()} ===")
+    return 1 if run.failed_critical() else 0
+
+
+def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ)):
+    """夜盤即時監控：15:00～05:00 每 30 秒抓台指期夜盤，寫即時檔供網站更新（不發 Discord）。"""
+    run = Run("futnight")
+    now = now_fn()
+    end = night_end(now)
+    if end is None:
+        run.note("不在夜盤時段（15:00～05:00），不啟動")
+        return _finish_run(run)
+    mon = Monitor({}, live_cfg(cfg))
+    ticks, vol = seed_fut_ticks(cfg, "night")
+    if ticks:
+        mon.fut_ticks, mon._fut_vol = ticks, vol
+        run.note(f"已接續夜盤分K {len(ticks)} 根")
+    stats = {"polls": 0, "fail": 0}
+    day = now.strftime("%Y-%m-%d")
+    while now_fn() < end:
+        t0 = now_fn()
+        q = fetch_fut_quote(cfg, "night")
+        if q:
+            stats["polls"] += 1
+            mon.feed_fut(q, t0.timestamp())
+            if q.get("date") and len(q["date"]) == 8:
+                day = f"{q['date'][:4]}-{q['date'][4:6]}-{q['date'][6:]}"
+            write_events(mon, day, t0.timestamp())
+        else:
+            stats["fail"] += 1
+        sleep(max(1.0, 30 - (now_fn() - t0).total_seconds()))
+    write_events(mon, day, now_fn().timestamp())
+    run.note(f"夜盤監控結束：成功 {stats['polls']} 次、失敗 {stats['fail']} 次、分K {len(mon.fut_ticks)} 根")
+    return _finish_run(run)
+
+
+def night_end(now):
+    """夜盤監控的結束時間：15:00 後啟動→隔天 05:05；凌晨啟動→當天 05:05；白天啟動→None（不在夜盤時段）。"""
+    if now.hour >= 15:
+        return (now + timedelta(days=1)).replace(hour=5, minute=5, second=0, microsecond=0)
+    if now.hour < 5 or (now.hour == 5 and now.minute < 5):
+        return now.replace(hour=5, minute=5, second=0, microsecond=0)
+    return None
 
 
 def resolve_ex(T):
