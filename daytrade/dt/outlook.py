@@ -460,7 +460,32 @@ def fetch_txo(run, cfg, spot):
             try:   # 用買權代號推賣權代號，逐檔查明細
                 _calls = [r for r in rows if r["cp"] == "C"]
                 _calls.sort(key=lambda r: abs(r["strike"] - spot))
-                for _c in _calls[:24]:
+                _ym = datetime.now().strftime("%Y%m")
+                for _em in (_ym, _ym + "W2", _ym + "W3", _ym + "W4", _ym + "W1"):
+                    try:
+                        _q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                                                          "ExpireMonth": _em, "RowSize": "全部", "PageNo": "1", "SortColumn": "", "AscDesc": "A"}, cfg)
+                    except Exception as _ex:
+                        st.info("txo到期查詢", f"{_em} 失敗 {_ex}"[:100])
+                        continue
+                    _lst = _q.get("QuoteList") or []
+                    _np = sum(1 for x in _lst if re.search(r"\dP\d", str(x.get("SymbolID") or "")))
+                    st.info("txo到期查詢", f"{_em} 共 {len(_lst)} 筆，賣權 {_np}")
+                    for x in _lst:
+                        _sid = str(x.get("SymbolID") or "")
+                        _m = re.search(r"(\d{4,6})P\d", _sid)
+                        if not _m:
+                            continue
+                        _pr = None
+                        for _k in ("CLastPrice", "CRefPrice"):
+                            if x.get(_k) not in (None, "", "-"):
+                                _pr = float(str(x[_k]).replace(",", ""))
+                                break
+                        if _pr is not None:
+                            rows.append({"sym": _sid, "strike": float(_m.group(1)), "cp": "P", "price": _pr, "exp": _em})
+                    if _np:
+                        break
+                for _c in _calls[:0]:
                     _psym = re.sub(r"(\d)C(\d)", r"\g<1>P\g<2>", _c["sym"])
                     for _path, _body in (("getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO", "SymbolID": _psym, "RowSize": "全部", "PageNo": "1"}),
                                          ("getQuoteDetail", {"SymbolID": _psym})):
