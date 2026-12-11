@@ -111,7 +111,7 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
                      + f"\n{_md(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:
-        L.append("\n**── 做空候選（先賣後買）──**")
+        L.append("\n**── 做空候選（先賣後買）──**\n⚠️ 觀察名單：3 年回測每筆平均淨虧約 0.7%，僅供參考")
         for p in shorts:
             L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"

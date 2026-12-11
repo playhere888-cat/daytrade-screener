@@ -1915,7 +1915,7 @@ function rulesBox() {
         li("昨日漲停、股價 ≥ 10 元、近5日均成交值 ≥ 2 億：隔天開盤比昨收高 4%～9.5% → 開盤空、收盤補（3 年回測：開高 4～6% 每筆約 +0.7%、6～9.5% 約 +1.2%，三年都賺）"),
         li("觀察名單的股票：隔天開高 3%～9.5% → 開盤空、收盤補（3 年回測每筆約 +0.7%）"),
         li("不設停損：盤中監控開始存每分鐘價格，累積後再回測決定停損；漲停鎖死的話無法回補，風險自負"),
-        li("做空候選已停用（3 年回測每筆約 −0.7%）")]),
+        li("做空候選：3 年回測每筆約 −0.7%，和做多一樣只當觀察名單")]),
       h("h4", {}, "觀察名單（原做多候選，3 年回測每筆約 −0.6%，僅供參考）"),
       h("ul", {class: "small"}, [
         li("流動性：昨日成交金額 ≥ " + fmt1((C.turnover_min || 2e8) / 1e8) + " 億；單筆金額建議 ≤ 近5日均成交值的 1%～2%（卡片上的「單筆上限」）"),
@@ -1977,7 +1977,7 @@ function renderPicks() {
     box.appendChild(fadeBox());
     if (PICKS.picks.length) box.appendChild(h("p", {class: "note warn"}, "⚠️ 下面是「觀察名單」：做多候選近 3 年回測每筆平均淨虧約 0.6%，僅供參考，不建議照做。"));
     box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有觀察名單。"));
-    if (PICKS.shorts.length) { box.appendChild(h("h3", {}, "做空候選（先賣後買）")); box.appendChild(table(PICKS.shorts, "short")); }
+    if (PICKS.shorts.length) { box.appendChild(h("h3", {}, "做空候選（先賣後買）")); box.appendChild(h("p", {class: "note warn"}, "⚠️ 做空候選也是觀察名單：3 年回測每筆平均淨虧約 0.7%，僅供參考。")); box.appendChild(table(PICKS.shorts, "short")); }
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
     box.appendChild(reviewBox());
     box.appendChild(rulesBox());
@@ -1999,6 +1999,7 @@ function renderPicks() {
   PICKS.picks.forEach(function (x) { box.appendChild(pickCard(x, "long")); });
   if (PICKS.shorts.length) {
     box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
+    box.appendChild(h("p", {class: "note warn"}, "⚠️ 做空候選也是觀察名單：3 年回測每筆平均淨虧約 0.7%，僅供參考。"));
     PICKS.shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
   }
   box.appendChild(reviewBox());
