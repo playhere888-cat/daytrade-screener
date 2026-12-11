@@ -28,8 +28,7 @@ jobs:
   run:
     runs-on: ubuntu-latest
     env:
-      TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-      TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       DEBUG: ${{ inputs.debug && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
