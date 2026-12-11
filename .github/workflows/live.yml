@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 350
     env:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+      DISCORD_WEBHOOK_ALERTS: ${{ secrets.DISCORD_WEBHOOK_ALERTS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
