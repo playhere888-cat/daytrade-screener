@@ -125,6 +125,17 @@ class TLive(unittest.TestCase):
         self.assertFalse(any("ORB" in x for x in mon.feed(self._q(102, 900, 102, 99), self._ts(9, 8))))       # 只通知一次
         self.assertEqual([e["sig"] for e in mon.events if e["type"] == "sig"], ["ORB"])
 
+    def test_orb_after_open_filter_skip_marked(self):
+        mon = live.Monitor({"AAA": {"name": "A", "side": "long", "entry": 200.0, "stop": 190.0, "target": 210.0, "ex": "tse",
+                                    "avgVal": 2e8, "openMin": 100.0, "openMax": 103.0}}, LC)
+        out = mon.feed(self._q(97, 100, 98, 96, o=97), self._ts(9, 1))      # 開低 −3%：今天不做
+        self.assertTrue(any("今天不做" in x for x in out), out)
+        mon.feed(self._q(97.5, 200, 98, 96, o=97), self._ts(9, 3))
+        mon.feed(self._q(97.8, 210, 98, 96, o=97), self._ts(9, 6))
+        out = mon.feed(self._q(98.5, 600, 98.5, 96, o=97), self._ts(9, 7))
+        self.assertTrue(any("ORB" in x and "僅參考" in x for x in out), out)
+        self.assertTrue(mon.events[-1].get("skip"))
+
     def test_n_pattern(self):
         mon = self._mon()
         mon.feed(self._q(102.5, 1000, 102.5, 99.5), self._ts(9, 11))
@@ -396,3 +407,26 @@ class CloseTime(unittest.TestCase):
         m.feed(q(100, 100), self._ts(12, 59))
         self.assertFalse(any("進場價到了" in x for x in m.feed(q(101.5, 200), self._ts(13, 5))))
         self.assertEqual(m.feed(q(104.5, 99999), self._ts(13, 30)), [])
+
+
+class FutNightKeepDay(unittest.TestCase):
+    def test_keeps_day_events_and_quotes(self):
+        import json, os, tempfile
+        d = tempfile.mkdtemp()
+        cwd = os.getcwd()
+        os.chdir(d)
+        try:
+            os.makedirs(os.path.dirname(live.EVENTS_PATH), exist_ok=True)
+            with open(live.EVENTS_PATH, "w", encoding="utf-8") as f:
+                json.dump({"date": "2026-12-11", "events": [{"t": "09:10:00", "type": "big"}],
+                           "quotes": {"2330": {"p": 2010}}, "index": {"twse": {"z": 36915, "y": 38880}}}, f)
+            mon = live.Monitor({}, LC)
+            self.assertEqual(live._keep_day_session(mon, datetime(2026, 12, 11, 15, 1, tzinfo=TZ)), "2026-12-11")
+            self.assertEqual(len(mon.events), 1); self.assertEqual(mon.quotes["2330"]["p"], 2010)
+            self.assertEqual(mon.index_block(0)["twse"]["z"], 36915)
+            mon2 = live.Monitor({}, LC)     # 凌晨第三段也保留前一天日盤
+            self.assertEqual(live._keep_day_session(mon2, datetime(2026, 12, 12, 3, 0, tzinfo=TZ)), "2026-12-11")
+            mon3 = live.Monitor({}, LC)     # 太舊就不留
+            self.assertIsNone(live._keep_day_session(mon3, datetime(2026, 12, 20, 15, 0, tzinfo=TZ)))
+        finally:
+            os.chdir(cwd)

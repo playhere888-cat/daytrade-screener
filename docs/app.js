@@ -540,9 +540,9 @@ function render() {
 }
 
 // ---------- 盤中即時更新（指數＋台指期） ----------
-// 來源一：即時監控寫的 live_events.json（每 20 秒輪詢；檔案由 Actions 約每 2 分鐘推送）。
-// 來源二：瀏覽器直連證交所 MIS（若瀏覽器允許跨域，更新更快；失敗就自動停用，退回來源一）。
-var liveTimer = null, misDirect = true;
+// 來源：即時監控寫的 live_events.json（每 20 秒輪詢；檔案由 Actions 約每 2 分鐘推送；分頁在背景時不抓）。
+// （證交所 MIS 不允許跨域，瀏覽器無法直連）
+var liveTimer = null;
 
 function liveAmount(s) {
   var q = LIVE && LIVE.quotes && LIVE.quotes[s.p.code];
@@ -597,22 +597,12 @@ function lqSpan(code) { return h("span", {"data-lq": code, class: "lq"}, ""); }
 function startLivePoll() {
   if (liveTimer) return;
   var tick = function () {
+    if (document.hidden) return;
     fetch("data/live_events.json", {cache: "no-cache"}).then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j) { LIVE = j; if (j.index) applyLiveIndex(j.index); if (j.quotes) applyLiveQuotes(j.quotes); } }).catch(function () {});
-    if (misDirect) {
-      fetch("https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw|otc_o00.tw&json=1&delay=0")
-        .then(function (r) { return r.json(); })
-        .then(function (j) {
-          (j.msgArray || []).forEach(function (m) {
-            var z = parseFloat(m.z), y = parseFloat(m.y);
-            if (!z || !y) return;
-            if (m.c === "t00") setLiveTile("twse", z, y, m.t);
-            if (m.c === "o00") setLiveTile("tpex", z, y, m.t);
-          });
-        }).catch(function () { misDirect = false; });
-    }
   };
   liveTimer = setInterval(tick, 20000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) tick(); });
   tick();
 }
 function setLiveTile(k, z, y, t) {
@@ -693,7 +683,6 @@ function bottomNav() {
 // ---------- 總覽（大盤、資金、籌碼） ----------
 function fmt1(x) { return x == null ? "—" : Number(x).toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}); }
 function sgn1(x, u) { return x == null ? "—" : (x > 0 ? "+" : "") + fmt1(x) + (u || ""); }
-function hl(t) { return h("mark", {}, t); }
 function ovCard(title, sub) {
   var c = h("section", {class: "ov"});
   c.appendChild(h("div", {class: "ovh"}, h("h3", {}, title), sub ? h("span", {class: "meta"}, sub) : null));
@@ -987,7 +976,7 @@ function ovLive(box) {
   c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + LIVE.events.length + "）")),
     h("div", {}, LIVE.events.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
-        e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
+        e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "") + (e.skip ? "・開盤不符，僅參考" : "")) :
         e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: /均衡/.test(e.lean || "") ? "" : /偏買|外盤/.test(e.lean || "") ? "up" : /偏賣|內盤/.test(e.lean || "") ? "down" : ""}, e.lean))
           : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
@@ -1385,25 +1374,10 @@ function bollinger(closes, n, k) {
   }
   return {mid: mid, up: up, dn: dn};
 }
-function tvDrawing(chart, series, box, key) {
-  box.style.position = "relative";
-  var cv = document.createElement("canvas");
-  cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5";
-  box.appendChild(cv);
-  var tool = null, temp = null, items = [];
-  try { items = JSON.parse(localStorage.getItem("tvdraw:" + key) || "[]"); } catch (e) { items = []; }
+function tvDrawing(chart, series, box, key) {   // 趨勢線／BBAND 按鈕（自動畫，不提供手繪）
   var oldBar = box.parentNode.querySelector(".tvdraw-bar-" + key);
   if (oldBar) oldBar.remove();
   var bar = h("div", {class: "chips tvdraw-bar-" + key, style: "margin-top:6px"});
-  var mkBtn = function (label, t) {
-    var b = h("button", {class: "chip btn", onclick: function () {
-      tool = tool === t ? null : t;
-      cv.style.pointerEvents = tool ? "auto" : "none";
-      Array.prototype.forEach.call(bar.children, function (c) { c.classList.remove("on"); });
-      if (tool) b.classList.add("on");
-    }}, label);
-    return b;
-  };
   var autoState = {trend: true, bb: false, series: []};
   var infoLine = h("p", {class: "note", style: "width:100%"});
   var clearAuto = function () { autoState.series.forEach(function (x) { try { chart.removeSeries(x); } catch (e) {} }); autoState.series = []; };
@@ -1477,52 +1451,7 @@ function tvDrawing(chart, series, box, key) {
 
   bar.appendChild(infoLine);
   box.parentNode.insertBefore(bar, box.nextSibling);
-  function save() { try { localStorage.setItem("tvdraw:" + key, JSON.stringify(items)); } catch (e) {} }
-  function redraw() {
-    var dpr = window.devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight;
-    if (!W || !H) return;
-    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    var ts = chart.timeScale();
-    g.strokeStyle = "#9775fa"; g.lineWidth = 1.8;
-    items.concat(temp ? [temp] : []).forEach(function (d) {
-      var y1 = series.priceToCoordinate(d.p1);
-      if (y1 == null) return;
-      g.beginPath();
-      if (d.type === "hline") { g.moveTo(0, y1); g.lineTo(W, y1); }
-      else {
-        var x1 = ts.timeToCoordinate(d.t1), x2 = ts.timeToCoordinate(d.t2), y2 = series.priceToCoordinate(d.p2);
-        if (x1 == null || x2 == null || y2 == null) return;
-        g.moveTo(x1, y1); g.lineTo(x2, y2);
-      }
-      g.stroke();
-    });
-  }
-  function ptOf(e) {
-    var r = box.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    var t = chart.timeScale().coordinateToTime(x), pr = series.coordinateToPrice(y);
-    if (t == null || pr == null) return null;
-    return {t: t, p: pr};
-  }
-  cv.addEventListener("pointerdown", function (e) {
-    var q = ptOf(e); if (!q) return;
-    temp = {type: tool, t1: q.t, p1: q.p, t2: q.t, p2: q.p};
-    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
-    redraw();
-  });
-  cv.addEventListener("pointermove", function (e) {
-    if (!temp) return;
-    var q = ptOf(e); if (!q) return;
-    temp.t2 = q.t; temp.p2 = q.p; redraw();
-  });
-  cv.addEventListener("pointerup", function () {
-    if (!temp) return;
-    if (temp.type === "hline" || temp.t1 !== temp.t2) { items.push(temp); save(); }
-    temp = null; redraw();
-  });
-  chart.timeScale().subscribeVisibleTimeRangeChange(redraw);
-  chart.subscribeCrosshairMove(redraw);
-  setTimeout(function () { redraw(); autoState.trend = false; trendBtn.onclick(); }, 80);
+  setTimeout(function () { autoState.trend = false; trendBtn.onclick(); }, 80);
 }
 function tvKill(key) { if (window.__tvCharts && window.__tvCharts[key]) { try { window.__tvCharts[key].remove(); } catch (e) {} delete window.__tvCharts[key]; } }
 function tvKeep(key, chart) { window.__tvCharts = window.__tvCharts || {}; window.__tvCharts[key] = chart; }
@@ -2242,7 +2171,7 @@ function openDetail(code, side) {
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
   CH = {s: s, plans: {long: pl, short: ps}, picks: {long: pickL, short: pickS}, lv: levels(s.p), pv: pivots(s.p), N: Math.min(90, s.p.c.length), e: null, cross: null,
-        show: {ma5: true, ma10: true, ma20: true, ma60: true, ma120: false, lv: true, plan: true, pv: false, auto: true}, drawings: [], drawMode: null, tempLine: null};
+        show: {ma5: true, ma10: true, ma20: true, ma60: true, ma120: false, lv: true, plan: true, pv: false, auto: true}};
   setSide(side || (pickS && !pickL ? "short" : "long"));
 }
 
@@ -2328,27 +2257,13 @@ function buildOverlay() {
     if (ids.length === 1) g0.x = pts[ids[0]];
     else g0.d = Math.max(10, Math.abs(pts[ids[0]] - pts[ids[1]]));
   };
-  var priceAt = function (clientY) {
-    var r = cv.getBoundingClientRect(), geo = CH.geo;
-    if (!geo) return null;
-    return geo.hi - (clientY - r.top - geo.padT) / geo.priceH * (geo.hi - geo.lo);
-  };
   cv.addEventListener("pointerdown", function (e) {
-    if (CH.drawMode) {
-      var pr0 = priceAt(e.clientY);
-      if (pr0 == null) return;
-      CH.tempLine = {type: CH.drawMode, i1: idxAt(e.clientX), p1: pr0, i2: idxAt(e.clientX), p2: pr0};
-      try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
-      redrawChart();
-      return;
-    }
     pts[e.pointerId] = e.clientX;
     try { cv.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
     startGesture();
     if (count() === 1) { CH.cross = idxAt(e.clientX); redrawChart(); }
   });
   cv.addEventListener("pointermove", function (e) {
-    if (CH.tempLine) { CH.tempLine.i2 = idxAt(e.clientX); var pr1 = priceAt(e.clientY); if (pr1 != null) CH.tempLine.p2 = pr1; redrawChart(); return; }
     if (!(e.pointerId in pts)) { if (e.pointerType === "mouse") { CH.cross = idxAt(e.clientX); redrawChart(); } return; }
     pts[e.pointerId] = e.clientX;
     var ids = Object.keys(pts), len = p.c.length;
@@ -2370,10 +2285,6 @@ function buildOverlay() {
     }
   });
   var up = function (e) {
-    if (CH.tempLine) {
-      if (CH.tempLine.type === "hline" || CH.tempLine.i1 !== CH.tempLine.i2) { CH.drawings.push(CH.tempLine); saveDrawings(); }
-      CH.tempLine = null; redrawChart(); return;
-    }
     delete pts[e.pointerId]; if (count()) startGesture(); else g0 = null; };
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
@@ -2438,23 +2349,7 @@ function drawUserLines(cv, S) {
     });
   }
   g0.restore();
-  var g = cv.getContext("2d"), geo = S.geo;
-  var x = function (k) { return geo.padL + (k - geo.s0 + 0.5) * geo.bw; };
-  var y = function (v) { return geo.padT + (geo.hi - v) / (geo.hi - geo.lo) * geo.priceH; };
-  g.save();
-  g.strokeStyle = "#9775fa"; g.lineWidth = 1.8;
-  (S.drawings || []).concat(S.tempLine ? [S.tempLine] : []).forEach(function (d) {
-    g.beginPath();
-    if (d.type === "hline") { g.moveTo(geo.padL, y(d.p1)); g.lineTo(geo.W - 54, y(d.p1)); }
-    else { g.moveTo(x(d.i1), y(d.p1)); g.lineTo(x(d.i2), y(d.p2)); }
-    g.stroke();
-    g.fillStyle = "#9775fa"; g.beginPath(); g.arc(x(d.i1), y(d.p1), 3, 0, 7); g.fill();
-    if (d.type !== "hline") { g.beginPath(); g.arc(x(d.i2), y(d.p2), 3, 0, 7); g.fill(); }
-  });
-  g.restore();
 }
-function saveDrawings() { try { localStorage.setItem("draw:" + CH.s.p.code, JSON.stringify(CH.drawings || [])); } catch (e) {} }
-function loadDrawings(code) { try { return JSON.parse(localStorage.getItem("draw:" + code) || "[]"); } catch (e) { return []; } }
 function chartEnd() { var len = CH.s.p.c.length; return CH.e == null ? len : Math.min(CH.e, len); }
 
 function zoomBy(f) {

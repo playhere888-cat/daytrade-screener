@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Asia/Taipei")
 ICON = {"ok": "✅", "warn": "⚠️", "error": "❌"}
-_SECRET = re.compile(r"(bot\d+:)[A-Za-z0-9_\-]+|(token=)[^&\s]+", re.I)
+_SECRET = re.compile(r"(token=)[^&\s]+", re.I)
 
 
 _DISCORD_HOOK = re.compile(r"(discord(?:app)?\.com/api/webhooks/\d+/)[\w.\-]+")
@@ -20,7 +20,7 @@ _DISCORD_HOOK = re.compile(r"(discord(?:app)?\.com/api/webhooks/\d+/)[\w.\-]+")
 def redact(s):
     """任何寫進 log / 報告 / 通知的文字都先遮掉 token（含 Discord webhook 網址的 token 段）。"""
     s = _DISCORD_HOOK.sub(r"\1***", str(s))
-    return _SECRET.sub(lambda m: (m.group(1) or m.group(2)) + "***", s)
+    return _SECRET.sub(lambda m: m.group(1) + "***", s)
 
 
 class StepError(Exception):

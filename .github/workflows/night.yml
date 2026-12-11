@@ -31,9 +31,8 @@ jobs:
           while kill -0 $pid 2>/dev/null; do
             for i in $(seq 1 12); do kill -0 $pid 2>/dev/null || break; sleep 10; done
             kill -0 $pid 2>/dev/null || break
-            if [ -f docs/data/live_events.json ]; then
-              mkdir -p ../docs/data && cp docs/data/live_events.json ../docs/data/live_events.json
-              git add docs/data/live_events.json ../docs/data/live_events.json
+            if [ -f ../docs/data/live_events.json ]; then
+              git add ../docs/data/live_events.json
               if ! git diff --cached --quiet; then
                 git commit -q -m "dt night events" && \
                   (git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main) || \
@@ -47,5 +46,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: debug-futnight
-          path: daytrade/docs/debug-*.html
+          path: docs/debug-*.html
           if-no-files-found: ignore

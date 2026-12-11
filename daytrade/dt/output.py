@@ -3,6 +3,7 @@ import html
 import json
 import os
 import urllib.request
+from datetime import datetime
 
 from .debug import TZ, redact  # noqa: F401
 from . import review
@@ -30,7 +31,7 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     picks = result["picks"] if result and not reason else []
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
-        json.dump({"tradeDate": trade_date, "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
+        json.dump({"tradeDate": trade_date, "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"), "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
                    "outlookFilter": (result or {}).get("outlook_filter")},
                   f, ensure_ascii=False, indent=1)
     e = html.escape
