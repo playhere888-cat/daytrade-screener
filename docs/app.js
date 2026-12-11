@@ -1597,7 +1597,7 @@ function drawFibTV(box, O) {
   tvDrawing(chart, price, box, "fib");
 }
 function drawOutlook(cv, O) {
-  var oscActive = OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; });
+  var oscActive = (typeof OSC_DEFS !== "undefined" && S.show) ? OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; }) : [];
   cv.style.height = (380 + oscActive.length * 66) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
@@ -2448,6 +2448,34 @@ function redrawChart() {
   var cv = document.getElementById("chart");
   if (!cv || !CH) return;
   drawChart(cv, CH);
+
+  if (S.show.sar) {
+    var sar = sarArr(p);
+    g.fillStyle = "#9775fa";
+    for (i = s0; i < n; i++) { if (sar[i] == null) continue; g.beginPath(); g.arc(x(i), y(sar[i]), 1.6, 0, 7); g.fill(); }
+  }
+  oscActive.forEach(function (od, pi) {
+    var top = padT + priceH + gap + volH + 4 + pi * 66, ph = 58;
+    var lines = od.lines(p), bars = od.bars ? od.bars(p) : null;
+    var mn = Infinity, mx = -Infinity;
+    lines.forEach(function (ln) { for (var i2 = s0; i2 < n; i2++) { var v = ln.v[i2]; if (v != null) { mn = Math.min(mn, v); mx = Math.max(mx, v); } } });
+    if (bars) for (var i3 = s0; i3 < n; i3++) { mn = Math.min(mn, bars[i3]); mx = Math.max(mx, bars[i3]); }
+    (od.refs || []).forEach(function (r) { mn = Math.min(mn, r); mx = Math.max(mx, r); });
+    if (mx <= mn) { mx = mn + 1; }
+    var oy = function (v) { return top + (mx - v) / (mx - mn) * ph; };
+    g.strokeStyle = line; g.lineWidth = 1; g.beginPath(); g.moveTo(padL, top); g.lineTo(W - padR, top); g.stroke();
+    (od.refs || []).forEach(function (r) { g.strokeStyle = "#868e96"; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(padL, oy(r)); g.lineTo(W - padR, oy(r)); g.stroke(); g.setLineDash([]); });
+    if (bars) for (var i4 = s0; i4 < n; i4++) { g.fillStyle = bars[i4] >= 0 ? up : down; g.globalAlpha = 0.6; g.fillRect(x(i4) - bw * 0.3, Math.min(oy(bars[i4]), oy(0)), Math.max(1, bw * 0.6), Math.abs(oy(bars[i4]) - oy(0))); }
+    g.globalAlpha = 1;
+    lines.forEach(function (ln) {
+      g.strokeStyle = ln.c; g.lineWidth = 1.4; g.beginPath(); var started = false;
+      for (var i5 = s0; i5 < n; i5++) { var v = ln.v[i5]; if (v == null) continue; if (!started) { g.moveTo(x(i5), oy(v)); started = true; } else g.lineTo(x(i5), oy(v)); }
+      g.stroke();
+    });
+    g.fillStyle = mute; g.font = "11px system-ui, sans-serif"; g.textAlign = "left";
+    var lastTxt = lines.map(function (ln) { var v = ln.v[n - 1]; return ln.t + " " + (v == null ? "—" : v.toFixed(1)); }).join("  ");
+    g.fillText(od.name + "  " + lastTxt, padL + 4, top + 11);
+  });
   drawUserLines(cv, CH);
   var p = CH.s.p, i = CH.cross == null ? chartEnd() - 1 : Math.max(0, Math.min(CH.cross, p.c.length - 1));
   var ma = MA_PERIODS.map(function (n) { return "MA" + n + " " + f2(p.ma[n][i]); }).join("　");
@@ -2477,7 +2505,7 @@ var OSC_DEFS = [
   {key: "bias", name: "乖離", lines: function (p) { return [{v: biasArr(p.c, 10), c: "#1c7ed6", t: "BIAS10"}, {v: biasArr(p.c, 20), c: "#f08c00", t: "BIAS20"}]; }, refs: [0]}
 ];
 function drawChart(cv, S) {
-  var oscActive = OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; });
+  var oscActive = (typeof OSC_DEFS !== "undefined" && S.show) ? OSC_DEFS.filter(function (od) { return S.show.osc && S.show.osc[od.key]; }) : [];
   cv.style.height = (380 + oscActive.length * 66) + "px";
   var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
   if (!W || !H) return;
