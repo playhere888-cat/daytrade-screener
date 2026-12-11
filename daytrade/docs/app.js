@@ -1185,7 +1185,11 @@ function renderOutlook() {
         if (p.payoff.breakeven) st.appendChild(h("span", {class: "chip"}, "損益兩平 " + fmt1(p.payoff.breakeven)));
         st.appendChild(h("span", {class: "chip"}, "淨權利金 " + p.payoff.net_premium + " 點"));
       } else {
+        var ks = (p.legs || []).map(function (l) { return l.strike; });
+        var buyLeg = (p.legs || []).filter(function (l) { return l.side === "buy"; })[0];
+        if (ks.length >= 2) st.appendChild(h("span", {class: "chip"}, "最大獲利：價差寬 " + Math.round(Math.max.apply(null, ks) - Math.min.apply(null, ks)) + " 點（扣權利金）"));
         st.appendChild(h("span", {class: "chip"}, "最大損失：" + p.max_loss));
+        if (buyLeg) st.appendChild(h("span", {class: "chip"}, "損益兩平≈" + fmt1(buyLeg.strike) + "（未計權利金）"));
         st.appendChild(h("span", {class: "chip"}, "損益圖未計權利金"));
       }
       c5.appendChild(st);
@@ -1340,8 +1344,10 @@ function drawOutlook(cv, O) {
     var xx = x(idx), yy = y(m[1]);
     g.fillStyle = up; g.beginPath(); g.arc(xx, yy, 3.5, 0, 7); g.fill();
     g.font = "bold 12px system-ui, sans-serif";
-    var ly = yy + (mi % 2 ? 15 : -15), tw = g.measureText(m[2]).width + 8;
-    g.fillStyle = "rgba(255,255,255,0.85)"; g.fillRect(xx - tw / 2, ly - 8, tw, 16);
+    var ly = yy + (mi % 2 ? 17 : -17), tw = g.measureText(m[2]).width + 8;
+    xx = Math.min(Math.max(xx, tw / 2 + 2), W - padR - tw / 2 - 2);
+    g.fillStyle = "rgba(255,255,255,0.92)"; g.fillRect(xx - tw / 2, ly - 8, tw, 16);
+    g.strokeStyle = "#1c7ed6"; g.lineWidth = 0.8; g.strokeRect(xx - tw / 2, ly - 8, tw, 16);
     g.fillStyle = "#1c7ed6"; g.fillText(m[2], xx, ly);
     g.font = "11px system-ui, sans-serif";
   });
@@ -1363,13 +1369,15 @@ function drawFibLadder(cv, O) {
   var padL = 8, padR = 8, padT = 14, padB = 14;
   var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
-  zones.forEach(function (z) {
+  var labelY = zones.map(function (z) { return (y(z.hi) + y(z.lo)) / 2; });
+  for (var li = 1; li < labelY.length; li++) { if (labelY[li] - labelY[li - 1] < 13) labelY[li] = labelY[li - 1] + 13; }
+  zones.forEach(function (z, zi) {
     var sup = z.mid < cur, y1 = y(z.hi), y2 = y(z.lo);
     g.fillStyle = sup ? "rgba(43,138,62,0.20)" : "rgba(224,49,49,0.16)";
     g.fillRect(padL, y1, W - padL - padR, Math.max(y2 - y1, 3));
     g.fillStyle = sup ? "#2b8a3e" : "#e03131"; g.textAlign = "left";
-    g.fillText((sup ? "支撐 " : "壓力 ") + Math.round(z.mid) + (z.strong ? " ★" : ""), padL + 4, (y1 + y2) / 2);
-    g.textAlign = "right"; g.fillText((z.dist > 0 ? "+" : "") + z.dist.toFixed(1) + "%", W - padR - 4, (y1 + y2) / 2);
+    g.fillText((sup ? "支撐 " : "壓力 ") + Math.round(z.mid) + (z.strong ? " ★" : ""), padL + 4, labelY[zi]);
+    g.textAlign = "right"; g.fillText((z.dist > 0 ? "+" : "") + z.dist.toFixed(1) + "%", W - padR - 4, labelY[zi]);
   });
   var cy = y(cur);
   g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.beginPath(); g.moveTo(padL, cy); g.lineTo(W - padR, cy); g.stroke();
@@ -1408,13 +1416,17 @@ function drawPayoffs(O) {
     g.strokeStyle = "#2563eb"; g.lineWidth = 2; g.stroke();
     g.lineTo(x(hi), y(0)); g.lineTo(x(lo), y(0)); g.closePath();
     g.fillStyle = "rgba(37,99,235,0.12)"; g.fill();
-    var mark = function (s, label, color, dy) {
-      if (s < lo || s > hi) return;
-      g.strokeStyle = color; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x(s), padT); g.lineTo(x(s), H - padB); g.stroke(); g.setLineDash([]);
-      g.fillStyle = color; g.textAlign = "center"; g.fillText(label, x(s), H - padB / 2 + (dy || 0));
-    };
-    mark(spot, "現價", "#2563eb");
-    legs.forEach(function (l) { mark(l.strike, (l.side === "buy" ? "買" : "賣") + Math.round(l.strike), l.side === "buy" ? "#2b8a3e" : "#e03131"); });
+    var marks = [{s: spot, label: "現價", color: "#2563eb"}];
+    legs.forEach(function (l) { marks.push({s: l.strike, label: (l.side === "buy" ? "買" : "賣") + Math.round(l.strike), color: l.side === "buy" ? "#2b8a3e" : "#e03131"}); });
+    marks.sort(function (a, b) { return a.s - b.s; });
+    var lastX = -1e9, row = 0;
+    marks.forEach(function (m) {
+      if (m.s < lo || m.s > hi) return;
+      var mx = x(m.s);
+      row = (mx - lastX < 52) ? (row + 1) % 2 : 0; lastX = mx;
+      g.strokeStyle = m.color; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(mx, padT); g.lineTo(mx, H - padB); g.stroke(); g.setLineDash([]);
+      g.fillStyle = m.color; g.textAlign = "center"; g.fillText(m.label, mx, H - padB / 2 + row * 11 - 5);
+    });
     g.fillStyle = "#2b8a3e"; g.textAlign = "left"; g.fillText("獲利區", padL + 2, padT - 6);
     g.fillStyle = "#e03131"; g.textAlign = "right"; g.fillText("虧損區", W - padR - 2, padT - 6);
   });
