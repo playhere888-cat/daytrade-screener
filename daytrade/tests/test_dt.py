@@ -196,27 +196,57 @@ class T(unittest.TestCase):
         with run.step("bad") as st: st.fail("x")
         output.write_outputs("2026-12-08", res, None, ["測試警示"])
         self.assertTrue(os.path.exists("docs/index.html")); data = json.load(open("docs/picks.json", encoding="utf-8"))
-        self.assertTrue(data["picks"]); txt = output.telegram_text("2026-12-08", res, None, ["測試警示"], run)
-        self.assertIn("進 ", txt); self.assertIn("🔧", txt); self.assertLess(len(txt), 4000)
+        self.assertTrue(data["picks"]); txt = output.notify_text("2026-12-08", res, None, ["測試警示"], run)
+        self.assertIn("進 ", txt); self.assertIn("🔧", txt); self.assertIn("**當沖候選", txt); self.assertNotIn("<b>", txt)
         output.write_outputs("2026-12-08", res, "歷史快照不足", [])
         self.assertIn("今天資料不足、暫不出候選", open("docs/index.html", encoding="utf-8").read())
-        self.assertIn("今天資料不足", output.telegram_text("2026-12-08", None, "歷史快照不足", [], run))
+        self.assertIn("今天資料不足", output.notify_text("2026-12-08", None, "歷史快照不足", [], run))
+
+    def test_discord_chunks_and_missing_webhook(self):
+        long_text = "\n".join(f"第{i}行 " + "x" * 100 for i in range(60))
+        chunks = output._chunks(long_text)
+        self.assertGreater(len(chunks), 1)
+        for c in chunks: self.assertLessEqual(len(c), 1900)
+        self.assertEqual("\n".join(chunks), long_text)
+        self.assertEqual(output._chunks("a" * 5000), ["a" * 1900, "a" * 1900, "a" * 1200])
+        run = Run("screen")
+        old = os.environ.pop("DISCORD_WEBHOOK_URL", None)
+        try:
+            self.assertFalse(output.send_discord(run, "hi"))
+        finally:
+            if old is not None: os.environ["DISCORD_WEBHOOK_URL"] = old
 
     def test_debug_report_and_secret_redaction(self):
         run = Run("unit")
         with run.step("a") as st: st.warn("url https://api.telegram.org/bot123:ABCdef_ghi/sendMessage"); st.hint("試試看")
+        with run.step("dc") as st: st.warn("hook https://discord.com/api/webhooks/123456789/DCTOKENsecret-abc_123")
         with run.step("b", critical=True) as st: raise StepError("壞了 token=SECRET123")
         run.funnel = [("全部", 5)]; run.write()
         js = open("docs/debug-unit.json", encoding="utf-8").read(); page = open("docs/debug-unit.html", encoding="utf-8").read()
-        for t in (js, page): self.assertNotIn("ABCdef_ghi", t); self.assertNotIn("SECRET123", t)
+        for t in (js, page): self.assertNotIn("ABCdef_ghi", t); self.assertNotIn("SECRET123", t); self.assertNotIn("DCTOKENsecret", t)
         self.assertIn("篩選漏斗", page); self.assertTrue(os.path.exists("docs/debug.html"))
-        self.assertEqual(len(run.failed_critical()), 1); self.assertEqual(len(run.problems()), 2)
+        self.assertEqual(len(run.failed_critical()), 1); self.assertEqual(len(run.problems()), 3)
 
     def test_store_roundtrip_and_prune(self):
         for i in range(5):
             store.save({"date": f"2026-12-0{i + 1}", "fingerprint": "x", "quotes": {}, "inst": {}}, keep=3)
         self.assertEqual(store.dates(), ["2026-12-03", "2026-12-04", "2026-12-05"])
         self.assertEqual(store.latest_before("2026-12-05")["date"], "2026-12-04")
+        self.assertTrue(os.path.exists(os.path.join("data", "snapshots", "2026-12-05.json.gz")))
+
+    def test_store_legacy_migrate_and_corrupt(self):
+        os.makedirs(os.path.join("data", "snapshots"))
+        with open(os.path.join("data", "snapshots", "2026-12-01.json"), "w", encoding="utf-8") as f:
+            json.dump({"date": "2026-12-01", "quotes": {"2330": {"close": 100}}, "inst": {}}, f)
+        with open(os.path.join("data", "snapshots", "2026-12-02.json"), "w", encoding="utf-8") as f:
+            f.write("{壞掉的 json")
+        self.assertEqual(store.load("2026-12-01")["quotes"]["2330"]["close"], 100)   # 舊格式可讀
+        self.assertIsNone(store.load("2026-12-02"))                                  # 壞檔回 None 不掛掉
+        self.assertEqual(store.migrate_legacy(), 1)                                  # 只轉好的那天
+        self.assertTrue(os.path.exists(os.path.join("data", "snapshots", "2026-12-01.json.gz")))
+        self.assertFalse(os.path.exists(os.path.join("data", "snapshots", "2026-12-01.json")))
+        self.assertEqual(store.load("2026-12-01")["date"], "2026-12-01")
+        self.assertEqual(store.dates(), ["2026-12-01", "2026-12-02"])
 
     def test_backfill_parse_mi_index(self):
         payload = {"stat": "OK", "tables": [

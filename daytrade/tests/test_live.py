@@ -27,7 +27,7 @@ class FakeMis:
 class TLive(unittest.TestCase):
     def setUp(self):
         self.d = tempfile.mkdtemp(); self.cwd = os.getcwd(); os.chdir(self.d)
-        os.environ.pop("TG_BOT_TOKEN", None); os.environ.pop("TG_CHAT_ID", None)
+        os.environ.pop("DISCORD_WEBHOOK_URL", None)
 
     def tearDown(self):
         os.chdir(self.cwd)

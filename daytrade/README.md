@@ -1,6 +1,6 @@
 # 台股當沖候選（上市＋上櫃）
 
-收盤後存快照 → 早上用快照篩選 → 候選網頁（GitHub Pages）＋ Telegram 推播。只用證交所／櫃買中心公開資料，Python 標準函式庫，免安裝套件。
+收盤後存快照 → 早上用快照篩選 → 候選網頁（GitHub Pages）＋ Discord 推播。只用證交所／櫃買中心公開資料，Python 標準函式庫，免安裝套件。
 
 ## 流程
 | 排程 | 指令 | 做什麼 |
@@ -9,14 +9,14 @@
 | 平日 21:40 | `snapshot` ＋ `extra` ＋ `screen --next --no-notify` | 18:30 快照沒成功就重試（已存在會略過），並補抓晚間才公布的資料（融資餘額、個股法人排行等）；明天候選再選一次 |
 | 週二～六 06:05 | `snapshot` ＋ `extra` ＋ `screen --next --skip-if-done` | 台指期夜盤 05:00 收盤後，全部再更新一次（夜盤走勢、總覽、網站；快照已存在會略過），並重選今天的候選、推播（候選日不是今天就只更新網站） |
 | 平日 07:35 | `python run.py screen --skip-if-done` | 備援：今天的候選還沒推播成功才跑（`data/notified.json` 記錄已推播日期）。讀最近快照 → 抓處置／注意名單 → 篩選 → 寫 `docs/picks.json` → 推播 |
-| 平日 08:05 | `python run.py live` | 先等 07:35 的今日候選推上來（最多 80 分鐘；GitHub 排程常延遲，所以提早排程、程式自己等到 08:55），若手動已跑過當天選股，延遲的排程不會重複推播，再盤中即時監控候選（09:00 開盤後才判斷，試撮價不觸發）：接近進場／進場／停損／目標、漲跌幅跨階、大額成交、委買賣大單，以及做多候選的盤中策略（開盤量能、ORB 開盤區間突破、均價線回測不破、N字突破；09:05 前不發、接近漲停註明不追）→ Telegram；設定在 `config.json → live` |
+| 平日 08:05 | `python run.py live` | 先等 07:35 的今日候選推上來（最多 80 分鐘；GitHub 排程常延遲，所以提早排程、程式自己等到 08:55），若手動已跑過當天選股，延遲的排程不會重複推播，再盤中即時監控候選（09:00 開盤後才判斷，試撮價不觸發）：接近進場／進場／停損／目標、漲跌幅跨階、大額成交、委買賣大單，以及做多候選的盤中策略（開盤量能、ORB 開盤區間突破、均價線回測不破、N字突破；09:05 前不發、接近漲停註明不追）→ Discord；設定在 `config.json → live` |
 | 手動 | Actions → `extra` / `evening` | 只重抓附加資料並更新網站／收盤快照＋更新網站 |
 | 手動 | Actions → Tools → `diagnose` | 逐一探測每個資料來源、列出實際欄位、搜尋 swagger |
 | 手動 | Actions → Tools → `backfill` | 回補歷史快照（第一次上線必做），並補最近 20 個交易日缺的三大法人 |
 
 ## 上線步驟
 1. 建 repo，放入全部檔案（含 `.github/`）。
-2. Settings → Secrets → Actions：`TG_BOT_TOKEN`、`TG_CHAT_ID`。
+2. Discord 建一個收通知的頻道：頻道設定 → 整合 → Webhook → 新增 Webhook，複製網址；再到 repo Settings → Secrets → Actions 新增 `DISCORD_WEBHOOK_URL`（值就是該網址）。
 3. Settings → Pages：`main` 分支、`/docs`。
 4. Actions → **Tools → diagnose**：看 `docs/debug-diagnose.html`，把紅燈／黃燈一個個處理掉（見下表）。
 5. Actions → **Tools → backfill**（days=10）。
@@ -32,7 +32,7 @@
 | HTTP 403／429／逾時 | 步驟警告 | 調高 `request_delay`；仍失敗代表雲端 IP 被擋，改自架 runner／本機排程 |
 | 沒有候選 | 報告「篩選漏斗」看卡在哪一關 | `python run.py explain 2330` 逐條列出數值與門檻 |
 | 處置名單取不到 | `twse_punish`／`tpex_disposal` | 這兩份是必要名單，缺了會拒絕出候選（`required_exclusions`） |
-| Telegram 沒收到 | `telegram` 步驟 | 401=token 錯；chat not found=chat id 錯或沒對 bot 說過話 |
+| Discord 沒收到 | `discord` 步驟 | 404=webhook 已被刪除或網址錯；401/403=webhook 無效；429=送太頻繁。先確認 Secrets 有 `DISCORD_WEBHOOK_URL` |
 | 資料日期 ≠ 最近交易日 | `*_quotes` 步驟 | 來源還沒更新；調整排程時間 |
 | 歷史快照不足 | `check_history` | 跑 backfill |
 
@@ -61,7 +61,7 @@ K 線類由快照在瀏覽器計算；其餘由 `screen` 每天早上抓進 `dat
 
 ## 做空
 
-做空候選已停用（`dt/screen.py` 的 `SHORT_DEFAULT["enabled"] = False`；要恢復可在 config 加 `"short": {"enabled": true}`），網頁與 Telegram 不再顯示做空候選，盤中做空訊號也不會發出（沒有做空標的）。
+做空候選已停用（`dt/screen.py` 的 `SHORT_DEFAULT["enabled"] = False`；要恢復可在 config 加 `"short": {"enabled": true}`），網頁與 Discord 不再顯示做空候選，盤中做空訊號也不會發出（沒有做空標的）。
 
 ## 法人回補
 `python run.py backfill-inst --days 130`（workflow 手動選 backfill-inst）：上市 T86、上櫃櫃買 www 版依日期補快照缺的外資／投信。

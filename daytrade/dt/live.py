@@ -1,4 +1,4 @@
-"""盤中即時監控：輪詢證交所 MIS 即時行情，碰到條件就推 Telegram。
+"""盤中即時監控：輪詢證交所 MIS 即時行情，碰到條件就推 Discord（webhook）。
 
 監控對象：docs/picks.json 的做多／做空候選 ＋ config.live.watch 自訂代號。
 通知類型：
@@ -33,6 +33,7 @@ from collections import deque
 from datetime import datetime, timedelta
 from http.cookiejar import CookieJar
 
+from . import output
 from .debug import TZ, Run, die, redact
 
 LIVE_DEFAULT = {"poll_sec": 15, "start": "08:55", "open": "09:00", "end": "13:32", "pct_steps": [3, 5, 7, 9],
@@ -524,20 +525,17 @@ def resolve_ex(T):
     return ex + ["tse_t00.tw"]   # 加權指數：判斷大盤開低／開高走低
 
 
-def tg_send(text, stats):
-    token, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
-    if not (token and chat):
-        stats["tg_skipped"] += 1
+def dc_send(text, stats):
+    if not os.environ.get("DISCORD_WEBHOOK_URL"):
+        stats["dc_skipped"] += 1
         return False
-    # 純文字送出：股名或訊息裡有 & < > 時，HTML 模式會整則被 Telegram 拒收
-    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:3900], "disable_web_page_preview": "true"}).encode()
     try:
-        urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
+        output.post_discord(text, username="當沖即時監控")
         stats["sent"] += 1
         return True
     except Exception as ex:  # noqa: BLE001
-        stats["tg_fail"] += 1
-        stats["last_tg_error"] = redact(repr(ex))[:200]
+        stats["dc_fail"] += 1
+        stats["last_dc_error"] = redact(repr(ex))[:200]
         return False
 
 
@@ -549,7 +547,7 @@ def hm(s, base):
 def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
     run = Run("live")
     lc = live_cfg(cfg)
-    stats = {"polls": 0, "fail": 0, "max_streak": 0, "alerts": 0, "sent": 0, "tg_fail": 0, "tg_skipped": 0, "last_error": None, "last_tg_error": None}
+    stats = {"polls": 0, "fail": 0, "max_streak": 0, "alerts": 0, "sent": 0, "dc_fail": 0, "dc_skipped": 0, "last_error": None, "last_dc_error": None}
     run.stats = stats
     today = now_fn()
     if today.strftime("%Y-%m-%d") in cfg.get("skip_dates", []) or today.weekday() >= 5:
@@ -596,9 +594,9 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         if missing:
             st.warn(f"這些代號 MIS 沒回資料：{missing}", "確認代號與上市／上櫃")
     if run.failed_critical():
-        tg_send("⚠️ 即時監控啟動失敗：連不上 MIS，請看除錯報告 debug-live.html", stats)
+        dc_send("⚠️ 即時監控啟動失敗：連不上 MIS，請看除錯報告 debug-live.html", stats)
         return finish(run, stats)
-    tg_send(("⚠️ 注意：候選不是今天的（picks.json 日期 " + str(picks.get("tradeDate")) + "）\n" if stale else "") +
+    dc_send(("⚠️ 注意：候選不是今天的（picks.json 日期 " + str(picks.get("tradeDate")) + "）\n" if stale else "") +
             f"📡 即時監控啟動：{len(T)} 檔（做多 {sum(1 for t in T.values() if t['side'] == 'long')}、做空 "
             f"{sum(1 for t in T.values() if t['side'] == 'short')}、自訂 {sum(1 for t in T.values() if not t['side'])}），"
             f"到 {lc['end']}。通知：接近進場／進場／停損／目標、漲跌幅 ±{'/'.join(map(str, lc['pct_steps']))}%、"
@@ -619,15 +617,15 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             mis.ready = False
             if streak >= lc["max_failures"]:
                 if stats["polls"] == 0:
-                    tg_send(f"⚠️ 即時監控：連續失敗 {streak} 次、從未成功，已停止，請看除錯報告", stats)
+                    dc_send(f"⚠️ 即時監控：連續失敗 {streak} 次、從未成功，已停止，請看除錯報告", stats)
                     break
                 if not alerted:
                     alerted = True
-                    tg_send(f"⚠️ 即時監控：MIS 連續失敗 {streak} 次，持續重試中（{stats['last_error'][:120]}）", stats)
+                    dc_send(f"⚠️ 即時監控：MIS 連續失敗 {streak} 次，持續重試中（{stats['last_error'][:120]}）", stats)
             arr = None
         if arr is not None:
             if alerted:
-                tg_send(f"✅ 即時監控：MIS 恢復連線（中斷 {streak} 次）", stats)
+                dc_send(f"✅ 即時監控：MIS 恢復連線（中斷 {streak} 次）", stats)
             streak, alerted = 0, False
             stats["polls"] += 1
             ts = now_fn().timestamp()
@@ -645,7 +643,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                 active = active or q["v"] > 0
                 for text in texts:
                     stats["alerts"] += 1
-                    tg_send(text, stats)
+                    dc_send(text, stats)
                     print("🔔", text)
             quiet_polls = 0 if active else quiet_polls + 1
             if quiet_polls * lc["poll_sec"] > 900 and now_fn() > opening + timedelta(minutes=15):
@@ -673,7 +671,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
     ns = sum(e["type"] == "sig" for e in mon.events)
     if mon.index is None:
         run.note("MIS 沒回加權指數（t00），大盤開低／開高走低判斷停用")
-    tg_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則（大額成交 {nb}、委買賣大單 {nw}、策略訊號 {ns}）", stats)
+    dc_send(f"📴 即時監控結束：輪詢 {stats['polls']} 次、通知 {stats['alerts']} 則（大額成交 {nb}、委買賣大單 {nw}、策略訊號 {ns}）", stats)
     return finish(run, stats)
 
 
@@ -690,8 +688,8 @@ def finish(run, stats):
     with run.step("summary") as st:
         for k, v in stats.items():
             st.info(k, v)
-        if stats["tg_fail"]:
-            st.warn(f"Telegram 有 {stats['tg_fail']} 則送失敗：{stats['last_tg_error']}", "確認 TG_BOT_TOKEN / TG_CHAT_ID")
+        if stats["dc_fail"]:
+            st.warn(f"Discord 有 {stats['dc_fail']} 則送失敗：{stats['last_dc_error']}", "確認 DISCORD_WEBHOOK_URL 是否有效（webhook 被刪除會回 404）")
         if stats["fail"]:
             st.warn(f"MIS 輪詢失敗 {stats['fail']} 次，最後一次：{stats['last_error']}", "偶發可忽略；一直失敗看 mis_probe 步驟")
     run.write()

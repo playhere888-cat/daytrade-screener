@@ -22,7 +22,7 @@ def keep_n(cfg):
 
 def finish(run, notify_text=None, on_sent=None):
     """寫除錯報告；必要時推播；有關鍵步驟失敗就以非 0 結束（讓 Actions 變紅、寄信）。"""
-    if notify_text and output.send_telegram(run, notify_text) and on_sent:
+    if notify_text and output.send_discord(run, notify_text) and on_sent:
         on_sent()
     run.write()
     print(f"\n=== {run.name}: {run.summary()} ===")
@@ -35,6 +35,8 @@ def finish(run, notify_text=None, on_sent=None):
 # ---------- snapshot ----------
 def cmd_snapshot(cfg, args):
     run = Run("snapshot")
+    if (n := store.migrate_legacy()):
+        run.note(f"舊快照已轉成 gzip 格式：{n} 天")
     td = args.date or S.get_trading_date(run, cfg)
     if not td:
         return finish(run, "⚠️ 快照失敗：取不到最近交易日，請看除錯報告")
@@ -105,13 +107,16 @@ def mark_notified(d):
 
 def cmd_screen(cfg, args):
     run = Run("screen")
+    if (n := store.migrate_legacy()):
+        run.note(f"舊快照已轉成 gzip 格式：{n} 天")
     now = datetime.now(TZ)
     today = now.date()
     trade_date = args.date or today.isoformat()
     reason, warnings, result, excl, sectors = None, [], None, {}, {}
     if getattr(args, "next", False) and not args.date:
         # 前一晚就先選好「下一個交易日」的候選（GitHub 早上的排程常延遲 1 小時以上，趕不上開盤）
-        last = store.dates()[-1] if store.dates() else None
+        ds_all = store.dates()
+        last = ds_all[-1] if ds_all else None
         trade_date = next_trading_day(last, cfg) if last else today.isoformat()
         if trade_date < today.isoformat() or (trade_date == today.isoformat() and now.hour >= 9):
             run.note(f"最新快照 {last} 的下一個交易日 {trade_date} 已開盤或已過（今天收盤快照還沒存？），略過")
@@ -172,15 +177,18 @@ def cmd_screen(cfg, args):
         ext = load_ext()
         if not ext:
             warnings.append("沒有附加資料，「可當沖」無法檢查、營收加分停用")
-        with run.step("screen", critical=True) as st:
-            result = screen.run_screen(cfg, snaps, excl, sectors, trade_date, ext)
-            run.funnel = list(result["funnel"])
-            if result.get("shorts"):
-                run.funnel += [("—— 以下是做空 ——", "")] + [("【空】" + l, n) for l, n in result["shorts"]["funnel"]]
-                st.info("做空候選", [f"{p['symbol']}{p['name']}" for p in result["shorts"]["picks"]])
-            st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
-            if not result["picks"]:
-                st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
+        if reason:   # 必要排除名單沒取得：不出候選，也不用白算一輪篩選（漏斗會誤導除錯）
+            run.note("必要排除名單未取得，略過篩選計算")
+        else:
+            with run.step("screen", critical=True) as st:
+                result = screen.run_screen(cfg, snaps, excl, sectors, trade_date, ext)
+                run.funnel = list(result["funnel"])
+                if result.get("shorts"):
+                    run.funnel += [("—— 以下是做空 ——", "")] + [("【空】" + l, n) for l, n in result["shorts"]["funnel"]]
+                    st.info("做空候選", [f"{p['symbol']}{p['name']}" for p in result["shorts"]["picks"]])
+                st.info("候選", [f"{p['symbol']}{p['name']}" for p in result["picks"]])
+                if not result["picks"]:
+                    st.warn("沒有任何一檔通過全部條件", "看除錯報告的篩選漏斗；用 `python run.py explain 代號` 查單檔")
     if not reason:
         try:  # 處置／注意追蹤：失敗只影響查詢頁與風險標記
             disp = disposal.build(run, cfg, trade_date, latest["date"], store.dates())
@@ -193,7 +201,7 @@ def cmd_screen(cfg, args):
     except Exception as ex:  # noqa: BLE001
         run.note(f"總覽資料抓取失敗：{ex!r}"[:300])
     web.build_web(run, cfg)
-    text = output.telegram_text(trade_date, result, reason, warnings, run)
+    text = output.notify_text(trade_date, result, reason, warnings, run)
     if output.pages_url():
         text = text.replace("\n僅依公開資料", f'\n<a href="{output.pages_url()}#query">條件查詢</a>　<a href="{output.pages_url()}#disp">處置／注意</a>\n僅依公開資料', 1)
     code = finish(run, None if args.no_notify else text, on_sent=lambda: mark_notified(trade_date))
@@ -387,6 +395,9 @@ def cmd_backfill_inst(cfg, args):
     done = 0
     for d in ds:
         snap = store.load(d)
+        if not snap:
+            run.note(f"{d} 快照讀不到（檔案壞了），略過法人回補")
+            continue
         have = snap.get("inst") or {}
         mk = {q.get("market") for c, q in snap["quotes"].items() if c in have}
         if "TWSE" in mk and "TPEX" in mk:

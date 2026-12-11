@@ -47,6 +47,8 @@ class TDisp(unittest.TestCase):
     def test_helpers(self):
         self.assertEqual(disposal.parse_period("115/12/04～115/12/10"), ("2026-12-04", "2026-12-10"))
         self.assertEqual(disposal.parse_period("1151209~1151215"), ("2026-12-09", "2026-12-15"))
+        self.assertEqual(disposal.parse_period("2026-12-04~2026-12-10"), ("2026-12-04", "2026-12-10"))
+        self.assertEqual(disposal.parse_period("115/12/04-115/12/10"), ("2026-12-04", "2026-12-10"))
         self.assertEqual(disposal.parse_period("亂寫"), (None, None))
         self.assertEqual(disposal.match_minutes("約每二十分鐘撮合一次"), 20)
         self.assertEqual(disposal.match_minutes("(約每2分鐘撮合一次)"), 2)

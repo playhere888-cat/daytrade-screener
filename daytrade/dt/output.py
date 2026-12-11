@@ -1,8 +1,7 @@
-"""輸出：候選網頁、picks.json、Telegram 通知。"""
+"""輸出：候選網頁、picks.json、Discord 通知（webhook）。"""
 import html
 import json
 import os
-import urllib.parse
 import urllib.request
 
 from .debug import TZ, redact  # noqa: F401
@@ -68,53 +67,85 @@ td.en{{color:var(--en);font-weight:600}}
         f.write(page)
 
 
-def telegram_text(trade_date, result, reason, warnings, run, debug_link=True):
-    e = html.escape
-    L = [f"<b>當沖候選 {e(trade_date)}</b>" + (f"（資料日 {e(result['latest_date'])}）" if result else "")]
+def _md(s):
+    """Discord markdown 跳脫：股名裡的 *（如聖暉*）不要變成斜體標記。"""
+    return "".join("\\" + ch if ch in "\\*_`~" else ch for ch in str(s))
+
+
+def notify_text(trade_date, result, reason, warnings, run, debug_link=True):
+    L = [f"**當沖候選 {_md(trade_date)}**" + (f"（資料日 {_md(result['latest_date'])}）" if result else "")]
     if reason or not (result and result["picks"]):
         L.append("今天資料不足、暫不出候選。" if reason else "今天沒有任何一檔通過全部條件。")
         if reason:
-            L.append(e(reason))
+            L.append(_md(reason))
     else:
         for p in result["picks"]:
-            L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
+            L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n進 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
                      + (f"\n開盤在 {p['openMin']:g}～{p.get('openHi', p['openMax']):g} 才做（開低不做；開到進場價以上算跳空不追）" if p.get("openMin") is not None else "")
-                     + f"\n{e(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
+                     + f"\n{_md(p['reason'])}" + (f"\n單筆上限約 {p['posMax'][0]:,}～{p['posMax'][1]:,} 萬" if p.get("posMax") else ""))
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     if shorts:
-        L.append("\n<b>── 做空候選（先賣後買）──</b>")
+        L.append("\n**── 做空候選（先賣後買）──**")
         for p in shorts:
-            L.append(f"\n<b>{p['rank']}. {e(p['symbol'])} {e(p['name'])}</b> {e(p['sector'])}"
+            L.append(f"\n**{p['rank']}. {_md(p['symbol'])} {_md(p['name'])}** {_md(p['sector'])}"
                      f"\n空 {p['entryPrice']} ／ 損 {p['stopPrice']} ／ 標 {p['targetPrice']}｜風報比 {p['riskReward']}"
-                     f"\n{e(p['reason'])}")
+                     f"\n{_md(p['reason'])}")
         L.append("⚠️ 已排除不可當沖、暫停先賣後買的股票；平盤以下能否放空、借券請自行確認。")
     if warnings:
-        L.append("\n⚠️ " + "\n⚠️ ".join(e(w) for w in warnings))
+        L.append("\n⚠️ " + "\n⚠️ ".join(_md(w) for w in warnings))
     probs = run.problems()
     if probs:
-        L.append(f"\n🔧 除錯：{e(run.summary())}（" + "、".join(e(s.name) for s in probs[:6]) + "）")
+        L.append(f"\n🔧 除錯：{_md(run.summary())}（" + "、".join(_md(s.name) for s in probs[:6]) + "）")
     url = pages_url()
     if url:
-        L.append(f'\n<a href="{e(url)}">完整候選</a>' + (f'　<a href="{e(url)}debug-{run.name}.html">除錯報告</a>' if debug_link else ""))
-    L.append("\n" + e(DISCLAIMER))
-    return "\n".join(L)[:3900]
+        L.append(f"\n完整候選：{url}" + (f"\n除錯報告：{url}debug-{run.name}.html" if debug_link else ""))
+    L.append("\n" + DISCLAIMER)
+    return "\n".join(L)
 
 
-def send_telegram(run, text):
-    with run.step("telegram") as st:
-        token, chat = os.environ.get("TG_BOT_TOKEN"), os.environ.get("TG_CHAT_ID")
-        if not (token and chat):
-            st.warn("沒有設定 TG_BOT_TOKEN / TG_CHAT_ID，略過通知", "到 repo Settings → Secrets 新增")
+def _chunks(text, limit=1900):
+    """Discord 單則 content 上限 2000 字：沿換行切成多則，每則不超限。"""
+    out, cur = [], ""
+    for line in str(text).split("\n"):
+        while len(line) > limit:
+            if cur:
+                out.append(cur)
+                cur = ""
+            out.append(line[:limit])
+            line = line[limit:]
+        if cur and len(cur) + 1 + len(line) > limit:
+            out.append(cur)
+            cur = line
+        else:
+            cur = cur + "\n" + line if cur else line
+    if cur:
+        out.append(cur)
+    return out or [""]
+
+
+def post_discord(text, username="當沖候選"):
+    """POST 到 DISCORD_WEBHOOK_URL；成功回 True，失敗 raise。webhook 網址本身就是密鑰，錯誤訊息要經 redact。"""
+    url = os.environ.get("DISCORD_WEBHOOK_URL", "")
+    for chunk in _chunks(text):
+        data = json.dumps({"content": chunk, "username": username}, ensure_ascii=False).encode("utf-8")
+        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json", "User-Agent": "daytrade-screener"})
+        urllib.request.urlopen(req, timeout=20)
+    return True
+
+
+def send_discord(run, text):
+    with run.step("discord") as st:
+        if not os.environ.get("DISCORD_WEBHOOK_URL"):
+            st.warn("沒有設定 DISCORD_WEBHOOK_URL，略過通知",
+                    "Discord 頻道設定 → 整合 → Webhook 建一個，把網址加到 repo Settings → Secrets → Actions")
             return False
-        data = urllib.parse.urlencode({"chat_id": chat, "text": text, "parse_mode": "HTML",
-                                       "disable_web_page_preview": "true"}).encode()
         try:
-            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20)
+            post_discord(text)
             st.info("結果", "已送出")
             return True
         except Exception as ex:  # noqa: BLE001
             body = getattr(ex, "read", lambda: b"")()[:300]
-            st.fail(f"Telegram 失敗: {redact(repr(ex))} {redact(body)}",
-                    "401=token 錯；400 chat not found=chat id 錯或還沒對 bot 說過話；400 can't parse=訊息含非法 HTML")
+            st.fail(f"Discord 失敗: {redact(repr(ex))} {redact(body)}",
+                    "404=webhook 已刪除或網址錯；401/403=webhook 無效；429=送太頻繁，稍後再試")
             return False

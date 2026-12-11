@@ -40,11 +40,14 @@ def match_minutes(text):
 
 
 def parse_period(s):
-    """'115/12/04～115/12/10'、'1151209~1151215'、'115/12/07~115/12/15' → ('2026-12-04', '2026-12-10')。"""
-    parts = [p for p in re.split(r"\s*[～~至-]\s*", str(s or "").strip()) if p]
-    if len(parts) != 2:
+    """'115/12/04～115/12/10'、'1151209~1151215'、'2026-12-04~2026-12-10' → ('2026-12-04', '2026-12-10')。
+
+    直接找兩個日期 token，不要用 '-' 切字串：ISO 日期本身就有 '-'，切了會把日期拆碎。
+    """
+    toks = re.findall(r"\d{2,4}[/.\-]\d{1,2}[/.\-]\d{1,2}|\d{7,8}", str(s or ""))
+    if len(toks) != 2:
         return None, None
-    return roc_date(parts[0]), roc_date(parts[1])
+    return roc_date(toks[0]), roc_date(toks[1])
 
 
 def _clean_name(s):

@@ -1,8 +1,10 @@
 """資料來源：抓取 → 解析 → 正規化。每一步都寫進 debug.Run，失敗時說明「哪個網址、哪個欄位」。"""
 import json
 import re
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta
 
@@ -14,7 +16,10 @@ BLOCK_HINT = ("HTTP 403/429 或逾時：可能被擋雲端 IP 或請求太快 �
 HTML_HINT = "回傳 HTML 而不是 JSON：多半是網址改版或被擋。執行 `python run.py diagnose` 重新探測端點。"
 FIELD_HINT = ("欄位名稱對不上：執行 `python run.py diagnose` 看實際欄位，"
               "把對應名稱加進 config.json 的 field_aliases 即可，不用改程式。")
-_last_req = [0.0]
+# 請求間隔以「主機」為單位：同一主機兩次請求至少隔 request_delay 秒，
+# 不同主機（證交所／櫃買／集保）互不影響，切換主機不用白等。
+_last_req = {}
+_req_lock = threading.Lock()
 
 INDUSTRY = {
     "01": "水泥工業", "02": "食品工業", "03": "塑膠工業", "04": "紡織纖維", "05": "電機機械",
@@ -108,11 +113,13 @@ def extract_rows(obj, must=None):
 # ---------- HTTP ----------
 def http_get(st, url, cfg):
     gap, last = cfg.get("request_delay", 2.0), None
+    host = urllib.parse.urlsplit(url).netloc
     for attempt in range(cfg.get("retries", 2) + 1):
-        wait = gap - (time.time() - _last_req[0])
-        if wait > 0:
-            time.sleep(wait)
-        _last_req[0] = time.time()
+        with _req_lock:
+            wait = gap - (time.time() - _last_req.get(host, 0.0))
+            if wait > 0:
+                time.sleep(wait)
+            _last_req[host] = time.time()
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=cfg.get("timeout", 30)) as r:
                 body, ctype = r.read(), r.headers.get("Content-Type", "")

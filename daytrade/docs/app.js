@@ -51,11 +51,12 @@ function rsi(c, n) {
   for (i = 1; i <= n; i++) { var x = c[i] - c[i - 1]; if (x > 0) g += x; else l -= x; }
   g /= n; l /= n;
   for (i = n + 1; i < c.length; i++) { var y = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(y, 0)) / n; l = (l * (n - 1) + Math.max(-y, 0)) / n; }
+  if (g === 0 && l === 0) return 50;   // 全平盤：中性，不要誤判成過熱 100
   return l === 0 ? 100 : 100 - 100 / (1 + g / l);
 }
 function std(a) { var m = mean(a), s = 0; for (var i = 0; i < a.length; i++) s += (a[i] - m) * (a[i] - m); return Math.sqrt(s / a.length); }
 
-function prep(s, dates) {
+function prep(s, dates, dispOn) {
   var idx = [], i;
   for (i = 0; i < s.c.length; i++) if (s.c[i] != null && s.h[i] != null && s.l[i] != null) idx.push(i);
   var g = function (a) { return idx.map(function (j) { return a[j]; }); };
@@ -64,29 +65,37 @@ function prep(s, dates) {
            h: g(s.h), l: g(s.l), c: g(s.c), v: g(s.v).map(function (v) { return v || 0; }),
            t: g(s.t).map(function (v) { return v || 0; })};
   p.o = idx.map(function (j) { return s.o[j] == null ? s.c[j] : s.o[j]; });
+  p.dispOn = !!dispOn;
   p.ma = {};
   MA_PERIODS.forEach(function (n) { p.ma[n] = sma(p.c, n); });
   return p;
 }
 
-// 進場條件試算：與 Python dt/screen.py 的 evaluate() 同一套公式
-function plan(p, pr, D) {
+// 前 D 日平均振幅%（不含最新一天）：plan 與 metrics 共用同一套，至少 3 個振幅才算（資料太少不硬湊）
+function amp5Of(p, D) {
+  var L = p.c.length - 1, amp = [];
+  for (var j = Math.max(1, L - D); j < L; j++) if (p.c[j - 1] > 0) amp.push((p.h[j] - p.l[j]) / p.c[j - 1] * 100);
+  return amp.length >= 3 ? mean(amp) : null;
+}
+
+// 進場條件試算：與 Python dt/screen.py 的 evaluate() 同一套公式。lc＝做多設定（open_gap）；
+// 沒傳就退回全域 MARKET.long（瀏覽器），node 測試傳參數即可，不依賴全域。
+function plan(p, pr, D, lc) {
   var n = p.c.length;
   if (n < 2) return null;
   var L = n - 1, hi = p.h[L], lo = p.l[L];
   var entry = r2(hi + tick(hi));
-  var lowStop = roundDown(lo - tick(lo));
-  var stop = (entry * pr.low_stop_band[0] <= lowStop && lowStop <= entry * pr.low_stop_band[1]) ? lowStop : roundDown(entry * (1 - pr.stop_pct));
-  var swing = maxOf(p.h.slice(Math.max(0, n - (D + 1))));
-  var target = roundDown(Math.min(Math.max(swing, entry * (1 + pr.target_min_pct)), entry * (1 + pr.target_max_pct)));
-  var amp = [];   // 前 D 日平均振幅%（與 Python 的 amp5 相同：不含最新一天）
-  for (var j = Math.max(1, L - D); j < L; j++) if (p.c[j - 1] > 0) amp.push((p.h[j] - p.l[j]) / p.c[j - 1] * 100);
-  var amp5 = amp.length ? amp.reduce(function (a, b) { return a + b; }, 0) / amp.length : null;
+  var amp5 = amp5Of(p, D);
+  var stop, target, swing = maxOf(p.h.slice(Math.max(0, n - (D + 1))));
   if (pr.stop_amp && amp5) {
     stop = roundDown(entry * (1 - pr.stop_amp * amp5 / 100));
     target = roundDown(Math.min(entry * (1 + pr.target_amp * amp5 / 100), p.c[L] * 1.1));
+  } else {
+    var lowStop = roundDown(lo - tick(lo)), band = pr.low_stop_band || [0.97, 0.98];
+    stop = (entry * band[0] <= lowStop && lowStop <= entry * band[1]) ? lowStop : roundDown(entry * (1 - pr.stop_pct));
+    target = roundDown(Math.min(Math.max(swing, entry * (1 + pr.target_min_pct)), entry * (1 + pr.target_max_pct)));
   }
-  var g = (MARKET.long || {}).open_gap, c0 = p.c[L];
+  var g = ((lc || (typeof MARKET !== "undefined" && MARKET && MARKET.long) || {}).open_gap), c0 = p.c[L];
   var openMin = g ? roundUp(c0 * (1 + g[0] / 100)) : null, openMax = g ? roundDown(c0 * (1 + g[1] / 100)) : null;
   var valid = stop > 0 && stop < entry && entry < target;
   var rr = valid ? (target - entry) / (entry - stop) : null;
@@ -99,8 +108,8 @@ function planShort(p, sc, D) {
   if (n < 2) return null;
   var L = n - 1, hi = p.h[L], lo = p.l[L];
   var entry = r2(lo - tick(lo));
-  var highStop = roundUp(hi + tick(hi));
-  var stop = (entry * sc.high_stop_band[0] <= highStop && highStop <= entry * sc.high_stop_band[1]) ? highStop : roundUp(entry * (1 + sc.stop_pct));
+  var highStop = roundUp(hi + tick(hi)), band = sc.high_stop_band || [1.02, 1.03];
+  var stop = (entry * band[0] <= highStop && highStop <= entry * band[1]) ? highStop : roundUp(entry * (1 + sc.stop_pct));
   var swing = minOf(p.l.slice(Math.max(0, n - (D + 1))));
   var target = roundUp(Math.max(Math.min(swing, entry * (1 - sc.target_min_pct)), entry * (1 - sc.target_max_pct)));
   var valid = target > 0 && target < entry && entry < stop;
@@ -108,19 +117,17 @@ function planShort(p, sc, D) {
   return {entry: entry, stop: stop, target: target, rr: rr, swing: swing, ok: valid && rr >= sc.rr_min};
 }
 
-function metrics(p, crit, pr, sc) {
+function metrics(p, crit, pr, sc, lc) {
   var n = p.c.length;
   if (n < 2) return null;
   var L = n - 1, c = p.c[L], pc = p.pc != null ? p.pc : p.c[L - 1], D = crit.avg_days || 5, j;
   var m = {code: p.code, close: c, chg: pc ? (c - pc) / pc * 100 : null, turnover: p.t[L] / 100};
-  m.volRatio = null; m.amp5 = null;
+  m.volRatio = null;
   if (L >= D) {
     var pv = mean(p.v.slice(L - D, L));
     m.volRatio = pv > 0 ? p.v[L] / pv : null;
-    var amps = [];
-    for (j = L - D; j < L; j++) if (j >= 1 && p.c[j - 1]) amps.push((p.h[j] - p.l[j]) / p.c[j - 1] * 100);
-    m.amp5 = amps.length >= D ? mean(amps) : null;
   }
+  m.amp5 = amp5Of(p, D);
   MA_PERIODS.forEach(function (k) {
     var v = p.ma[k][L];
     m["ma" + k] = v; m["aboveMa" + k] = v != null ? c > v : null;
@@ -148,8 +155,9 @@ function metrics(p, crit, pr, sc) {
   m.excluded = p.x.length > 0;
   m.foreign = p.f; m.trust = p.i;
   m.mkt = p.mkt; m.sec = p.sec;
-  var pl = plan(p, pr, D);
+  var pl = plan(p, pr, D, lc);
   m.entry = pl.entry; m.stop = pl.stop; m.target = pl.target; m.rr = pl.rr; m.planOk = pl.ok;
+  m.limGap = pl.entry > 0 ? (c * 1.1 / pl.entry - 1) * 100 : null;   // 進場價離隔天漲停的距離%（Python 要求 entry ≤ 漲停×0.98，即此值 ≥ 2.04）
   var rng = p.h[L] - p.l[L];
   m.closePos = rng > 0 ? (c - p.l[L]) / rng : null;
   m.bear = (m.ma5 != null && m.ma10 != null && m.ma20 != null && m.ma60 != null) ? (m.ma5 < m.ma10 && m.ma10 < m.ma20 && m.ma20 < m.ma60) : null;
@@ -195,6 +203,7 @@ function metrics(p, crit, pr, sc) {
   ["cap", "dt", "dts", "big", "bigChg", "holders", "holdersChg", "f5", "i5", "fDays", "iDays", "mg", "mgChg", "ss", "ssChg", "msr",
    "pe", "pb", "dy", "eps", "rev", "revYoY", "revMoM", "revCumYoY"].forEach(function (k) { m[k] = e[k] == null ? null : e[k]; });
   m.turnoverRate = e.sh ? p.v[L] / e.sh * 100 : null;  // 週轉率＝成交張數／發行張數
+  m.dtOk = m.dt == null ? true : m.dt;   // 可現股當沖；沒有附加資料時視為可以（與 Python 篩選一致）
   // 處置／注意（p.dispOn＝有處置追蹤資料；沒有記錄的股票就是 0 次／否）
   var ds = e.disp || {};
   if (p.dispOn || e.disp) {
@@ -358,6 +367,8 @@ var FIELDS = [
   {g: "disp", k: "exitedDisp", label: "近期剛出關（10天內）", t: "bool"},
   {g: "plan", k: "rr", label: "做多風報比（試算）", t: "num", u: ""},
   {g: "plan", k: "planOk", label: "做多試算達標（風報比）", t: "bool"},
+  {g: "plan", k: "limGap", label: "進場離漲停距離", t: "num", u: "%"},
+  {g: "plan", k: "dtOk", label: "可現股當沖（無資料視為可）", t: "bool"},
   {g: "plan", k: "rrShort", label: "做空風報比（試算）", t: "num", u: ""},
   {g: "plan", k: "planOkShort", label: "做空試算達標（風報比）", t: "bool"}
 ];
@@ -370,9 +381,10 @@ function matchRule(m, r) {
   if (f.t === "bool") return v === (r.val === true);
   if (f.t === "select") return r.op === "!=" ? v !== r.val : v === r.val;
   var a = Number(r.val), b = Number(r.val2);
+  if (r.val === "" || r.val == null || !isFinite(a)) return false;   // 欄位清空/打錯：不要把 Number("")=0 當門檻
   if (r.op === ">=") return v >= a;
   if (r.op === "<=") return v <= a;
-  if (r.op === "between") return v >= Math.min(a, b) && v <= Math.max(a, b);
+  if (r.op === "between") return r.val2 !== "" && r.val2 != null && isFinite(b) && v >= Math.min(a, b) && v <= Math.max(a, b);
   return false;
 }
 function matchAll(m, rules) { return rules.every(function (r) { return matchRule(m, r); }); }
@@ -383,8 +395,9 @@ function presets(crit, sc, lc) {
   return [
     {name: "今日候選規則", rules: [
       {k: "turnover", op: ">=", val: crit.turnover_min_yi}, {k: "volRatio", op: ">=", val: crit.vol_ratio_min},
-      {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "limitDown", val: false},
-      {k: "chg", op: ">=", val: lc.chg_min}, {k: "closePos", op: ">=", val: lc.close_pos_min}, {k: "planOk", val: true}]},
+      {k: "amp5", op: ">=", val: crit.amp5_min}, {k: "excluded", val: false}, {k: "dtOk", val: true}, {k: "limitDown", val: false},
+      {k: "chg", op: ">=", val: lc.chg_min}, {k: "closePos", op: ">=", val: lc.close_pos_min},
+      {k: "limGap", op: ">=", val: 2.04}, {k: "planOk", val: true}]},
     {name: "跌破支撐", rules: [
       {k: "turnover", op: ">=", val: 1}, {k: "volRatio", op: ">=", val: 2}, {k: "breakdown20", val: true}, {k: "excluded", val: false}]},
     {name: "空頭排列", rules: [
@@ -421,7 +434,7 @@ function presets(crit, sc, lc) {
   ];
 }
 
-var DT = {sma: sma, tick: tick, roundDown: roundDown, roundUp: roundUp, prep: prep, plan: plan, planShort: planShort, metrics: metrics, levels: levels,
+var DT = {sma: sma, tick: tick, roundDown: roundDown, roundUp: roundUp, prep: prep, plan: plan, planShort: planShort, metrics: metrics, amp5Of: amp5Of, levels: levels,
           FIELDS: FIELDS, GROUPS: GROUPS, FIELD_BY_KEY: FIELD_BY_KEY, macd: macd, kd: kd, rsi: rsi, ema: ema, matchRule: matchRule, matchAll: matchAll, presets: presets,
           MA_PERIODS: MA_PERIODS};
 root.DT = DT;
@@ -482,21 +495,28 @@ async function init() {
                                  fetch("data/review.json", {cache: "no-cache"}).catch(function () { return null; })]);
     if (!res[0].ok) throw new Error("data/market.json HTTP " + res[0].status);
     MARKET = await res[0].json();
-    PICKS = res[1] && res[1].ok ? await res[1].json() : null;
+    try { PICKS = res[1] && res[1].ok ? await res[1].json() : null; } catch (e) { PICKS = null; }   // picks 壞了只影響候選頁，不要拖垮全站
     try { LIVE = res[2] && res[2].ok ? await res[2].json() : null; } catch (e) { LIVE = null; }
     try { REVIEW = res[3] && res[3].ok ? await res[3].json() : null; } catch (e) { REVIEW = null; }
   } catch (e) {
     app.textContent = "資料載入失敗：" + e.message + "。請到 GitHub Actions 執行 backfill 或 snapshot 產生資料。";
     return;
   }
-  var crit = critOf();
+  if (!MARKET || !Array.isArray(MARKET.stocks) || !Array.isArray(MARKET.dates) || !MARKET.criteria || !MARKET.price || !MARKET.short) {
+    app.textContent = "資料格式不完整（market.json 缺少必要欄位）。請到 GitHub Actions 重新執行 snapshot 產生資料。";
+    return;
+  }
+  if (PICKS) { PICKS.picks = Array.isArray(PICKS.picks) ? PICKS.picks : []; PICKS.shorts = Array.isArray(PICKS.shorts) ? PICKS.shorts : []; }
+  var crit = critOf(), skipped = 0;
   MARKET.stocks.forEach(function (s) {
-    var p = prep(s, MARKET.dates);
-    if (p.c.length < 2) return;
-    p.dispOn = !!MARKET.disp;
-    var m = metrics(p, crit, MARKET.price, MARKET.short);
-    STOCKS.push({p: p, m: m}); BY_CODE[p.code] = STOCKS[STOCKS.length - 1];
+    try {   // 單檔資料壞了就跳過那一檔，不要讓全站停在「載入中…」
+      var p = prep(s, MARKET.dates, !!MARKET.disp);
+      if (p.c.length < 2) return;
+      var m = metrics(p, crit, MARKET.price, MARKET.short, MARKET.long);
+      STOCKS.push({p: p, m: m}); BY_CODE[p.code] = STOCKS[STOCKS.length - 1];
+    } catch (e) { skipped++; if (window.console) console.warn("跳過一檔資料異常的股票", s && s.code, e); }
   });
+  if (skipped && window.console) console.warn("共有 " + skipped + " 檔股票資料異常被跳過");
   if (PICKS && PICKS.picks) PICKS.picks.forEach(function (x) { PICK_BY_CODE[x.symbol] = x; });
   if (PICKS && PICKS.shorts) PICKS.shorts.forEach(function (x) { SHORT_BY_CODE[x.symbol] = x; });
   try { var saved = JSON.parse(localStorage.getItem("dt_rules2") || "null"); if (saved && saved.length) state.rules = saved; } catch (e) {}
@@ -776,7 +796,7 @@ function ovPicks(box) {
   var nd = MARKET.disp ? (MARKET.disp.active || []).length : 0, nr = MARKET.disp ? (MARKET.disp.risk || []).length : 0;
   var c = ovCard("那我該看哪幾檔？", "");
   var go = function (label, sub, t) { return h("div", {class: "go", onclick: function () { goTab(t); }}, h("div", {}, h("b", {}, label), h("div", {class: "meta small"}, sub)), h("span", {class: "meta"}, "›")); };
-  c.appendChild(go("今日當沖候選", "做多 " + nL + " 檔", "picks"));
+  c.appendChild(go("今日當沖候選", "做多 " + nL + " 檔" + (nS ? "・做空 " + nS + " 檔" : ""), "picks"));
   c.appendChild(go("處置／注意", "處置中 " + nd + " 檔、再注意就處置 " + nr + " 檔", "disp"));
   c.appendChild(go("自己篩選", "用條件找股票", "query"));
   box.appendChild(c);
@@ -808,7 +828,7 @@ function ovLive(box) {
     h("div", {}, LIVE.events.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
         e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "")) :
-        e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: /偏買|外盤/.test(e.lean) ? "up" : /偏賣|內盤/.test(e.lean) ? "down" : ""}, e.lean))
+        e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: /均衡/.test(e.lean || "") ? "" : /偏買|外盤/.test(e.lean || "") ? "up" : /偏賣|內盤/.test(e.lean || "") ? "down" : ""}, e.lean))
           : h("span", {}, (e.side === "bid" ? "委買 " : "委賣 ") + fi(e.size) + " 張 @" + e.price, h("span", {class: "meta"}, "（" + fmt1(e.val / 1e8) + " 億）")),
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
     }))));
@@ -1030,7 +1050,7 @@ function renderInst() {
 }
 
 // ---------- 查詢個股 ----------
-function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) { return []; } }
+function lsGet(k) { try { var v = JSON.parse(localStorage.getItem(k) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function addRecent(code) { lsSet("dt_recent", [code].concat(lsGet("dt_recent").filter(function (c) { return c !== code; })).slice(0, 12)); }
 function isWatched(code) { return lsGet("dt_watch").indexOf(code) >= 0; }
@@ -1109,7 +1129,7 @@ function rulesBox() {
         li("開盤濾網：開盤價在昨收的平盤～+3% 之間、而且還沒到進場價才做；開低（弱）不做，開盤就已越過進場價算跳空不追（回測：跳空改成開盤直接進場、或放寬到開低 1～2%，結果都更差）。昨天收在最高（例如漲停）的候選，等於只剩平盤開出才做。盤中監控 09:00 會通知「今天不做」或「跳空不追」"),
         li("昨日漲停的會標「昨日漲停」：隔天常跳空，開高不追"),
         li("以上價位與開盤濾網依過去約 125 個交易日回測調整；日 K 回測無法知道盤中先後，結果僅供參考")]),
-      h("h4", {}, "盤中策略提醒（Telegram，只對做多候選）"),
+      h("h4", {}, "盤中策略提醒（Discord，只對做多候選）"),
       h("ul", {class: "small"}, [
         li("09:05 前不發策略訊號，避開開盤前幾分鐘的情緒追價"),
         li("🔊 開盤量能：開盤 15 分鐘成交值達近5日均量 20% 以上"),
@@ -1125,7 +1145,7 @@ function renderPicks() {
   if (!PICKS) { box.appendChild(h("p", {class: "note"}, "還沒有 picks.json（等第一次 screen 執行後產生）。")); return box; }
   if (PICKS.reason) box.appendChild(h("p", {class: "note"}, PICKS.reason));
   (PICKS.warnings || []).forEach(function (w) { box.appendChild(h("p", {class: "warn"}, "⚠️ " + w)); });
-  if (!PICKS.picks.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
+  if (!PICKS.picks.length && !PICKS.shorts.length) box.appendChild(h("p", {class: "note"}, PICKS.reason ? "今天資料不足、暫不出候選。" : "今天沒有任何一檔通過全部條件。"));
   var view = "compact";
   try { view = localStorage.getItem("dt_picks_view") || "compact"; } catch (e) {}
   box.appendChild(h("div", {class: "chips"}, [["compact", "精簡"], ["card", "詳細"]].map(function (v) {
@@ -1148,6 +1168,7 @@ function renderPicks() {
       return h("div", {class: "wrap"}, t);
     };
     box.appendChild(PICKS.picks.length ? table(PICKS.picks, "long") : h("p", {class: "note"}, "今天沒有做多候選。"));
+    if (PICKS.shorts.length) { box.appendChild(h("h3", {}, "做空候選（先賣後買）")); box.appendChild(table(PICKS.shorts, "short")); }
     box.appendChild(h("p", {class: "note"}, "點一檔看 K 線與進場條件；切到「詳細」看入選理由。"));
     box.appendChild(reviewBox());
     box.appendChild(rulesBox());
@@ -1165,6 +1186,10 @@ function renderPicks() {
       h("div", {class: "chips"}, (x.tags || []).map(function (t) { return h("span", {class: "chip"}, t); })));
   };
   PICKS.picks.forEach(function (x) { box.appendChild(pickCard(x, "long")); });
+  if (PICKS.shorts.length) {
+    box.appendChild(h("h3", {}, "做空候選（先賣後買）"));
+    PICKS.shorts.forEach(function (x) { box.appendChild(pickCard(x, "short")); });
+  }
   box.appendChild(reviewBox());
   box.appendChild(rulesBox());
   return box;
@@ -1208,7 +1233,7 @@ function reviewBox() {
       t.appendChild(h("tr", {onclick: function () { if (BY_CODE[r.symbol]) openDetail(r.symbol, side); }},
         h("td", {}, h("b", {}, r.symbol), " " + r.name,
           h("div", {class: "tag"}, "開" + n(r.open) + " 高" + n(r.high) + " 低" + n(r.low) + " 收" + n(r.close))),
-        h("td", {}, L[0] + " " + L[1], h("div", {class: "tag"}, h("span", {class: "en"}, n(r.entry)), tr ? " → " + n(r.exit) : "")),
+        h("td", {}, L[0] + " " + L[1] + (r.amb ? "*" : ""), h("div", {class: "tag"}, h("span", {class: "en"}, n(r.entry)), tr ? " → " + n(r.exit) : "")),
         h("td", {class: tr ? rvCls(r.net) : ""}, tr ? money(r.net) : "—",
           tr ? h("div", {class: "tag " + rvCls(r.pct)}, (r.pct > 0 ? "+" : "") + f2(r.pct) + "%") : null)));
     });
@@ -1217,6 +1242,8 @@ function reviewBox() {
   };
   if (D.longs.length) tbl(D.longs, "long", D.sumLong).forEach(function (e) { box.appendChild(e); });
   if (D.shorts.length) tbl(D.shorts, "short", D.sumShort).forEach(function (e) { box.appendChild(e); });
+  if (D.longs.concat(D.shorts).some(function (r) { return r.amb; }))
+    box.appendChild(h("p", {class: "note"}, "＊停損與目標同日都碰到，先後順序是日 K 推估的，結果僅供參考。"));
   if (days.length > 1) {
     var tot = 0, tr = 0, win = 0;
     days.forEach(function (d) { tot += d.sum.net; tr += d.sum.trades; win += d.sum.win; });
@@ -1235,8 +1262,8 @@ function renderDisp() {
   box.appendChild(h("h2", {class: "ptitle"}, "注意／處置"));
   if (!D) { box.appendChild(h("p", {class: "note"}, "還沒有處置／注意資料（等下一次 screen 執行後產生）。")); return box; }
   var sub = state.dispTab || "in";
-  var lists = {in: D.active || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
-  var names = {in: "處置中", risk: "再注意就處置", noticed: "最新注意", exited: "近期出關"};
+  var lists = {in: D.active || [], upcoming: D.upcoming || [], risk: D.risk || [], noticed: D.noticed || [], exited: D.exited || []};
+  var names = {in: "處置中", upcoming: "即將處置", risk: "再注意就處置", noticed: "最新注意", exited: "近期出關"};
   box.appendChild(h("p", {class: "note"}, "公告資料至 " + md(MARKET.dispDate) + "（盤後公告）。處置中的股票分盤撮合、大額需預收款券，當沖幾乎做不了；「再注意就處置」是交易所公布的名單，明天起可能進處置。"));
   box.appendChild(h("div", {class: "chips"}, Object.keys(names).map(function (k) {
     return h("button", {class: "chip btn" + (sub === k ? " on" : ""), onclick: function () { state.dispTab = k; render(); }}, names[k] + " " + lists[k].length); })));
@@ -1247,6 +1274,8 @@ function renderDisp() {
     var line;
     if (sub === "in") line = [h("span", {class: "pill bad"}, (r.minutes ? r.minutes + "分盤" : "分盤撮合") + (r.level === 2 ? "・第二次" : "")),
       "處置期 " + md(r.start) + " - " + md(r.end) + "｜還剩 " + (r.daysLeft || "?") + " 個交易日（含今天）", r.reason ? "｜" + r.reason : ""];
+    else if (sub === "upcoming") line = [h("span", {class: "pill bad"}, md(r.start) + " 起處置" + (r.minutes ? "・" + r.minutes + "分盤" : "") + (r.level === 2 ? "・第二次" : "")),
+      "處置期 " + md(r.start) + " - " + md(r.end), r.reason ? "｜" + r.reason : ""];
     else if (sub === "risk") line = [h("span", {class: "pill"}, "最快 " + md(r.earliest) + " 起處置" + (r.second ? "（第二次）" : "")), r.text || ""];
     else if (sub === "noticed") line = ["連續注意 " + r.cons + " 天｜近10日 " + r.c10 + " 次｜近30日 " + r.c30 + " 次"];
     else line = [h("span", {class: "pill ok"}, md(r.end) + " 出關"), "處置期 " + md(r.start) + " - " + md(r.end) + (r.minutes ? "｜" + r.minutes + "分盤" : "")];
@@ -1327,8 +1356,9 @@ function ruleRow(r, idx) {
     var selO = h("select", {onchange: function () { r.op = selO.value; saveRules(); render(); }},
       [[">=", "大於等於"], ["<=", "小於等於"], ["between", "介於"]].map(function (o) { return h("option", {value: o[0], selected: o[0] === r.op}, o[1]); }));
     row.appendChild(selO);
-    row.appendChild(h("input", {type: "number", step: "any", value: r.val, onchange: function (e) { r.val = e.target.value; upd(); }}));
-    if (r.op === "between") row.appendChild(h("input", {type: "number", step: "any", value: r.val2, onchange: function (e) { r.val2 = e.target.value; upd(); }}));
+    var deb = null, onNum = function (key) { return function (e) { r[key] = e.target.value; clearTimeout(deb); deb = setTimeout(upd, 300); }; };
+    row.appendChild(h("input", {type: "number", step: "any", value: r.val, oninput: onNum("val")}));
+    if (r.op === "between") row.appendChild(h("input", {type: "number", step: "any", value: r.val2, oninput: onNum("val2")}));
     if (f.u) row.appendChild(h("span", {class: "unit"}, f.u));
   } else if (f.t === "bool") {
     var selB = h("select", {onchange: function () { r.val = selB.value === "1"; upd(); }},
@@ -1413,7 +1443,7 @@ function openDetail(code, side) {
   if (!s) return;
   addRecent(code);
   var pr = MARKET.price, sc = MARKET.short, D = MARKET.criteria.avg_days;
-  var pl = plan(s.p, pr, D), ps = planShort(s.p, sc, D);
+  var pl = plan(s.p, pr, D, MARKET.long), ps = planShort(s.p, sc, D);
   var pickL = PICK_BY_CODE[code], pickS = SHORT_BY_CODE[code];
   if (pickL) pl = {entry: pickL.entryPrice, stop: pickL.stopPrice, target: pickL.targetPrice, rr: pickL.riskReward, swing: pl.swing, ok: true};
   if (pickS) ps = {entry: pickS.entryPrice, stop: pickS.stopPrice, target: pickS.targetPrice, rr: pickS.riskReward, swing: ps.swing, ok: true};
@@ -1459,7 +1489,7 @@ function buildOverlay() {
   ctr.appendChild(chip("做空試算", CH.side === "short", function () { setSide("short"); }));
   ctr.appendChild(chip("＋放大", false, function () { zoomBy(0.75); }));
   ctr.appendChild(chip("－縮小", false, function () { zoomBy(1.33); }));
-  ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(120, p.c.length); redrawChart(); }));
+  ctr.appendChild(chip("重設", false, function () { CH.e = null; CH.N = Math.min(90, p.c.length); redrawChart(); }));
   overlay.appendChild(ctr);
   overlay.appendChild(h("div", {class: "info", id: "info"}, " "));
   var cv = h("canvas", {id: "chart"});

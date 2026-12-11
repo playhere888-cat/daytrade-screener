@@ -105,6 +105,8 @@ def fetch_tdcc(run, cfg):
         st.info("檔數", len(big))
         if not big:
             die(st, "集保資料解析後 0 檔")
+        if not date:
+            die(st, "集保資料日期欄位看不懂，無法排週次", "看 debug/raw 的第一欄日期格式，roc_date 可能要補格式")
         res = {"date": date, "big": big, "holders": holders}
     return res
 
@@ -168,7 +170,7 @@ def fetch_extra(run, cfg):
     td = fetch_tdcc(run, cfg)
     if td:
         hist = _load(TDCC_PATH, {"weeks": []})
-        weeks = [w for w in hist["weeks"] if w["date"] != td["date"]] + [td]
+        weeks = [w for w in hist["weeks"] if w.get("date") and w["date"] != td["date"]] + [td]
         weeks = sorted(weeks, key=lambda w: w["date"])[-TDCC_KEEP:]
         os.makedirs("data", exist_ok=True)
         with open(TDCC_PATH, "w", encoding="utf-8") as f:
