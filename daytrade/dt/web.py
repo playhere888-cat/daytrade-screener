@@ -295,7 +295,7 @@ EXPLORE_HTML = r'''<!doctype html>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1c1e21;--mute:#6b7280;--line:#8883;--grid:#8883;--up:#e03131;--down:#2b8a3e;--accent:#1c7ed6;--en:#1971c2}
 @media(prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--fg:#e8eaee;--mute:#9aa0aa;--accent:#4dabf7;--up:#ff6b6b;--down:#51cf66;--en:#4dabf7}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto Sans TC",sans-serif}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,"Noto Sans TC",sans-serif}
 #app{max-width:980px;margin:0 auto;padding:14px 12px calc(84px + env(safe-area-inset-bottom))}
 .bnav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -324,7 +324,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"Noto
 .src{font-size:11px;color:var(--mute);line-height:1.5;margin:4px 0 0}.src a{color:var(--mute)}
 .seg2{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:3px;margin:6px 0}.seg2 button{flex:1;border:0;background:none;padding:7px 0;border-radius:8px;font-size:14px;color:var(--fg)}
 .seg2 button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 2px #0002}.instp h2{font-size:1.1rem;margin:4px 0 8px}
-table.irk{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;font-size:13px}table.irk th{font-weight:400;color:var(--mute);text-align:right;padding:6px}
+table.irk{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;font-size:12px}table.irk th{font-weight:400;color:var(--mute);text-align:right;padding:6px}
 table.irk td{padding:6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}table.irk td:nth-child(2),table.irk th:nth-child(2){text-align:left;white-space:normal}
 table.irk tr.clk{cursor:pointer}
 .chip.btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}#pickerTop{scroll-margin-top:12px}.rule .rl{flex:1 1 auto;font-size:13px;font-weight:600}.grp .rule{margin:6px 0;background:var(--bg)}
@@ -341,7 +341,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0;border:1px solid var(--line);cursor:pointer}
 .row1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
 .nums{display:flex;flex-wrap:wrap;gap:6px 16px;margin:6px 0}.sub{color:var(--mute);font-size:13px}
-.tag{font-size:12px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}.lq{display:block;font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap}.lq:empty{display:none}.stk .tag{white-space:nowrap}
+.tag{font-size:11px;color:var(--mute)}.up{color:var(--up)}.down{color:var(--down)}.en{color:var(--en);font-weight:600}.lq{display:block;font-size:11.5px;font-weight:600;margin-top:2px;white-space:nowrap}.lq:empty{display:none}.stk .tag{white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .brd{margin:2px 0 10px}.brd .bh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px}
 .sbar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line)}.sbar i{display:block;height:100%}
@@ -380,7 +380,7 @@ h1{font-size:1.25rem;margin:4px 0}h3{font-size:.95rem;margin:0 0 6px}
 .grp summary::-webkit-details-marker{display:none}.grp summary::after{content:"▾";position:absolute;right:12px;top:12px;color:var(--mute)}.grp[open] summary::after{content:"▴"}
 .grp[open] summary{border-bottom:1px solid var(--line)}.grp .chips{padding:8px 10px}
 .gname{font-weight:600;font-size:14px}.gsub{font-size:12px;color:var(--mute)}.btn.wide{width:100%;margin-top:6px}
-.wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:13px}
+.wrap{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;background:var(--card);font-size:12px}
 .tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl tr{cursor:pointer}
 .tbl.picks th,.tbl.picks td{padding:6px 5px;vertical-align:top}.tbl.picks th:nth-child(2),.tbl.picks td:nth-child(2){text-align:left;white-space:normal;min-width:132px}.tbl.picks td{padding:6px 4px}
