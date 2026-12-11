@@ -12,6 +12,7 @@ import io
 import json
 import os
 import re
+import time
 from datetime import date, datetime, timedelta
 
 from . import sources as S
@@ -417,9 +418,9 @@ def fetch_txo(run, cfg, spot):
                 q["QuoteList"].extend(_fresh)
                 if len(_fresh) < 20:
                     break
-        except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
-            st.warn(f"TXO 行情未取得：{ex}"[:160])
-            return None
+        except Exception as ex:  # noqa: BLE001 即時清單失敗（429 等）不放棄：改走下方結算 CSV 備援
+            st.warn(f"TXO 即時行情未取得，改用結算 CSV 備援：{ex}"[:160])
+            q = {"QuoteList": []}
         rows = []
         for x in q.get("QuoteList") or []:
             sid = x.get("SymbolID", "")
@@ -518,16 +519,28 @@ def fetch_txo(run, cfg, spot):
                 _d = datetime.now()
                 for _back in range(5):
                     _qd = (_d - timedelta(days=_back)).strftime("%Y/%m/%d")
-                    try:
-                        _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
-                                           {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
-                    except Exception as _ex:   # 連線中斷時用已讀到的部分；查無資料換前一天
-                        import http.client as _hc, csv as _csvmod, io as _io
-                        if isinstance(_ex, _hc.IncompleteRead) and _ex.partial:
-                            _csv = list(_csvmod.reader(_io.StringIO(_ex.partial.decode("cp950", errors="replace"))))
-                        else:
-                            st.info("txo結算CSV", f"{_qd} {_ex}"[:100])
-                            continue
+                    _csv = None
+                    for _att in range(2):   # HTML 限流頁等暫時性失敗，同日重試一次再換前一天
+                        try:
+                            _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
+                                               {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
+                            break
+                        except Exception as _ex:   # 連線中斷時用已讀到的部分；查無資料換前一天
+                            import http.client as _hc, csv as _csvmod, io as _io
+                            if isinstance(_ex, _hc.IncompleteRead) and _ex.partial:
+                                _txt = _ex.partial.decode("cp950", errors="replace")
+                                if _txt.lstrip().startswith("<"):   # 中斷的是 HTML 擋頁而非 CSV：當暫時性失敗重試
+                                    st.info("txo結算CSV", f"{_qd} 第{_att + 1}次 回傳 HTML（限流頁）")
+                                    if _att == 0:
+                                        time.sleep(3)
+                                    continue
+                                _csv = list(_csvmod.reader(_io.StringIO(_txt)))
+                                break
+                            st.info("txo結算CSV", f"{_qd} 第{_att + 1}次 {_ex}"[:100])
+                            if _att == 0:
+                                time.sleep(3)
+                    if not _csv:
+                        continue
                     _hdr = [c.strip() for c in _csv[0]] if _csv else []
                     def _col(*names):
                         for n in names:
@@ -536,6 +549,7 @@ def fetch_txo(run, cfg, spot):
                         return None
                     _ci = {k: _col(*v) for k, v in {"exp": ("到期月份(週別)", "到期月份"), "strike": ("履約價",), "cp": ("買賣權",), "settle": ("結算價",), "last": ("最後成交價",)}.items()}
                     if _ci["strike"] is None or _ci["cp"] is None:
+                        st.info("txo結算CSV", f"{_qd} 欄位無法辨識：{_hdr[:8]}"[:140])
                         continue
                     _added = 0
                     for _r in _csv[1:]:
