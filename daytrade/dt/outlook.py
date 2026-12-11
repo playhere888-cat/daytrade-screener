@@ -407,26 +407,15 @@ def fetch_txo(run, cfg, spot):
             from .overview import _taifex
             q = {"QuoteList": []}
             _seen = set()
-            _ym = datetime.now().strftime("%Y%m")
-            # TAIFEX 清單預設只回買權；逐一試賣權查詢參數組合並合併
-            for _extra in ({}, {"CP": "P"}, {"CallPut": "P"}, {"ExpireMonth": _ym}, {"CP": "P", "ExpireMonth": _ym}, {"KindID": "2"}):
-                _got_p = False
-                for _pg in range(1, 4):
-                    _body = {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
-                             "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}
-                    _body.update(_extra)
-                    _q = _taifex(st, "getQuoteList", _body, cfg)
-                    _rows = _q.get("QuoteList") or []
-                    _fresh = [x for x in _rows if x.get("SymbolID") not in _seen]
-                    for x in _fresh:
-                        _seen.add(x.get("SymbolID"))
-                        if re.search(r"\dP\d", str(x.get("SymbolID") or "")):
-                            _got_p = True
-                    q["QuoteList"].extend(_fresh)
-                    if len(_fresh) < 20:
-                        break
-                st.info("txo查詢", f"{_extra} 新筆 {len(_fresh)} 賣權 {_got_p}")
-                if _got_p:
+            for _pg in range(1, 7):
+                _q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                                                  "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}, cfg)
+                _rows = _q.get("QuoteList") or []
+                _fresh = [x for x in _rows if x.get("SymbolID") not in _seen]
+                for x in _fresh:
+                    _seen.add(x.get("SymbolID"))
+                q["QuoteList"].extend(_fresh)
+                if len(_fresh) < 20:
                     break
         except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
             st.warn(f"TXO 行情未取得：{ex}"[:160])
@@ -467,6 +456,45 @@ def fetch_txo(run, cfg, spot):
                              "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
         from collections import Counter as _C
         st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}")
+        if not any(r["cp"] == "P" for r in rows):
+            try:
+                from .overview import _taifex_csv
+                _d = datetime.now()
+                for _back in range(4):
+                    _qd = (_d - timedelta(days=_back)).strftime("%Y/%m/%d")
+                    _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
+                                       {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
+                    _hdr = [c.strip() for c in _csv[0]] if _csv else []
+                    def _col(*names):
+                        for n in names:
+                            if n in _hdr:
+                                return _hdr.index(n)
+                        return None
+                    _ci = {k: _col(*v) for k, v in {"exp": ("到期月份(週別)", "到期月份"), "strike": ("履約價",), "cp": ("買賣權",), "settle": ("結算價",), "last": ("最後成交價",)}.items()}
+                    if _ci["strike"] is None or _ci["cp"] is None:
+                        continue
+                    _added = 0
+                    for _r in _csv[1:]:
+                        try:
+                            _k = float(_r[_ci["strike"]].replace(",", ""))
+                            _cp = "C" if "買" in _r[_ci["cp"]] else "P"
+                            _pr = None
+                            for _kk in ("settle", "last"):
+                                if _ci[_kk] is not None and _r[_ci[_kk]].strip() not in ("", "-"):
+                                    _pr = float(_r[_ci[_kk]].replace(",", ""))
+                                    break
+                            if _pr is None:
+                                continue
+                            rows.append({"sym": f"TXO{int(_k)}{_cp}", "strike": _k, "cp": _cp, "price": _pr,
+                                         "exp": _r[_ci["exp"]].strip() if _ci["exp"] is not None else ""})
+                            _added += 1
+                        except (ValueError, IndexError):
+                            continue
+                    st.info("txo結算CSV", f"{_qd} 補入 {_added} 筆")
+                    if _added:
+                        break
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"TXO 結算 CSV 備援失敗：{ex}"[:160])
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
