@@ -1152,7 +1152,7 @@ function renderOutlook() {
   if (!O) { box.appendChild(h("p", {class: "note"}, "大盤預估資料還沒產生（等下一次 screen/extra 執行後出現）。")); return box; }
   var b = O.bias || {};
   var c1 = ovCard("綜合偏向：" + (b.label || "—") + "（" + (b.score > 0 ? "+" : "") + b.score + "）",
-    "加權 " + O.date + " 收 " + fmt1(O.taiex.close) + "（" + olPct(O.taiex.chg) + "）・更新 " + O.updated);
+    "加權收 " + fmt1(O.taiex.close) + "（" + olPct(O.taiex.chg) + "）");
   var bar = h("div", {class: "biasbar"});
   var pct = Math.max(0, Math.min(100, (b.score + 100) / 2));
   bar.appendChild(h("i", {style: "left:" + pct + "%"}));
@@ -1352,17 +1352,27 @@ function drawOutlook(cv, O) {
     if (corr.c_end) marks.push([corr.c_end.date, corr.c_end.price, "C"]);
   }
   g.textAlign = "center";
+  var placedL = [];
   marks.forEach(function (m, mi) {
     var idx = dates.indexOf(m[0]);
     if (idx < 0) return;
     var xx = x(idx), yy = y(m[1]);
     g.fillStyle = up; g.beginPath(); g.arc(xx, yy, 3.5, 0, 7); g.fill();
     g.font = "bold 12px system-ui, sans-serif";
-    var ly = yy + (mi % 2 ? 17 : -17), tw = g.measureText(m[2]).width + 8;
+    var tw = g.measureText(m[2]).width + 8;
     xx = Math.min(Math.max(xx, tw / 2 + 2), W - padR - tw / 2 - 2);
-    g.fillStyle = "rgba(255,255,255,0.92)"; g.fillRect(xx - tw / 2, ly - 8, tw, 16);
-    g.strokeStyle = "#1c7ed6"; g.lineWidth = 0.8; g.strokeRect(xx - tw / 2, ly - 8, tw, 16);
-    g.fillStyle = "#1c7ed6"; g.fillText(m[2], xx, ly);
+    var cands = [[xx, yy - 17], [xx, yy + 17], [xx - 16, yy - 17], [xx + 16, yy + 17], [xx - 16, yy + 17], [xx + 16, yy - 17], [xx, yy - 32], [xx, yy + 32]];
+    var pick = cands[0];
+    for (var ci = 0; ci < cands.length; ci++) {
+      var cx = Math.min(Math.max(cands[ci][0], tw / 2 + 2), W - padR - tw / 2 - 2), cy = Math.min(Math.max(cands[ci][1], 10), H - padB - 4);
+      var hit = placedL.some(function (q) { return Math.abs(q[0] - cx) < (q[2] + tw) / 2 + 3 && Math.abs(q[1] - cy) < 17; });
+      pick = [cx, cy];
+      if (!hit) break;
+    }
+    placedL.push([pick[0], pick[1], tw]);
+    g.fillStyle = "rgba(255,255,255,0.92)"; g.fillRect(pick[0] - tw / 2, pick[1] - 8, tw, 16);
+    g.strokeStyle = "#1c7ed6"; g.lineWidth = 0.8; g.strokeRect(pick[0] - tw / 2, pick[1] - 8, tw, 16);
+    g.fillStyle = "#1c7ed6"; g.fillText(m[2], pick[0], pick[1]);
     g.font = "11px system-ui, sans-serif";
   });
   // 日期軸
@@ -1421,7 +1431,7 @@ function drawPayoffs(O) {
   document.querySelectorAll("canvas[data-payoff]").forEach(function (cv) {
     var plan = JSON.parse(cv.getAttribute("data-payoff"));
     var legs = plan.legs || []; if (!legs.length) return;
-    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 150;
+    var dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = 165;
     if (!W) return;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + "px";
     var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
@@ -1438,7 +1448,7 @@ function drawPayoffs(O) {
     var vals = [], mn = 1e18, mx = -1e18;
     for (var i = 0; i <= 100; i++) { var s = lo + (hi - lo) * i / 100, v = pay(s); vals.push([s, v]); mn = Math.min(mn, v); mx = Math.max(mx, v); }
     var pad = (mx - mn) * 0.15 || 10; mn -= pad; mx += pad;
-    var padL = 6, padR = 6, padT = 16, padB = 16;
+    var padL = 6, padR = 6, padT = 16, padB = 40;
     var x = function (s) { return padL + (s - lo) / (hi - lo) * (W - padL - padR); };
     var y = function (v) { return padT + (mx - v) / (mx - mn) * (H - padT - padB); };
     g.font = "10px system-ui, sans-serif"; g.textBaseline = "middle";
@@ -1452,13 +1462,14 @@ function drawPayoffs(O) {
     var marks = [{s: spot, label: "現價", color: "#2563eb"}];
     legs.forEach(function (l) { marks.push({s: l.strike, label: (l.side === "buy" ? "買" : "賣") + Math.round(l.strike), color: l.side === "buy" ? "#2b8a3e" : "#e03131"}); });
     marks.sort(function (a, b) { return a.s - b.s; });
-    var lastX = -1e9, row = 0;
+    var placed = [];
     marks.forEach(function (m) {
       if (m.s < lo || m.s > hi) return;
-      var mx = x(m.s);
-      row = (mx - lastX < 52) ? (row + 1) % 2 : 0; lastX = mx;
+      var mx = x(m.s), tw = g.measureText(m.label).width + 6, row = 0;
+      while (placed.some(function (q) { return q.row === row && Math.abs(q.x - mx) < (q.w + tw) / 2 + 4; })) row++;
+      placed.push({x: mx, w: tw, row: row});
       g.strokeStyle = m.color; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(mx, padT); g.lineTo(mx, H - padB); g.stroke(); g.setLineDash([]);
-      g.fillStyle = m.color; g.textAlign = "center"; g.fillText(m.label, mx, H - padB / 2 + row * 11 - 5);
+      g.fillStyle = m.color; g.textAlign = "center"; g.fillText(m.label, mx, H - padB + 8 + row * 11);
     });
     g.fillStyle = "#2b8a3e"; g.textAlign = "left"; g.fillText("獲利區", padL + 2, padT - 6);
     g.fillStyle = "#e03131"; g.textAlign = "right"; g.fillText("虧損區", W - padR - 2, padT - 6);
