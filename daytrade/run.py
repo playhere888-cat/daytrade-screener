@@ -402,12 +402,12 @@ def cmd_extra(cfg, args):
 def apply_outlook_cap(run, cfg, result, outlook_data, trade_date, args, warnings):
     """大盤偏空時縮減做多候選。保留排序由 config outlook_filter.mode 決定：
     limgap＝進場價離漲停距離最大者優先（昨收貼近最高點的強勢收盤股，回測在偏空日表現較好），
-    rank＝原排名。前一晚 --next 預選不套用（美股還沒收盤，隔天早上 06:05 的正式篩選會用
-    最新隔夜數據重算）；美股資料太舊也不套用。"""
+    rank＝原排名。前一晚預選隔天的不套用（美股還沒收盤，隔天早上 06:05 的正式篩選會用
+    最新隔夜數據重算；06:05 也是 --next，但候選日＝今天，所以會套用）；美股資料太舊也不套用。"""
     if not result or not outlook_data:
         return
-    if getattr(args, "next", False):
-        return
+    if getattr(args, "next", False) and trade_date != datetime.now(TZ).date().isoformat():
+        return   # 前一晚預選隔天的：美股還沒收；當天早上（06:05 的 --next 也算）才套用
     from dt import outlook
     score = (outlook_data.get("bias") or {}).get("score")
     us_dates = [u.get("date") for u in (outlook_data.get("us") or {}).values() if u.get("date")]

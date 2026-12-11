@@ -1,3 +1,4 @@
+from unittest import mock
 import json, os, sys, tempfile, unittest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from dt import screen, sources as S, store, output
@@ -227,8 +228,15 @@ class T(unittest.TestCase):
         self.assertEqual(res["outlook_filter"]["before"], 8)
         self.assertTrue(any("減為 2 檔" in w for w in warns))
         res2 = mk()
-        R.apply_outlook_cap(Run("t"), cfg, res2, od, "2026-12-11", SimpleNamespace(next=True), [])
-        self.assertEqual(len(res2["picks"]), 8)
+        with mock.patch.object(R, "datetime", wraps=R.datetime) as fdt:   # 前一晚（12/10）預選 12/11：不套用
+            fdt.now.return_value = R.datetime(2026, 12, 10, 18, 40, tzinfo=R.TZ)
+            fdt.fromisoformat = R.datetime.fromisoformat
+            R.apply_outlook_cap(Run("t"), cfg, res2, od, "2026-12-11", SimpleNamespace(next=True), [])
+            self.assertEqual(len(res2["picks"]), 8)
+            fdt.now.return_value = R.datetime(2026, 12, 11, 6, 10, tzinfo=R.TZ)   # 當天 06:05 的 --next：要套用
+            res2b = mk()
+            R.apply_outlook_cap(Run("t"), cfg, res2b, od, "2026-12-11", SimpleNamespace(next=True), [])
+            self.assertEqual(len(res2b["picks"]), 2)
         res3 = mk()
         R.apply_outlook_cap(Run("t"), cfg, res3, od, "2026-12-21", SimpleNamespace(next=False), [])
         self.assertEqual(len(res3["picks"]), 8)  # 美股資料距交易日 11 天，不套用
