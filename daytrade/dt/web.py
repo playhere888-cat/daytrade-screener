@@ -1371,9 +1371,12 @@ function ovPicks(box) {
 // 盤中監控記下的大額成交／委買賣大單（只有監控名單：今日候選＋自訂）
 function ovLive(box) {
   if (!LIVE || !LIVE.events || !LIVE.events.length) return;
+  ovFlow(box);
+  var evs = LIVE.events.filter(function (e) { return e.type !== "flow" && e.type !== "fade"; });
+  if (!evs.length) return;
   var c = ovCard("盤中大單與訊號", md(LIVE.date) + "・監控名單");
   var by = {};
-  LIVE.events.forEach(function (e) {
+  evs.forEach(function (e) {
     var g = by[e.code] = by[e.code] || {code: e.code, name: e.name, n: 0, buy: 0, sell: 0, val: 0, walls: [], sigs: [], last: e};
     if (e.type === "big") { g.n++; g.val += e.val; g.buy += e.buy || 0; g.sell += e.sell || 0; }
     else if (e.type === "sig") g.sigs.push({k: e.sig, s: e.side});
@@ -1390,8 +1393,8 @@ function ovLive(box) {
         g.walls.length ? h("span", {class: "meta"}, "　大掛單 買" + wb + "／賣" + wa) : null,
         g.sigs.length ? h("span", {}, g.sigs.map(function (k) { return h("span", {class: "ic " + (k.s === "short" ? "down" : "up"), style: "margin-left:4px"}, k.k); })) : null)));
   });
-  c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + LIVE.events.length + "）")),
-    h("div", {}, LIVE.events.slice().reverse().map(function (e) {
+  c.appendChild(h("details", {class: "grp"}, h("summary", {}, h("span", {class: "gname"}, "逐筆紀錄（" + evs.length + "）")),
+    h("div", {}, evs.slice().reverse().map(function (e) {
       return h("div", {class: "small lr"}, h("span", {class: "meta"}, e.t), h("span", {}, e.code + " " + e.name),
         e.type === "sig" ? h("span", {}, e.side === "short" ? "空 " : "多 ", h("b", {class: e.side === "short" ? "down" : "up"}, e.sig), " @" + e.z + (e.vwap ? "（均價 " + e.vwap + "）" : "") + (e.skip ? "・開盤不符，僅參考" : "")) :
         e.type === "big" ? h("span", {}, "成交 " + fmt1(e.val / 1e8) + " 億 ", h("b", {class: /均衡/.test(e.lean || "") ? "" : /偏買|外盤/.test(e.lean || "") ? "up" : /偏賣|內盤/.test(e.lean || "") ? "down" : ""}, e.lean))
@@ -1399,6 +1402,31 @@ function ovLive(box) {
         h("span", {class: cls(e.pct) + " small"}, fp(e.pct)));
     }))));
   c.appendChild(h("p", {class: "note"}, "門檻依各檔近5日均成交值調整（大額成交：60 秒內約均值 5%；大掛單：單一價位約均值 3%）。外盤／內盤是用成交價對委買賣價粗估（約 15 秒取樣一次），看不到是誰下單。盤中約每 30 分鐘、收盤後更新。"));
+  box.appendChild(c);
+}
+
+// 全市場大單打入（盤中選股提示）：訊號價、收盤後到收盤的結果
+function ovFlow(box) {
+  var F = LIVE.events.filter(function (e) { return e.type === "flow"; });
+  if (!F.length) return;
+  var c = ovCard("💥 大單打入（全市場）", md(LIVE.date) + "・" + F.length + " 則");
+  var done = F.filter(function (e) { return e.ret != null; });
+  if (done.length) {
+    ["long", "short"].forEach(function (k) {
+      var r = done.filter(function (e) { return e.side === k; });
+      if (!r.length) return;
+      var avg = r.reduce(function (a, e) { return a + e.ret; }, 0) / r.length, win = r.filter(function (e) { return e.ret > 0; }).length;
+      c.appendChild(h("p", {}, (k === "long" ? "多方 " : "空方 ") + r.length + " 則：到收盤平均 ", h("b", {class: cls(avg)}, fp(avg)),
+        "，勝率 " + Math.round(win / r.length * 100) + "%"));
+    });
+  }
+  F.slice().reverse().forEach(function (e) {
+    c.appendChild(h("div", {class: "small lr", onclick: BY_CODE[e.code] ? function () { openDetail(e.code); } : null},
+      h("span", {class: "meta"}, e.t), h("span", {}, h("b", {class: e.side === "short" ? "down" : "up"}, e.side === "short" ? "空 " : "多 "), e.code + " " + e.name),
+      h("span", {}, "@" + e.z + " ", h("span", {class: cls(e.pct)}, fp(e.pct)), h("span", {class: "meta"}, " " + fmt1(e.val / 1e8) + " 億")),
+      e.ret != null ? h("span", {class: cls(e.ret)}, "收盤 " + fp(e.ret)) : null));
+  });
+  c.appendChild(h("p", {class: "note"}, "全市場收錄股約每分鐘掃一次：一分鐘內成交值 ≥ 近5日均成交值 5%（3000 萬～5 億），外盤成交、漲 1%～7.5%、在開盤價之上＝多；內盤、跌 1%～7.5%、在開盤價之下＝空。09:05～13:00，同一檔 30 分鐘內只報一次。尚未回測，收盤後的「到收盤報酬」已扣約 0.35% 成本，累積後再評估要不要用。"));
   box.appendChild(c);
 }
 
