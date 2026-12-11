@@ -344,12 +344,10 @@ class Monitor:
         vol_ok = burst is not None and burst >= lc["vol_burst"]
         code = q["code"]
 
-        skipped = ("skip", code) in self.sent   # 開盤濾網已判今天不做：策略訊號照發但註明只供參考
-
         def sig(kind, text):
             self._event(now_ts, type="sig", sig=kind, code=code, name=t["name"] or q["name"], z=z, pct=round(pct, 2),
-                        vwap=round(vwap, 2) if vwap else None, **({"skip": True} if skipped else {}))
-            out.append(text + warn + ("（開盤不在濾網區間，今天不做，僅參考）" if skipped else ""))
+                        vwap=round(vwap, 2) if vwap else None)
+            out.append(text + warn)
 
         # 開盤量能
         if mins >= lc["open_vol_min"] and ("openvol", code) not in self.sent and t.get("avgVal") and st.get("pv"):
@@ -619,12 +617,19 @@ def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ)):
     now = now_fn()
     end = night_end(now)
     if end is None:
+        # 提早啟動（排程設在開盤前 5 分鐘）：等到下一個夜盤起點再開始，開盤即更新
+        for hh in (15, 21, 3):
+            nxt = now.replace(hour=hh, minute=0, second=0, microsecond=0)
+            if now < nxt <= now + timedelta(minutes=35):
+                run.note(f"提早啟動，等到 {hh:02d}:00 夜盤開盤")
+                sleep(max(1.0, (nxt - now_fn()).total_seconds()))
+                now = now_fn()
+                end = night_end(now)
+                break
+    if end is None:
         run.note("不在夜盤時段（15:00～05:00），不啟動")
         return _finish_run(run)
     mon = Monitor({}, live_cfg(cfg))
-    keep_day = _keep_day_session(mon, now)
-    if keep_day:
-        run.note(f"保留 {keep_day} 日盤的大單訊號、個股收盤價與指數（夜盤只更新台指期）")
     ticks, vol = seed_fut_ticks(cfg, "night")
     if ticks:
         mon.fut_ticks, mon._fut_vol = ticks, vol
@@ -637,36 +642,15 @@ def run_futnight(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ)):
         if q:
             stats["polls"] += 1
             mon.feed_fut(q, t0.timestamp())
-            if q.get("date") and len(q["date"]) == 8 and not keep_day:
+            if q.get("date") and len(q["date"]) == 8:
                 day = f"{q['date'][:4]}-{q['date'][4:6]}-{q['date'][6:]}"
-            write_events(mon, keep_day or day, t0.timestamp())
+            write_events(mon, day, t0.timestamp())
         else:
             stats["fail"] += 1
         sleep(max(1.0, 30 - (now_fn() - t0).total_seconds()))
-    write_events(mon, keep_day or day, now_fn().timestamp())
+    write_events(mon, day, now_fn().timestamp())
     run.note(f"夜盤監控結束：成功 {stats['polls']} 次、失敗 {stats['fail']} 次、分K {len(mon.fut_ticks)} 根")
     return _finish_run(run)
-
-
-def _keep_day_session(mon, now):
-    """夜盤會重寫 live_events.json：同一天（15:00 後的日盤收盤日；凌晨則是前一個日盤）的盤中大單／訊號、
-    個股收盤價、加權／櫃買指數要留著，網站在晚上收盤快照進來前才不會退回前一天的資料。回傳保留的日期。"""
-    try:
-        with open(EVENTS_PATH, encoding="utf-8") as f:
-            prev = json.load(f)
-    except (OSError, ValueError):
-        return None
-    d = prev.get("date")
-    day0 = (now - timedelta(hours=5)).date()          # 凌晨 03:00 那段算前一天
-    if not d or d < (day0 - timedelta(days=4)).isoformat() or d > now.date().isoformat():
-        return None
-    if not (prev.get("events") or prev.get("quotes")):
-        return None
-    mon.events = list(prev.get("events") or [])
-    mon.quotes = dict(prev.get("quotes") or {})
-    ix = prev.get("index") or {}
-    mon.index, mon.otc = ix.get("twse") or mon.index, ix.get("tpex") or mon.otc
-    return d
 
 
 def night_end(now):
@@ -746,9 +730,18 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
     except Exception:  # noqa: BLE001  拿不到清單就只供應監控名單的即時價
         uni_chunks = []
     if now_fn() < start:
-        wait = (start - now_fn()).total_seconds()
-        run.note(f"等到 {lc['start']} 才開始（{int(wait)} 秒）")
-        sleep(max(0, wait))
+        # 台指期 08:45 開盤：等待期間先抓期貨分K寫即時檔，開盤立即更新
+        fut_open = hm("08:45", today)
+        run.note(f"等到 {lc['start']} 才開始個股監控；08:45 起先更新台指期")
+        while now_fn() < start:
+            if now_fn() >= fut_open:
+                q = fetch_fut_quote(cfg, "day")
+                if q:
+                    mon.feed_fut(q, now_fn().timestamp())
+                    write_events(mon, today.strftime("%Y-%m-%d"), now_fn().timestamp())
+                sleep(30)
+            else:
+                sleep(max(1.0, min(30.0, (fut_open - now_fn()).total_seconds())))
     with run.step("mis_probe", critical=True) as st:
         try:
             raw, arr = mis.fetch(exch)

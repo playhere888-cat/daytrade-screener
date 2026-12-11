@@ -161,6 +161,24 @@ def cmd_afternoon(cfg, args):
     store.save({"date": td, "fingerprint": store.fingerprint(quotes), "quotes": quotes, "inst": {},
                 "meta": {"provisional": True, "source": "mis", "rows": len(quotes)}}, keep_n(cfg))
     run.note(f"{td} 暫定快照已存：{len(quotes)} 檔（MIS 最終價，成交值為估算）")
+    # 大盤：用 MIS 加權指數收盤先更新大盤預估（官方 FMTQIK 晚點覆蓋）
+    try:
+        _, _arr = mis.fetch(["tse_t00.tw"])
+        _z = S.num(_arr[0].get("z")) if _arr else None
+        if _z:
+            from dt import outlook as OL
+            _hp = os.path.join("data", "taiex_hist.json")
+            _hist = json.load(open(_hp, encoding="utf-8")) if os.path.exists(_hp) else []
+            if not _hist or _hist[-1][0] != td:
+                _hist.append([td, _z])
+                with open(_hp, "w", encoding="utf-8") as _f:
+                    json.dump(_hist, _f, ensure_ascii=False)
+                run.note(f"加權指數暫定收盤 {_z} 已寫入大盤預估")
+            _doc = OL.build_outlook(run, cfg)
+            with open(os.path.join("data", "outlook.json"), "w", encoding="utf-8") as _f:
+                json.dump(_doc, _f, ensure_ascii=False)
+    except Exception as ex:  # noqa: BLE001
+        run.note(f"大盤預估暫定更新略過：{ex}")
     finish(run)
     import types
     return cmd_screen(cfg, types.SimpleNamespace(date=None, no_notify=True, skip_if_done=False, next=True))
