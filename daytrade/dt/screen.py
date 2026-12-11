@@ -243,7 +243,7 @@ def run_screen_short(cfg, snaps, excl, sectors, trade_date, ext=None):
         picks.append({"score": score, "side": "short", "market": q["market"], "symbol": code, "name": q["name"],
                       "tradeDate": trade_date, "entryPrice": m["entry"], "stopPrice": m["stop"],
                       "targetPrice": m["target"], "riskReward": round(m["rr"], 2),
-                      "volumeRatio": round(m["ratio"], 2), "changePct": round(m["chg"], 2),
+                      "volumeRatio": round(m["ratio"], 2), "changePct": None if m["chg"] is None else round(m["chg"], 2),
                       "turnoverYi": round(m["value"] / 1e8, 2), "amp5": round(m["amp5"], 2),
                       "sector": sec, "tags": tags, "reason": reason,
                       "posMax": pos_cap(q, [s["quotes"][code] for s in snaps[-(c["avg_days"] + 1):-1] if code in s["quotes"]])})
