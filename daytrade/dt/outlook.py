@@ -466,7 +466,8 @@ def fetch_txo(run, cfg, spot):
                                          ("getQuoteDetail", {"SymbolID": _psym})):
                         try:
                             _q = _taifex(st, _path, _body, cfg)
-                        except Exception:
+                        except Exception as _ex:
+                            st.info("txo賣權查詢失敗", f"{_path} {_psym} {_ex}"[:120])
                             continue
                         _lst = _q.get("QuoteList") or ([_q] if _q.get("SymbolID") else [])
                         _hit = False
@@ -492,8 +493,15 @@ def fetch_txo(run, cfg, spot):
                 _d = datetime.now()
                 for _back in range(4):
                     _qd = (_d - timedelta(days=_back)).strftime("%Y/%m/%d")
-                    _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
-                                       {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
+                    try:
+                        _csv = _taifex_csv("https://www.taifex.com.tw/cht/3/optDailyMarketExcel",
+                                           {"queryType": "2", "marketCode": "0", "commodity_id": "TXO", "queryDate": _qd}, cfg)
+                    except Exception as _ex:   # 連線中斷時用已讀到的部分
+                        import http.client as _hc, csv as _csvmod, io as _io
+                        if isinstance(_ex, _hc.IncompleteRead) and _ex.partial:
+                            _csv = list(_csvmod.reader(_io.StringIO(_ex.partial.decode("cp950", errors="replace"))))
+                        else:
+                            raise
                     _hdr = [c.strip() for c in _csv[0]] if _csv else []
                     def _col(*names):
                         for n in names:
