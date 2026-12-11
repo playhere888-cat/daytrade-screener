@@ -25,7 +25,7 @@ def archive_picks(doc):
     """把今天的候選另存一份（docs/picks.json 每天會被覆蓋）。
     盤中（候選日 09:00 後）重跑選股不覆蓋已存的盤前名單：檢討要對照開盤前真正能照做的那一份；盤中版另存 D-HHMM.json 備查。"""
     d = (doc or {}).get("tradeDate")
-    if not d or not (doc.get("picks") or doc.get("shorts") or doc.get("fades")):
+    if not d or not (doc.get("picks") or doc.get("shorts")):
         return None
     os.makedirs(PICK_DIR, exist_ok=True)
     path = os.path.join(PICK_DIR, f"{d}.json")
@@ -128,32 +128,12 @@ def _sum(rows):
             "winRate": round(len(win) / len(tr) * 100) if tr else None}
 
 
-def simulate_fade(p, q, rc):
-    """模擬放空：開盤比昨收高 gapMin%～gapMax% → 開盤價空、收盤價補（不設停損，只記錄；停損要等分鐘資料再定）。"""
-    o, c = (q or {}).get("open"), (q or {}).get("close")
-    base = {"symbol": p["symbol"], "name": p["name"], "kind": p.get("kind"), "open": o, "close": c,
-            "high": (q or {}).get("high"), "prevClose": p.get("prevClose")}
-    if not (isinstance(o, (int, float)) and isinstance(c, (int, float)) and o > 0 and c > 0 and p.get("prevClose")):
-        return {**base, "result": "nodata"}
-    g = (o / p["prevClose"] - 1) * 100
-    base["gap"] = round(g, 2)
-    if not (p["gapMin"] <= g < p["gapMax"]):
-        return {**base, "result": "nofade"}
-    n = rc["shares"]
-    gross = round((o - c) * n)
-    net = gross - _cost(c * n, o * n, rc)
-    return {**base, "result": "close", "entry": o, "exit": c, "gross": gross, "net": net,
-            "pct": round((o / c - 1) * 100, 2), "netPct": round(net / (o * n) * 100, 2)}
-
-
 def review_day(doc, snap, rc):
     qs = (snap or {}).get("quotes", {})
     longs = [{**simulate(p, qs.get(p["symbol"]), rc), "rank": p.get("rank")} for p in doc.get("picks", [])]
     shorts = [{**simulate(p, qs.get(p["symbol"]), rc, short=True), "rank": p.get("rank")} for p in doc.get("shorts", [])]
-    fades = [simulate_fade(p, qs.get(p["symbol"]), rc) for p in doc.get("fades", [])]
-    fades = [f for f in fades if f["result"] == "close"]   # 只留有觸發的（沒開高的不列）
-    return {"date": doc["tradeDate"], "longs": longs, "shorts": shorts, "fades": fades,
-            "sumLong": _sum(longs), "sumShort": _sum(shorts), "sum": _sum(longs + shorts), "sumFade": _sum(fades)}
+    return {"date": doc["tradeDate"], "longs": longs, "shorts": shorts,
+            "sumLong": _sum(longs), "sumShort": _sum(shorts), "sum": _sum(longs + shorts)}
 
 
 def build(cfg, out_dir="docs"):
@@ -190,7 +170,7 @@ def build(cfg, out_dir="docs"):
 def provisional(cfg, doc, quotes, out_dir="docs"):
     """盤中監控收盤時：用即時行情的開高低收先算一份暫定檢討（晚上收盤快照進來後由 build() 換成正式版）。"""
     doc = premarket_picks(doc)
-    if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts") or doc.get("fades")):
+    if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts")):
         return None
     day = {**review_day(doc, {"quotes": quotes}, review_cfg(cfg)), "provisional": True}
     path = os.path.join(out_dir, "data", "review.json")
