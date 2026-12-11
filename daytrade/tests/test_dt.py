@@ -183,6 +183,29 @@ class T(unittest.TestCase):
         line = output._outlook_line({"bias": {"score": sc, "label": label}, "us": us, "night_chg": -1.0})
         self.assertIn("偏空", line); self.assertIn("費半 -5.00%", line)
 
+    def test_outlook_forecasts_and_options(self):
+        from dt import outlook
+        closes = [100, 160, 130, 230, 190, 260, 200, 230, 170, 185]
+        dates = [f"2026-01-{i + 1:02d}" for i in range(len(closes))]
+        w = outlook.wave_count(dates, closes)
+        scales = outlook.scale_states(dates, closes)
+        wf = outlook.wave_forecast(185, w, scales)
+        self.assertIn("尺度同向", wf["agree"])
+        self.assertTrue(wf["targets"])
+        ff = outlook.fib_forecast(185, w, closes)
+        self.assertTrue(ff["zones"])
+        self.assertTrue(ff["ladder"])
+        self.assertTrue(any(z["strong"] for z in ff["zones"]) or ff["zones"])
+        bear = outlook.options_plan(185, {"score": -100, "label": "偏空"}, wf, ff, None, 118.0)
+        self.assertIn("賣權價差", bear["plans"][0]["name"])
+        self.assertIn("Put", bear["plans"][0]["structure"])
+        neut = outlook.options_plan(185, {"score": 0, "label": "中性"}, wf, ff,
+                                    {"atm": 18500, "straddle": 200, "implied_move_pct": 1.1, "iv": 18, "expiry": "2026-01-21", "days": 2}, None)
+        self.assertIn("鐵兀鷹", neut["plans"][0]["name"])
+        self.assertTrue(any("3 天" in c for c in neut["context"]))
+        bull = outlook.options_plan(185, {"score": 80, "label": "偏多"}, wf, ff, None, None)
+        self.assertIn("買權", bull["plans"][0]["name"])
+
     def test_outlook_pick_cap(self):
         from dt import outlook as OL
         cfg = {"outlook_filter": {"enabled": True, "tiers": [[-80, 2], [-50, 4], [-30, 6]]}}

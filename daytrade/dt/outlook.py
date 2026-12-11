@@ -11,7 +11,8 @@ import csv
 import io
 import json
 import os
-from datetime import date, datetime
+import re
+from datetime import date, datetime, timedelta
 
 from . import sources as S
 from .debug import TZ, die
@@ -294,6 +295,220 @@ def pick_cap(score, cfg):
     return None, ""
 
 
+def scale_states(dates, closes, pcts=(0.03, 0.05, 0.08, 0.12)):
+    """每個 zigzag 尺度各自的最佳五波方向與狀態（多尺度是否同向＝信心參考）。"""
+    out = []
+    for pct in pcts:
+        piv = zigzag(closes, pct)
+        P = [closes[i] for i in piv]
+        best = None
+        for k in range(len(P) - 5):
+            score, info = _impulse_score(P[k:k + 6])
+            if score is not None and (best is None or score > best[0]):
+                best = (score, k, info)
+        if best is None:
+            out.append({"pct": pct, "found": False})
+            continue
+        score, k, info = best
+        rest = len(P) - (k + 5)
+        state = "推動進行中" if rest <= 1 else ("ABC 修正中" if rest <= 3 else "修正後段")
+        out.append({"pct": pct, "found": True, "up": info["up"], "score": round(score, 2),
+                    "p5_date": dates[piv[k + 5]], "p5": P[k + 5], "state": state})
+    return out
+
+
+def wave_forecast(cur, wave, scales):
+    """波浪獨立預測：目前位置、下一浪目標、失效點、多尺度一致性。"""
+    lines, targets = [], []
+    imp, corr = wave.get("impulse"), wave.get("correction")
+    agree = sum(1 for s in scales if s.get("found") and s.get("up") == (imp or {}).get("up"))
+    found = sum(1 for s in scales if s.get("found"))
+    if not imp:
+        return {"lines": ["未找到合格五波推動，波浪預測暫停（改看費波與偏向分數）。"],
+                "targets": [], "agree": f"{agree}/{found} 尺度同向" if found else "無"}
+    P = [p["price"] for p in imp["points"]]
+    w1 = abs(P[1] - P[0])
+    if corr and corr.get("c_end"):
+        clow = corr["c_end"]["price"]
+        lines.append(f"ABC 修正 C 波低點 {clow:,.0f}（{corr['c_end']['date']}）；現價高於 C 低 {(cur / clow - 1) * 100:.1f}%。")
+        targets.append({"label": "新上升波第一目標（C低＋0.618×W1）", "price": round(clow + 0.618 * w1, 2)})
+        targets.append({"label": "新上升波強勢目標（C低＋1.0×W1）", "price": round(clow + w1, 2)})
+        if corr.get("b_end"):
+            lines.append(f"站上 B 波高點 {corr['b_end']['price']:,.0f} 才確認修正結束；跌破 C 低 {clow:,.0f} 則修正延伸、預測失效。")
+    elif corr and corr.get("c_targets"):
+        for t in corr["c_targets"]:
+            targets.append({"label": f"C 波目標 {t['ratio']}×A", "price": t["price"]})
+        lines.append("C 波進行中（或剛觸及目標區）：跌破 1.0×A 目標後往 1.618×A 看；站回 B 波高點則修正提前結束。")
+        if corr.get("b_end"):
+            lines.append(f"B 波高點 {corr['b_end']['price']:,.0f} 是修正結束的確認線。")
+    elif corr and corr.get("note"):
+        lines.append(corr["note"] + "；以新推動波看待，W3 目標＝起點＋1.618×W1。")
+        targets.append({"label": "新推動 W3 目標（1.618×W1）", "price": round(P[0] + 1.618 * w1, 2) if imp["up"] else round(P[0] - 1.618 * w1, 2)})
+    else:
+        lines.append("推動波剛完成、修正尚未成形：先看 W2 式回檔 38.2%～61.8% 區間是否守住。")
+    inv = imp.get("invalid_below") or imp.get("invalid_above")
+    if inv:
+        lines.append(f"推動波失效點 {inv:,.0f}（{'跌破' if imp['up'] else '站上'}即整組數浪重來）。")
+    return {"lines": lines, "targets": targets, "agree": f"{agree}/{found} 尺度同向" if found else "無"}
+
+
+def fib_forecast(cur, wave, closes):
+    """費波獨立預測：三個錨點（推動波、B→C 波段、W3 波段）的價位與共振區。"""
+    anchors = []
+    imp, corr = wave.get("impulse"), wave.get("correction")
+    if imp:
+        P = [p["price"] for p in imp["points"]]
+        lo, hi = (P[0], P[5]) if imp["up"] else (P[5], P[0])
+        anchors.append({"name": "推動波 0→5", "lo": lo, "hi": hi})
+        lo3, hi3 = (P[2], P[3]) if imp["up"] else (P[3], P[2])
+        anchors.append({"name": "第 3 浪 2→3", "lo": lo3, "hi": hi3})
+        if corr and corr.get("b_end") and corr.get("c_end"):
+            anchors.append({"name": "修正波 B→C", "lo": corr["c_end"]["price"], "hi": corr["b_end"]["price"]})
+    if not anchors:
+        anchors.append({"name": "近兩年最大波段", "lo": min(closes), "hi": max(closes)})
+    all_lv = []
+    for a in anchors:
+        fb = fib_block(a["lo"], a["hi"], cur)
+        a["retr"] = [{**x, "dist": round((x["price"] / cur - 1) * 100, 2)} for x in fb["retr"]]
+        a["ext"] = [{**x, "dist": round((x["price"] / cur - 1) * 100, 2)} for x in fb["ext"]]
+        for x in fb["retr"]:
+            all_lv.append((x["price"], f"{a['name']} {x['ratio'] * 100:.1f}%"))
+    # 共振區：價位彼此在 0.6% 內視為同一區
+    all_lv.sort()
+    zones = []
+    for price, src in all_lv:
+        if zones and price <= zones[-1]["hi"] * 1.006:
+            zones[-1]["hi"] = price
+            zones[-1]["src"].append(src)
+        else:
+            zones.append({"lo": price, "hi": price, "src": [src]})
+    for z in zones:
+        z["mid"] = round((z["lo"] + z["hi"]) / 2, 2)
+        z["dist"] = round((z["mid"] / cur - 1) * 100, 2)
+        z["strong"] = len(z["src"]) >= 2
+    sup = [z for z in zones if z["mid"] < cur]
+    res = [z for z in zones if z["mid"] > cur]
+    ladder = []
+    if sup:
+        ladder.append(f"守住 {sup[-1]['mid']:,.0f} 共振支撐（{sup[-1]['dist']:+.1f}%）→ 反彈先看 {res[0]['mid']:,.0f}" if res else f"守住 {sup[-1]['mid']:,.0f} 支撐")
+        if len(sup) >= 2:
+            ladder.append(f"跌破 {sup[-1]['mid']:,.0f} → 下看 {sup[-2]['mid']:,.0f}（{sup[-2]['dist']:+.1f}%）")
+    if res:
+        ladder.append(f"突破 {res[0]['mid']:,.0f} 壓力（{res[0]['dist']:+.1f}%）→ 上看 {res[1]['mid']:,.0f}" if len(res) >= 2 else f"突破 {res[0]['mid']:,.0f} 壓力後看延伸位")
+    return {"anchors": anchors, "zones": zones, "ladder": ladder,
+            "support": sup[-1]["mid"] if sup else None, "resistance": res[0]["mid"] if res else None}
+
+
+def fetch_txo(run, cfg, spot):
+    """台指選擇權 TXO 近月 ATM 跨式價格 → 隱含波動與預期波動幅度。抓不到回 None。"""
+    with run.step("outlook:txo") as st:
+        try:
+            from .overview import _taifex
+            q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                                             "ExpireMonth": "", "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A"}, cfg)
+        except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
+            st.warn(f"TXO 行情未取得：{ex}"[:160])
+            return None
+        rows = []
+        for x in q.get("QuoteList") or []:
+            sid = x.get("SymbolID", "")
+            strike = None
+            for k in ("CStrikePrice", "StrikePrice", "Strike"):
+                if x.get(k):
+                    strike = float(str(x[k]).replace(",", ""))
+                    break
+            if strike is None:
+                m = re.search(r"(\d{4,6})[CP]", sid)
+                strike = float(m.group(1)) if m else None
+            cp = x.get("CallPut") or x.get("CP") or ("C" if re.search(r"\dC", sid) else "P" if re.search(r"\dP", sid) else None)
+            price = None
+            for k in ("CLastPrice", "CRefPrice"):
+                if x.get(k) not in (None, "", "-"):
+                    price = float(str(x[k]).replace(",", ""))
+                    break
+            if strike and cp in ("C", "P") and price:
+                rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
+                             "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
+        if not rows:
+            st.warn("TXO 清單無可解析報價")
+            return None
+        atm = min({r["strike"] for r in rows}, key=lambda s: abs(s - spot))
+        call = next((r["price"] for r in rows if r["strike"] == atm and r["cp"] == "C"), None)
+        put = next((r["price"] for r in rows if r["strike"] == atm and r["cp"] == "P"), None)
+        if not call or not put:
+            st.warn("TXO ATM 買賣權價格不齊")
+            return None
+        straddle = call + put
+        today = datetime.now(TZ).date()
+        # 月選到期＝當月第三個星期三；過了就下個月
+        def third_wed(y, m):
+            d = datetime(y, m, 1).date()
+            return d + timedelta(days=(2 - d.weekday()) % 7 + 14)
+        exp = third_wed(today.year, today.month)
+        if exp < today:
+            exp = third_wed(today.year + (today.month == 12), today.month % 12 + 1)
+        days = max((exp - today).days, 1)
+        iv = straddle / (0.4 * spot * (days / 365) ** 0.5) * 100
+        st.info("txo", f"ATM {atm:,.0f} 跨式 {straddle:.0f} 點，隱含波動 {straddle / spot * 100:.1f}%，到期 {exp}（{days} 天）")
+        return {"atm": atm, "call": call, "put": put, "straddle": round(straddle, 1),
+                "implied_move_pct": round(straddle / spot * 100, 2), "iv": round(iv, 1),
+                "expiry": exp.isoformat(), "days": days}
+
+
+def _strike(price):
+    """履約價取整到 100（TXO 月選間距）。"""
+    return int(round(price / 100) * 100) if price else None
+
+
+def options_plan(spot, bias, wave_fc, fib_fc, txo, pcr):
+    """依偏向＋波浪＋費波共振給選擇權策略建議（規則式、附失效點與最大損失說明）。"""
+    score = bias["score"]
+    sup, res = fib_fc.get("support"), fib_fc.get("resistance")
+    atm = _strike(spot)
+    sup_k, res_k = _strike(sup), _strike(res)
+    ctx = []
+    if txo:
+        ctx.append(f"ATM {txo['atm']:,.0f} 跨式 {txo['straddle']:.0f} 點（市場預期到期前波動約 ±{txo['implied_move_pct']:.1f}%、IV 約 {txo['iv']:.0f}%），到期 {txo['expiry']}（{txo['days']} 天）。")
+    else:
+        ctx.append("TXO 即時權利金未取得，以下履約價以指數價位推算，實際權利金請以期交所報價為準。")
+    if pcr:
+        ctx.append(f"Put/Call 未平倉比 {pcr:.0f}（>110 賣權部位偏重、氛圍偏空；<80 偏多氛圍）。")
+    plans = []
+    if score <= -50:
+        plans.append({"name": "買進賣權價差（主策略）", "structure": f"買 {atm} Put ＋ 賣 {sup_k} Put",
+                      "why": "強偏空＋修正進行中：價差把成本壓低，目標位就是費波支撐，到了就獲利了結。",
+                      "max_loss": "淨權利金（兩腳價差），不超過買單獨 Put 的一半左右", "invalid": f"指數站上 {res:,.0f} 壓力共振區即失效，停損出場。" if res else "指數站回壓力區即失效。"})
+        plans.append({"name": "買進賣權（積極）", "structure": f"買 {atm} Put",
+                      "why": "若 C 波延伸到 1.618×A，單買 Put 的爆發力最大；代價是時間價值流失快。",
+                      "max_loss": "全部權利金", "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
+    elif score <= -10:
+        plans.append({"name": "買進賣權價差", "structure": f"買 {atm} Put ＋ 賣 {sup_k} Put",
+                      "why": "中性偏空：方向偏下但力道未確認，價差控制成本、目標對齊支撐。",
+                      "max_loss": "淨權利金", "invalid": f"站上 {res:,.0f} 即失效。" if res else "站回壓力區即失效。"})
+        plans.append({"name": "賣出買權價差（收權利金）", "structure": f"賣 {res_k} Call ＋ 買 {(_strike(res * 1.02) if res else atm)} Call",
+                      "why": "壓力區之上賣 Call 收租，適合預期漲不上去的盤；IV 偏高時更划算。",
+                      "max_loss": "兩履約價差距減淨收權利金", "invalid": f"突破 {res:,.0f} 並站穩即停損。" if res else "突破壓力即停損。"})
+    elif score < 10:
+        plans.append({"name": "鐵兀鷹（區間收租、風險有限）", "structure": f"賣 {sup_k} Put＋買 {(_strike(sup * 0.98) if sup else atm)} Put；賣 {res_k} Call＋買 {(_strike(res * 1.02) if res else atm)} Call",
+                      "why": "中性盤：指數在支撐與壓力共振區之間震盪，收時間價值；兩邊都有保護腳，最大損失固定。",
+                      "max_loss": "任一邊價差寬度減淨收權利金", "invalid": "任一邊被突破並站穩（收盤確認）就平倉該邊。"})
+    elif score < 50:
+        plans.append({"name": "買進買權價差", "structure": f"買 {atm} Call ＋ 賣 {res_k} Call",
+                      "why": "中性偏多：目標對齊壓力共振區，價差降低成本。",
+                      "max_loss": "淨權利金", "invalid": f"跌破 {sup:,.0f} 支撐即失效。" if sup else "跌破支撐即失效。"})
+    else:
+        plans.append({"name": "買進買權價差（主策略）", "structure": f"買 {atm} Call ＋ 賣 {res_k} Call",
+                      "why": "強偏多：順勢做多，目標壓力區；強勢突破後可把賣腳往上移。",
+                      "max_loss": "淨權利金", "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
+        plans.append({"name": "買進買權（積極）", "structure": f"買 {atm} Call",
+                      "why": "新上升波展開時爆發力最大；注意時間價值。",
+                      "max_loss": "全部權利金", "invalid": f"跌破 {sup:,.0f} 即失效。" if sup else "跌破支撐即失效。"})
+    if txo and txo["days"] <= 3:
+        ctx.append("到期只剩 3 天內：時間價值流失極快，買方策略縮小部位或改用下週/下月合約。")
+    return {"context": ctx, "plans": plans,
+            "note": "選擇權買方最大損失＝權利金；賣方需繳保證金且風險較大。以上是依偏向與價位規則的參考結構，不是投資建議；下單前請確認即時報價與流動性。"}
+
+
 def build_outlook(run, cfg, night_chg=None):
     """組出大盤預估 dict（寫入 data/outlook.json 由呼叫端負責）。"""
     us = fetch_us(run, cfg)
@@ -318,6 +533,23 @@ def build_outlook(run, cfg, night_chg=None):
     support = [x for x in levels if x < cur][-3:]
     resistance = [x for x in levels if x > cur][:3]
     state, scenarios = _state_text(cur, wave, fib, support, resistance)
+    # 分開預測：波浪（多尺度＋下一浪目標）、費波（三錨點共振區）、選擇權策略
+    scales = scale_states(dates, closes)
+    wave_fc = wave_forecast(cur, wave, scales)
+    wave_fc["scales"] = scales
+    fib_fc = fib_forecast(cur, wave, closes)
+    txo = fetch_txo(run, cfg, cur)
+    pcr = None
+    try:
+        from . import overview as _ov
+        _pcr = _ov.load().get("pcr") or {}
+        if _pcr:
+            pcr = _pcr[sorted(_pcr)[-1]][0]
+    except Exception:  # noqa: BLE001
+        pcr = None
+    opt = options_plan(cur, {"score": score, "label": label}, wave_fc, fib_fc, txo, pcr)
+    opt["txo"] = txo
+    opt["pcr"] = pcr
     # 圖表序列要涵蓋推動波起點，浪標籤 0 才畫得出來（至少 250 天）
     start = max(0, len(dates) - 250)
     if wave["impulse"]:
@@ -330,6 +562,7 @@ def build_outlook(run, cfg, night_chg=None):
         "us": us, "night_chg": night_chg,
         "bias": {"score": score, "label": label, "notes": notes},
         "fib": fib, "wave": wave, "state": state, "scenarios": scenarios,
+        "wave_forecast": wave_fc, "fib_forecast": fib_fc, "options": opt,
         "levels": {"support": support, "resistance": resistance},
         "series": {"dates": dates[start:], "closes": closes[start:]},
     }

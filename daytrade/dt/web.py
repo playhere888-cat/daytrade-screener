@@ -152,14 +152,15 @@ def limit_ups(snaps, i, top=10):
                     "streak": streak, "open": q.get("open", 0) >= round_down(pc * 1.1),
                     "f": round(r["foreign"] / 1000) if "foreign" in r else None, "t": round(r["trust"] / 1000) if "trust" in r else None})
     out.sort(key=lambda x: -x["val"])
-    return out[:top], len(out)
+    return (out if top is None else out[:top]), len(out)
 
 
 def limit_up_view(snaps):
     """總覽「漲停前 10 檔」：今天名單、昨天名單今天表現、近 20 日統計（隔日開盤、開→收、再漲停比例）。"""
     if len(snaps) < 3:
         return None
-    today, n = limit_ups(snaps, len(snaps) - 1)
+    all_lu, n = limit_ups(snaps, len(snaps) - 1, top=None)
+    today = all_lu[:10]
     nxt = []
     for i in range(max(0, len(snaps) - 21), len(snaps) - 1):
         lst, _ = limit_ups(snaps, i)
@@ -177,7 +178,7 @@ def limit_up_view(snaps):
     stats = {"days": len(nxt), "n": len(flat), "gap": avg("gap"), "oc": avg("oc"), "chg": avg("chg"), "hi": avg("hi"),
              "again": round(sum(r["chg"] >= 9.4 for r in flat) / len(flat) * 100) if flat else None,
              "ocWin": round(sum(r["oc"] > 0 for r in flat) / len(flat) * 100) if flat else None}
-    return {"date": snaps[-1]["date"], "total": n, "top": today, "prev": nxt[-1] if nxt else None, "stats": stats}
+    return {"date": snaps[-1]["date"], "total": n, "top": today, "all": all_lu, "prev": nxt[-1] if nxt else None, "stats": stats}
 
 
 def build_overview(snaps, sectors, ext, dmap, universe):
@@ -1019,7 +1020,7 @@ function bottomNav() {
   var seen = lsGet("dt_disp_seen"), act = MARKET.disp ? (MARKET.disp.active || []).map(function (d) { return d.code + "@" + d.start; }) : [];
   if (state.tab === "disp") { lsSet("dt_disp_seen", act); seen = act; }
   var nd = act.filter(function (k) { return seen.indexOf(k) < 0; }).length;
-  return h("nav", {class: "bnav"}, [["picks", "候選"], ["ov", "總覽"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"]].map(function (x) {
+  return h("nav", {class: "bnav"}, [["picks", "候選"], ["outlook", "大盤預估"], ["inst", "法人"], ["query", "篩選"], ["search", "查詢"], ["disp", "處置"], ["ov", "總覽"]].map(function (x) {
     var on = state.tab === x[0];
     return h("button", {class: on ? "on" : "", "aria-current": on ? "page" : null, onclick: function () { goTab(x[0]); }},
       icon(x[0]), h("span", {}, x[1]), x[0] === "disp" && nd ? h("i", {class: "dot"}, nd) : null);
@@ -1132,7 +1133,9 @@ function ovMarket(box, O) {
     var n = k[0] + k[1] + k[2] || 1;
     c.appendChild(h("div", {class: "brd"},
       h("div", {class: "bh"}, h("span", {}, h("b", {}, m[1] + "漲跌家數 "), O.rank && O.rank.date !== d ? h("span", {class: "meta small"}, md(O.rank.date)) : null),
-        h("span", {}, h("b", {class: "up"}, "▲" + k[0]), h("span", {class: "meta"}, "（漲停 " + k[3] + "）"), " ",
+        h("span", {}, h("b", {class: "up"}, "▲" + k[0]), h("span", {class: "meta", style: "cursor:pointer;text-decoration:underline",
+          onclick: function () { state.ovLuAll = true; state.ovLu = "top"; render();
+            var el = document.getElementById("lu-card"); if (el) el.scrollIntoView({behavior: "smooth"}); }}, "（漲停 " + k[3] + "）"), " ",
           h("span", {class: "meta"}, "平 " + k[2] + " "), h("b", {class: "down"}, "▼" + k[1]), h("span", {class: "meta"}, "（跌停 " + k[4] + "）"))),
       h("div", {class: "sbar"}, h("i", {class: "u", style: "width:" + (k[0] / n * 100) + "%"}), h("i", {class: "f", style: "width:" + (k[2] / n * 100) + "%"}),
         h("i", {class: "d", style: "width:" + (k[1] / n * 100) + "%"}))));
@@ -1200,8 +1203,9 @@ function ovMoney(box, O) {
     var t = a[a.length - 1];
     if (m[0] === "TWSE") c.firstChild.appendChild(h("span", {class: "meta"}, "法人資料 " + md(t.dt)));
     c.appendChild(h("div", {class: "irow"}, h("b", {}, m[1]), miniBars(a.map(function (x) { return x.t; })), h("b", {class: "iv " + cls(t.t)}, sgn1(t.t, " 億"))));
-    c.appendChild(h("div", {class: "chips"}, [["外資", t.f], ["投信", t.i], ["自營", t.d]].map(function (x) {
-      return h("span", {class: "chip"}, x[0] + " ", h("b", {class: cls(x[1])}, sgn1(x[1], " 億"))); })));
+    c.appendChild(h("div", {class: "chips"}, [["外資", t.f, "f"], ["投信", t.i, "i"], ["自營", t.d, "d"]].map(function (x) {
+      return h("span", {class: "chip", style: "cursor:pointer", title: "看三大法人頁",
+        onclick: function () { state.instWho = x[2]; goTab("inst"); }}, x[0] + " ", h("b", {class: cls(x[1])}, sgn1(x[1], " 億")), " ›"); })));
   });
   if (any) c.appendChild(h("p", {class: "note"}, "小圖是近 5 天的三大法人合計，最右邊是最新一天。"));
   var mg = O.margin || {};
@@ -1337,7 +1341,13 @@ function ovRank(box, O) {
 function ovLimitUp(box, O) {
   var L = O.lu;
   if (!L) return;
-  var tab = state.ovLu || "top", c = ovCard("漲停前 10 檔（依成交值）", "資料到 " + md(L.date) + "・今日漲停 " + L.total + " 檔");
+  var tab = state.ovLu || "top", showAll = !!state.ovLuAll, rows = showAll && L.all ? L.all : L.top;
+  var c = ovCard(showAll ? "今日漲停全部 " + L.total + " 檔（依成交值）" : "漲停前 10 檔（依成交值）", "資料到 " + md(L.date));
+  c.id = "lu-card";
+  var sub = h("span", {class: "meta", style: "cursor:pointer;text-decoration:underline",
+    onclick: function () { state.ovLuAll = !state.ovLuAll; state.ovLu = "top"; render(); }},
+    "今日漲停 " + L.total + " 檔" + (showAll ? "（收合）" : "（點開看全部）"));
+  c.firstChild.appendChild(sub);
   var seg = h("div", {class: "seg"});
   [["top", "今日漲停"], ["prev", "昨日漲停今天"]].forEach(function (t) {
     seg.appendChild(chip(t[1], tab === t[0], function () { state.ovLu = t[0]; render(); })); });
@@ -1345,7 +1355,7 @@ function ovLimitUp(box, O) {
   var zh = function (v) { return v == null ? "—" : (v > 0 ? "+" : "") + fi(v); };
   if (tab === "top") {
     var t = h("table", {class: "tbl picks"}, h("tr", {}, h("th", {}, "股票"), h("th", {}, "成交"), h("th", {}, "量比"), h("th", {}, "外資"), h("th", {}, "投信")));
-    L.top.forEach(function (r) {
+    rows.forEach(function (r) {
       t.appendChild(h("tr", {onclick: BY_CODE[r.c] ? function () { openDetail(r.c); } : null},
         h("td", {}, h("b", {}, r.c), " " + r.n, h("div", {class: "tag"}, (r.streak > 1 ? "連" + r.streak + "板" : "首板") + (r.open ? "・開盤即漲停" : ""))),
         h("td", {}, fmt1(r.val) + "億"), h("td", {}, r.ratio == null ? "—" : f2(r.ratio)),
@@ -1524,8 +1534,8 @@ function renderOutlook() {
   if (O.night_chg != null) c2.appendChild(h("p", {class: "note"}, "台指夜盤 " + olPct(O.night_chg) + "（夜盤收盤後更新）"));
   c2.appendChild(h("p", {class: "note"}, "近兩年統計：費半單日跌逾 2% 時，台股隔日平均 −1.55%、81% 收跌；S&P 跌逾 2% 時平均 −2.82%。"));
   box.appendChild(c2);
-  // 波浪＋費波圖
-  var c3 = ovCard("波浪與費波納契", "加權指數日收盤；自動判讀僅供參考");
+  // 波浪預測（獨立卡：圖＋浪表＋下一浪目標＋多尺度一致性）
+  var c3 = ovCard("波浪預測", "加權指數日收盤；自動判讀僅供參考");
   var cv = h("canvas", {class: "olchart"});
   c3.appendChild(cv);
   c3.appendChild(h("p", {class: "note"}, O.state || ""));
@@ -1543,19 +1553,69 @@ function renderOutlook() {
     c3.appendChild(h("p", {class: "note"}, "比率：第2浪回檔 " + Math.round(imp.ratios.w2_retr * 100) + "%、第3浪＝第1浪×" + imp.ratios.w3_w1 +
       "、第4浪回檔 " + Math.round(imp.ratios.w4_retr * 100) + "%、第5浪＝第1浪×" + imp.ratios.w5_w1 + "（貼合度 " + imp.score + "）"));
   }
+  var wf = O.wave_forecast;
+  if (wf) {
+    c3.appendChild(h("h4", {}, "下一浪預測（多尺度 " + (wf.agree || "") + "）"));
+    (wf.lines || []).forEach(function (s) { c3.appendChild(h("p", {class: "note"}, "・" + s)); });
+    if ((wf.targets || []).length) {
+      var tt = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "波浪目標"), h("th", {}, "價位"), h("th", {}, "距現價")));
+      wf.targets.forEach(function (t) {
+        tt.appendChild(h("tr", {}, h("td", {}, t.label), h("td", {}, fmt1(t.price)),
+          h("td", {class: olCls(t.price - O.taiex.close)}, olPct((t.price / O.taiex.close - 1) * 100))));
+      });
+      c3.appendChild(h("div", {class: "wrap"}, tt));
+    }
+    if ((wf.scales || []).length) {
+      c3.appendChild(h("p", {class: "note"}, "各尺度：" + wf.scales.map(function (s) {
+        return s.found ? Math.round(s.pct * 100) + "% " + (s.up ? "上升" : "下降") + "・" + s.state : Math.round(s.pct * 100) + "% 無合格五波";
+      }).join("；")));
+    }
+  }
   box.appendChild(c3);
-  // 費波價位與情境
-  var c4 = ovCard("關鍵價位", (O.fib || {}).source || "");
-  var ft = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "費波回檔"), h("th", {}, "價位"), h("th", {}, "距現價")));
-  ((O.fib || {}).retr || []).forEach(function (r) {
-    ft.appendChild(h("tr", {}, h("td", {}, (r.ratio * 100).toFixed(1) + "%"), h("td", {}, fmt1(r.price)),
-      h("td", {class: olCls(r.price - O.taiex.close)}, olPct((r.price / O.taiex.close - 1) * 100))));
-  });
-  c4.appendChild(h("div", {class: "wrap"}, ft));
-  var lv = O.levels || {};
-  c4.appendChild(h("p", {class: "note"}, "支撐：" + (lv.support || []).map(fmt1).join("、") + "｜壓力：" + ((lv.resistance || []).map(fmt1).join("、") || "—")));
-  (O.scenarios || []).forEach(function (s) { c4.appendChild(h("p", {class: "note"}, "・" + s)); });
+  // 費波預測（獨立卡：三錨點共振區＋情境階梯）
+  var ff = O.fib_forecast;
+  var c4 = ovCard("費波預測", "三錨點共振區：多個費波位重疊處支撐壓力較強");
+  if (ff && (ff.zones || []).length) {
+    var zt = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "共振區"), h("th", {}, "價位"), h("th", {}, "距現價"), h("th", {}, "來源")));
+    ff.zones.slice().reverse().forEach(function (z) {
+      var near = Math.abs(z.dist) <= 4;
+      zt.appendChild(h("tr", {style: near ? "font-weight:700" : null},
+        h("td", {}, z.mid > O.taiex.close ? "壓力" : "支撐"),
+        h("td", {}, z.lo === z.hi ? fmt1(z.mid) : fmt1(z.lo) + "～" + fmt1(z.hi)),
+        h("td", {class: olCls(z.mid - O.taiex.close)}, olPct(z.dist)),
+        h("td", {}, (z.strong ? "★ " : "") + z.src.join("＋"))));
+    });
+    c4.appendChild(h("div", {class: "wrap"}, zt));
+    c4.appendChild(h("p", {class: "note"}, "★＝兩個以上錨點重疊的強共振區；粗體＝距現價 4% 內。"));
+    (ff.ladder || []).forEach(function (s) { c4.appendChild(h("p", {class: "note"}, "・" + s)); });
+    (ff.anchors || []).forEach(function (a) {
+      c4.appendChild(h("p", {class: "note"}, a.name + "：" + (a.retr || []).map(function (r) {
+        return (r.ratio * 100).toFixed(1) + "% " + fmt1(r.price);
+      }).join("、")));
+    });
+  } else {
+    var ft = h("table", {class: "irk"}, h("tr", {}, h("th", {}, "費波回檔"), h("th", {}, "價位"), h("th", {}, "距現價")));
+    ((O.fib || {}).retr || []).forEach(function (r) {
+      ft.appendChild(h("tr", {}, h("td", {}, (r.ratio * 100).toFixed(1) + "%"), h("td", {}, fmt1(r.price)),
+        h("td", {class: olCls(r.price - O.taiex.close)}, olPct((r.price / O.taiex.close - 1) * 100))));
+    });
+    c4.appendChild(h("div", {class: "wrap"}, ft));
+  }
   box.appendChild(c4);
+  // 選擇權策略建議
+  var op = O.options;
+  if (op) {
+    var c5 = ovCard("選擇權策略建議", "依綜合偏向＋波浪＋費波共振；TXO 台指選擇權");
+    (op.context || []).forEach(function (s) { c5.appendChild(h("p", {class: "note"}, "・" + s)); });
+    (op.plans || []).forEach(function (p) {
+      c5.appendChild(h("h4", {}, p.name));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "結構："), p.structure));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "理由："), p.why));
+      c5.appendChild(h("p", {class: "note"}, h("b", {}, "最大損失："), p.max_loss, "｜", h("b", {}, "失效點："), p.invalid));
+    });
+    c5.appendChild(h("p", {class: "note"}, op.note || ""));
+    box.appendChild(c5);
+  }
   box.appendChild(h("p", {class: "note"}, "波浪為程式自動數浪（多尺度 zigzag＋規則檢查），可能與人工判讀不同；費波與波浪是機率工具不是預言，請搭配停損紀律。"));
   requestAnimationFrame(function () { drawOutlook(cv, O); });
   return box;
