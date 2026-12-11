@@ -1,7 +1,7 @@
 {
  "run": "rereview",
- "run_id": "20261211-171527",
- "started": "2026-12-11T17:15:27.692416+08:00",
+ "run_id": "20261211-172343",
+ "started": "2026-12-11T17:23:43.039041+08:00",
  "summary": "✅2 ⚠️0 ❌0",
  "notes": [],
  "funnel": [],
@@ -22,8 +22,10 @@
    "name": "refill_shorts",
    "status": "ok",
    "critical": false,
-   "ms": 436,
-   "infos": {},
+   "ms": 514,
+   "infos": {
+    "2026-12-14 開盤跳空": "候選池 313 檔（事後補算）"
+   },
    "warnings": [],
    "error": null,
    "hints": []

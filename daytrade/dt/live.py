@@ -261,6 +261,8 @@ class Monitor:
             st["bars"][hm] = [b[0], max(b[1], z), min(b[2], z), z, q.get("v")] if b else [z, z, z, z, q.get("v")]
         if self._mins(now_ts) >= self.lc["close_auction_min"]:
             return []   # 13:25 起是收盤集合競價、13:30 一次撮合：不是盤中交易，不再發任何通知
+        if t.get("side") == "gap":
+            return []   # 開盤跳空單：只記錄行情（網站現價、收盤結算），盤中不發其他通知
         prev_z = st["z"]
         label = f"{code} {t['name'] or q['name']}"
         pct = (z - y) / y * 100
@@ -911,6 +913,49 @@ def hm(s, base):
     return base.replace(hour=h, minute=m, second=0, microsecond=0)
 
 
+class GapWatch:
+    """主要策略「開盤跳空」：開盤後抓候選池的開盤價，跌 7%～9.5% 的推播（做多、收盤賣），13:20 提醒收盤出場。"""
+
+    def __init__(self, gap, today):
+        self.gap = gap if gap and gap.get("universe") else None
+        self.opens, self.picked, self.done, self.reminded, self.today = {}, [], False, False, today
+        self.pending = [u["symbol"] for u in (self.gap or {}).get("universe", [])]
+        self.ex = {u["symbol"]: ("tse" if u["market"] == "TWSE" else "otc") for u in (self.gap or {}).get("universe", [])}
+
+    def scan(self, mis, now):
+        """抓還沒開盤價的；回傳新入選的單。"""
+        from .screen import gap_picks
+        if not self.gap or self.done:
+            return []
+        todo = [c for c in self.pending if c not in self.opens]
+        for i in range(0, len(todo), 40):
+            try:
+                _raw, arr = mis.fetch([f"{self.ex[c]}_{c}.tw" for c in todo[i:i + 40]])
+            except Exception:  # noqa: BLE001
+                continue
+            for m in arr or []:
+                q = parse_msg(m)
+                if q.get("code") and q.get("o"):
+                    self.opens[q["code"]] = {"open": q["o"]}
+        gl, gs = gap_picks(self.gap, self.opens)
+        have, n, new = {p["symbol"] for p in self.picked}, self.gap["rules"]["max_per_side"], []
+        for side, lst in (("long", gl), ("short", gs)):
+            room = n - sum(p["side"] == side for p in self.picked)
+            new += [p for p in lst if p["symbol"] not in have][:max(0, room)]
+        self.picked += new
+        if now.strftime("%H:%M") >= "09:02" or len(self.opens) >= len(self.pending):
+            self.done = True
+        return new
+
+    @staticmethod
+    def text(picks, late=False):
+        cap = "每筆約 100 萬，" if picks else ""
+        lines = [f"{'🟥買' if p['side'] == 'long' else '🟩空'} {p['symbol']} {p['name']} 開 {p['open']:g}（{p['gap']:+.2f}%，昨收 {p['prevClose']:g}）"
+                 for p in picks]
+        return ("🎯 開盤跳空選股" + ("（補充：較晚開出）" if late else "") + "：開盤跌 7%～9.5% → 開盤買、收盤賣（13:25～13:30 收盤集合競價出場）\n"
+                + "\n".join(lines) + f"\n{cap}3 年回測平均每筆約 +1.5%～2%，但單筆可能虧；收盤若鎖跌停會賣不掉、要留到隔天。")
+
+
 def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=None):
     run = Run("live")
     lc = live_cfg(cfg)
@@ -928,6 +973,8 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
         picks = read_picks()
         T = load_targets(cfg, d=picks)
         attach_avg(T)
+        gw = GapWatch(picks.get("gap") if picks.get("tradeDate") == today.strftime("%Y-%m-%d") else None, today)
+        st.info("開盤跳空候選池", len(gw.pending))
         st.info("大單門檻（萬元）", {c: round(Monitor(T, lc).thr(c, "big") / 1e4) for c in T})
         st.info("候選日期", picks.get("tradeDate"))
         st.info("監控檔數", len(T))
@@ -1045,6 +1092,26 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
             if quiet_polls * lc["poll_sec"] > 900 and now_fn() > opening + timedelta(minutes=15):
                 run.note("開盤後 15 分鐘仍沒有任何成交量：可能休市，提早結束")
                 break
+            if gw.gap and not gw.done and now_fn() >= opening + timedelta(seconds=20):
+                late = bool(gw.picked)
+                new = gw.scan(mis, now_fn())
+                for p in new:
+                    T[p["symbol"]] = {"name": p["name"], "side": "gap", "ex": gw.ex[p["symbol"]]}
+                    mon._event(ts, type="gap", code=p["symbol"], name=p["name"], side=p["side"], z=p["open"], pct=p["gap"])
+                if new:
+                    exch = resolve_ex(T)
+                    stats["alerts"] += 1
+                    dc_send(GapWatch.text(new, late), stats)
+                elif gw.done and not gw.picked:
+                    dc_send("🎯 開盤跳空選股：今天沒有開盤跌 7%～9.5% 的股票，主要策略今天不做", stats)
+            if gw.picked and not gw.reminded and now_fn() >= hm("13:20", today):
+                gw.reminded = True
+                rows = []
+                for p in gw.picked:
+                    z = (mon.state.get(p["symbol"]) or {}).get("z") or (mon.quotes.get(p["symbol"]) or {}).get("p")
+                    r = ((z / p["open"] - 1) * 100 if p["side"] == "long" else (p["open"] / z - 1) * 100) if z else None
+                    rows.append(f"{p['symbol']} {p['name']} 開 {p['open']:g} → 現 {z if z else '—'}" + (f"（{r:+.2f}%）" if r is not None else ""))
+                dc_send("⏰ 開盤跳空部位：13:25～13:30 收盤集合競價出場（用收盤價賣出）\n" + "\n".join(rows), stats)
             if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
                 mon.feed_fut(fetch_fut_quote(cfg), ts)
             if stats["polls"] % 4 == 3:   # 到價提醒清單約每分鐘同步一次（盤中新增即生效）
