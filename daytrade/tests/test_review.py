@@ -107,3 +107,21 @@ def test_write_outputs_has_generated_at(tmp_path):
     output.write_outputs("2026-12-14", res, None, [], out_dir=str(tmp_path))
     d = _j.load(open(tmp_path / "picks.json", encoding="utf-8"))
     assert d["generatedAt"] and "fades" not in d
+
+
+def test_gap_universe_picks_and_review():
+    from dt import screen
+    def s(qs): return {"quotes": qs}
+    base = {"name": "x", "market": "TWSE", "value": 3e8, "close": 100.0}
+    hist = [s({c: dict(base) for c in ("A", "B", "C", "D", "E")}) for _ in range(12)]
+    latest = s({c: dict(base) for c in ("A", "B", "C", "D", "E")})
+    latest["quotes"]["E"]["close"] = 5.0                     # 太便宜
+    g = screen.gap_universe({}, hist + [latest], {"twse_punish": {"D"}}, {"C": {"dt": False}})
+    assert [u["symbol"] for u in g["universe"]] == ["A", "B"]
+    q = {"A": {"open": 92.0, "high": 96, "low": 91, "close": 95.0}, "B": {"open": 90.0, "high": 91, "low": 90, "close": 90.0}}
+    gl, gs = screen.gap_picks(g, q)
+    assert [p["symbol"] for p in gl] == ["A"] and gs == []     # B 開跌停（-10%）不做
+    d = review.review_day({"tradeDate": "2026-12-14", "picks": [], "shorts": [], "gap": g}, {"quotes": q}, RC)
+    r = d["gapLongs"][0]
+    assert r["entry"] == 92.0 and r["exit"] == 95.0 and 28500 < r["net"] < 30000   # 100 萬 × 3.26% − 手續費約 1700 − 證交稅約 1550
+    assert d["sum"]["trades"] == 1 and d["sumRef"]["n"] == 0

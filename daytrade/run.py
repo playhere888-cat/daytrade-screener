@@ -599,7 +599,7 @@ def cmd_backtest(cfg, args):
 
 
 def cmd_rereview(cfg, args):
-    """當天沒有做空候選（例如做空停用期間）的存檔日，用現行做空規則補算，重算盤後檢討；有推播的名單不動。"""
+    """存檔日補算：沒有做空候選的（做空停用期間）用現行規則補算做空；沒有開盤跳空候選池的補算候選池；重算盤後檢討。有推播的名單不動。"""
     from dt import review
     run = Run("rereview")
     sectors = S.load_sectors(run, cfg)
@@ -613,20 +613,30 @@ def cmd_rereview(cfg, args):
             with open(path, encoding="utf-8") as fh:
                 doc = json.load(fh)
             td = doc.get("tradeDate")
-            if doc.get("shorts") and not doc.get("shortsRefilled"):
-                continue   # 當天有推播的做空候選就照原名單檢討，不改歷史
+            need_short = not doc.get("shorts") or doc.get("shortsRefilled")   # 當天有推播的做空候選就照原名單檢討，不改歷史
+            need_gap = not doc.get("gap")
+            if not (need_short or need_gap):
+                continue
             prev = [d for d in dates if d < td][-(screen.SHORT_LOOK + 1):]
             snaps = [s for s in (store.load(d) for d in prev) if s]
             if len(snaps) < cfg["criteria"]["avg_days"] + 1:
                 continue
-            res = screen.run_screen_short(sc, snaps, {}, sectors, td, {}) or {}
-            new = res.get("picks", [])
-            old = [p["symbol"] for p in doc.get("shorts", [])]
-            if [p["symbol"] for p in new] != old:
-                doc["shorts"], doc["shortsRefilled"] = new, True
+            changed = False
+            if need_short:
+                res = screen.run_screen_short(sc, snaps, {}, sectors, td, {}) or {}
+                new = res.get("picks", [])
+                old = [p["symbol"] for p in doc.get("shorts", [])]
+                if [p["symbol"] for p in new] != old:
+                    doc["shorts"], doc["shortsRefilled"], changed = new, True, True
+                    st.info(td + " 做空", {"原本": old, "補算": [p["symbol"] for p in new]})
+            if need_gap:
+                g = screen.gap_universe(cfg, snaps, {}, load_ext())
+                if g:
+                    doc["gap"], doc["gapRefilled"], changed = g, True, True
+                    st.info(td + " 開盤跳空", f"候選池 {len(g['universe'])} 檔（事後補算）")
+            if changed:
                 with open(path, "w", encoding="utf-8") as fh:
                     json.dump(doc, fh, ensure_ascii=False, indent=1)
-                st.info(td, {"原本": old, "補算": [p["symbol"] for p in new]})
                 rp = os.path.join(review.REVIEW_DIR, f)
                 if os.path.exists(rp):
                     os.remove(rp)

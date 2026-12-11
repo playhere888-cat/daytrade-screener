@@ -544,3 +544,22 @@ class RefreshCloseIndex(unittest.TestCase):
         class Bad:
             def fetch(self, exch): raise RuntimeError("x")
         self.assertIsNone(live.refresh_close_index(mon2, "2026-12-11", Bad()))
+
+
+class TGapWatch(unittest.TestCase):
+    def test_scan_picks_and_caps(self):
+        gap = {"rules": {"long_gap": -7.0, "long_floor": -9.5, "short_enabled": False, "short_min": 7.0, "short_max": 9.5,
+                         "max_per_side": 2, "capital": 1000000},
+               "universe": [{"symbol": c, "name": c, "market": "TWSE", "prevClose": 100.0, "canShort": True} for c in ("A", "B", "C", "D")]}
+        opens = {"A": "92", "B": "91", "C": "93", "D": "108"}
+
+        class M:
+            def fetch(self, exch):
+                return b"", [{"c": e.split("_")[1][:-3], "n": "x", "z": opens[e.split("_")[1][:-3]], "o": opens[e.split("_")[1][:-3]],
+                              "y": "100", "v": "10"} for e in exch]
+        gw = live.GapWatch(gap, None)
+        new = gw.scan(M(), datetime(2026, 12, 14, 9, 0, 30, tzinfo=TZ))
+        self.assertEqual([p["symbol"] for p in new], ["B", "A"])     # 跌最深的先、最多 2 檔；D 漲（放空停用）
+        self.assertTrue(gw.done)
+        self.assertIn("開盤跳空選股", live.GapWatch.text(new))
+        self.assertEqual(live.GapWatch(None, None).scan(M(), datetime(2026, 12, 14, 9, 1, tzinfo=TZ)), [])

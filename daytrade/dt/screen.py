@@ -323,7 +323,64 @@ def run_screen(cfg, snaps, excl, sectors, trade_date, ext=None):
         del pk["score"]
     shorts = run_screen_short(cfg, snaps, excl, sectors, trade_date, ext) if short_cfg(cfg)["enabled"] else None
     return {"picks": picks, "funnel": funnel, "evals": evals, "latest_date": latest["date"],
-            "universe": len(evals), "cluster": dict(cluster), "shorts": shorts}
+            "universe": len(evals), "cluster": dict(cluster), "shorts": shorts,
+            "gap": gap_universe(cfg, snaps, excl, ext)}
+
+
+GAP_DEFAULT = {"enabled": True, "long_gap": -7.0, "long_floor": -9.5, "short_enabled": False, "short_min": 7.0, "short_max": 9.5,
+               "price_min": 10.0, "value20_min": 200000000, "max_per_side": 5, "capital": 1000000}
+
+
+def gap_cfg(cfg):
+    return {**GAP_DEFAULT, **(cfg or {}).get("gap", {})}
+
+
+def gap_universe(cfg, snaps, excl=None, ext=None):
+    """開盤跳空選股的候選池（主要策略）：開盤價要到 09:00 才知道，盤前只列出流動性夠、可當沖的股票與門檻。
+    開盤比昨收跌 7%～9.5%（開在跌停的不做：常整天鎖死、收盤賣不掉）→ 開盤買、收盤賣。
+    開盤漲 7%～9.5% 放空預設停用：收盤常鎖漲停買不回，把鎖死的算成隔天才回補就變成虧錢。"""
+    gc = gap_cfg(cfg)
+    if not gc["enabled"] or not snaps:
+        return None
+    latest, hist = snaps[-1], snaps[-21:-1]
+    uni = []
+    for code, q in latest["quotes"].items():
+        c = q.get("close")
+        if not c or c < gc["price_min"] or excluded_by(excl or {}, code):
+            continue
+        vals = [s["quotes"][code].get("value") or 0 for s in hist if code in s["quotes"]] + [q.get("value") or 0]
+        if len(vals) < 10 or sum(vals) / len(vals) < gc["value20_min"]:
+            continue
+        e = (ext or {}).get(code)
+        if not dt_check(e)[1]:
+            continue
+        uni.append({"symbol": code, "name": q["name"], "market": q["market"], "prevClose": c,
+                    "canShort": dt_check(e, short=True)[1]})
+    uni.sort(key=lambda x: x["symbol"])
+    return {"rules": {k: gc[k] for k in ("long_gap", "long_floor", "short_enabled", "short_min", "short_max", "max_per_side", "capital")},
+            "universe": uni}
+
+
+def gap_picks(gap, quotes):
+    """依開盤價從候選池挑出當天的跳空單：quotes={代號: {open: ...}}。做多＝跌最深的先，做空＝漲最多的先，各取 max_per_side。"""
+    if not gap:
+        return [], []
+    r = gap["rules"]
+    longs, shorts = [], []
+    for u in gap["universe"]:
+        o = (quotes.get(u["symbol"]) or {}).get("open")
+        if not isinstance(o, (int, float)) or o <= 0:
+            continue
+        g = (o / u["prevClose"] - 1) * 100
+        row = {**u, "open": o, "gap": round(g, 2)}
+        if r.get("long_floor", -100) < g <= r["long_gap"]:
+            longs.append({**row, "side": "long"})
+        elif r.get("short_enabled", True) and r["short_min"] <= g < r["short_max"] and u.get("canShort", True):
+            shorts.append({**row, "side": "short"})
+    longs.sort(key=lambda x: x["gap"])
+    shorts.sort(key=lambda x: -x["gap"])
+    n = r["max_per_side"]
+    return longs[:n], shorts[:n]
 
 
 def explain(cfg, code, snaps, excl, sectors, ext=None):

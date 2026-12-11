@@ -25,7 +25,7 @@ def archive_picks(doc):
     """把今天的候選另存一份（docs/picks.json 每天會被覆蓋）。
     盤中（候選日 09:00 後）重跑選股不覆蓋已存的盤前名單：檢討要對照開盤前真正能照做的那一份；盤中版另存 D-HHMM.json 備查。"""
     d = (doc or {}).get("tradeDate")
-    if not d or not (doc.get("picks") or doc.get("shorts")):
+    if not d or not (doc.get("picks") or doc.get("shorts") or doc.get("gap")):
         return None
     os.makedirs(PICK_DIR, exist_ok=True)
     path = os.path.join(PICK_DIR, f"{d}.json")
@@ -128,31 +128,63 @@ def _sum(rows):
             "winRate": round(len(win) / len(tr) * 100) if tr else None}
 
 
-def review_day(doc, snap, rc):
+def simulate_gap(p, q, rc, capital=1000000):
+    """開盤跳空單：開盤價進場、收盤價出場（做多買→賣；做空賣→買）。每筆以 capital 元計（股價差很大，不用「每檔 1 張」）。"""
+    o, c = (q or {}).get("open"), (q or {}).get("close")
+    base = {"symbol": p["symbol"], "name": p["name"], "gap": p.get("gap"), "prevClose": p.get("prevClose"),
+            "open": o, "high": (q or {}).get("high"), "low": (q or {}).get("low"), "close": c}
+    if not (isinstance(o, (int, float)) and isinstance(c, (int, float)) and o > 0 and c > 0):
+        return {**base, "result": "nodata"}
+    n = capital / o
+    buy, sell = (o * n, c * n) if p["side"] == "long" else (c * n, o * n)
+    gross = round(sell - buy)
+    net = gross - _cost(buy, sell, rc)
+    return {**base, "result": "close", "entry": o, "exit": c, "gross": gross, "net": net,
+            "pct": round(((c / o) if p["side"] == "long" else (o / c)) * 100 - 100, 2), "netPct": round(net / (o * n) * 100, 2)}
+
+
+def review_day(doc, snap, rc, gap_rules=None):
+    """gap_rules：現行開盤跳空規則（策略調整後，過去的日子也用新規則重算）。"""
+    from .screen import gap_picks
     qs = (snap or {}).get("quotes", {})
     longs = [{**simulate(p, qs.get(p["symbol"]), rc), "rank": p.get("rank")} for p in doc.get("picks", [])]
     shorts = [{**simulate(p, qs.get(p["symbol"]), rc, short=True), "rank": p.get("rank")} for p in doc.get("shorts", [])]
-    return {"date": doc["tradeDate"], "longs": longs, "shorts": shorts, **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
-            "sumLong": _sum(longs), "sumShort": _sum(shorts), "sum": _sum(longs + shorts)}
+    out = {"date": doc["tradeDate"], "longs": longs, "shorts": shorts, **({"shortsRefilled": True} if doc.get("shortsRefilled") else {}),
+           "sumLong": _sum(longs), "sumShort": _sum(shorts), "sumRef": _sum(longs + shorts)}
+    if doc.get("gap"):   # 主要策略：開盤跳空
+        g = {**doc["gap"], "rules": {**doc["gap"].get("rules", {}), **(gap_rules or {})}}
+        gl, gs = gap_picks(g, qs)
+        cap = g["rules"].get("capital", 1000000)
+        gL = [simulate_gap(p, qs.get(p["symbol"]), rc, cap) for p in gl]
+        gS = [simulate_gap(p, qs.get(p["symbol"]), rc, cap) for p in gs]
+        out.update(gapLongs=gL, gapShorts=gS, sumGapLong=_sum(gL), sumGapShort=_sum(gS), sum=_sum(gL + gS),
+                   **({"gapRefilled": True} if doc.get("gapRefilled") else {}))
+    else:
+        out["sum"] = out["sumRef"]
+    return out
 
 
 def build(cfg, out_dir="docs"):
-    """補算所有「有候選、也有當日快照、還沒檢討過」的日子，輸出 docs/data/review.json（新到舊）。"""
+    """最近 keep_days 個有候選、也有正式收盤快照的日子，每次都用現行規則重算（策略調整後檢討跟著更新），
+    輸出 docs/data/review.json（新到舊）。"""
+    from .screen import gap_cfg
     rc = review_cfg(cfg)
+    grules = {k: v for k, v in gap_cfg(cfg).items() if k not in ("enabled", "price_min", "value20_min")}
     archive_picks(_load(os.path.join(out_dir, "picks.json")))
     os.makedirs(REVIEW_DIR, exist_ok=True)
     have = set(store.dates())
-    for f in sorted(os.listdir(PICK_DIR)) if os.path.isdir(PICK_DIR) else []:
+    files = sorted(f for f in (os.listdir(PICK_DIR) if os.path.isdir(PICK_DIR) else []) if f.endswith(".json"))
+    for f in files[-rc["keep_days"]:]:
         d = f[:-5]
         rp = os.path.join(REVIEW_DIR, f)
-        if not f.endswith(".json") or os.path.exists(rp) or d not in have:
+        if d not in have:
             continue
         doc, snap = _load(os.path.join(PICK_DIR, f)), store.load(d)
         if (snap.get("meta") or {}).get("provisional") if snap else True:
             continue   # 盤後暫定快照（MIS 最終價）不寫正式檢討，等 18:30 官方收盤資料
         if doc:
             with open(rp, "w", encoding="utf-8") as fh:
-                json.dump(review_day(doc, snap, rc), fh, ensure_ascii=False, separators=(",", ":"))
+                json.dump(review_day(doc, snap, rc, grules), fh, ensure_ascii=False, separators=(",", ":"))
     days = sorted((f for f in os.listdir(REVIEW_DIR) if f.endswith(".json")), reverse=True)[:rc["keep_days"]]
     final = [x for x in (_load(os.path.join(REVIEW_DIR, f)) for f in days) if x]
     have_final = {x["date"] for x in final}
@@ -170,9 +202,11 @@ def build(cfg, out_dir="docs"):
 def provisional(cfg, doc, quotes, out_dir="docs"):
     """盤中監控收盤時：用即時行情的開高低收先算一份暫定檢討（晚上收盤快照進來後由 build() 換成正式版）。"""
     doc = premarket_picks(doc)
-    if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts")):
+    if not doc or not doc.get("tradeDate") or not (doc.get("picks") or doc.get("shorts") or doc.get("gap")):
         return None
-    day = {**review_day(doc, {"quotes": quotes}, review_cfg(cfg)), "provisional": True}
+    from .screen import gap_cfg
+    grules = {k: v for k, v in gap_cfg(cfg).items() if k not in ("enabled", "price_min", "value20_min")}
+    day = {**review_day(doc, {"quotes": quotes}, review_cfg(cfg), grules), "provisional": True}
     path = os.path.join(out_dir, "data", "review.json")
     cur = _load(path) or {"cost": {k: review_cfg(cfg)[k] for k in ("fee_rate", "fee_discount", "tax_rate", "shares")}, "days": []}
     if any(x["date"] == day["date"] and not x.get("provisional") for x in cur["days"]):

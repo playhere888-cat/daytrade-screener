@@ -32,6 +32,7 @@ def write_outputs(trade_date, result, reason, warnings, out_dir="docs"):
     shorts = (result.get("shorts") or {}).get("picks", []) if result and not reason else []
     with open(os.path.join(out_dir, "picks.json"), "w", encoding="utf-8") as f:
         json.dump({"tradeDate": trade_date, "generatedAt": datetime.now(TZ).isoformat(timespec="seconds"), "reason": reason, "warnings": warnings, "picks": picks, "shorts": shorts,
+                   "gap": (result or {}).get("gap") if not reason else None,
                    "outlookFilter": (result or {}).get("outlook_filter")},
                   f, ensure_ascii=False, indent=1)
     e = html.escape
@@ -97,6 +98,12 @@ def notify_text(trade_date, result, reason, warnings, run, debug_link=True, outl
         L.append(ol)
         if (outlook.get("bias") or {}).get("score", 0) <= -30 and result and result.get("picks"):
             L.append("⚠️ 大盤偏空訊號強：做多候選開盤若跌破停損就不要進場（詳見大盤預估頁）")
+    g = (result or {}).get("gap") if not reason else None
+    if g:
+        r = g["rules"]
+        L.append(f"🎯 **主要策略：開盤跳空**｜09:00 開盤後推播名單：開盤跌 {-r['long_gap']:g}%～{-r['long_floor']:g}% → 開盤買、收盤賣"
+                 f"（最多 {r['max_per_side']} 檔，候選池 {len(g['universe'])} 檔）。3 年回測每筆約 +1.5%～2%。")
+        L.append("以下舊策略名單只供參考：")
     if reason or not (result and result["picks"]):
         L.append("今天資料不足、暫不出候選。" if reason else "今天沒有任何一檔通過全部條件。")
         if reason:
