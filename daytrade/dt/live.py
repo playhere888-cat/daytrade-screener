@@ -321,7 +321,8 @@ class Monitor:
             p = float(a["price"])
             if (a.get("dir", "up") == "up" and z >= p) or (a.get("dir") == "down" and z <= p):
                 self.sent.add(_k)
-                out.append(f"🔔 {label} 到價 {'突破' if a.get('dir', 'up') == 'up' else '跌破'} {p:g}，現價 {z:g}")
+                _lab = (a.get("label") + " ") if a.get("label") else ""
+                out.append(f"🔔 {label} 到價 {_lab}{'突破' if a.get('dir', 'up') == 'up' else '跌破'} {p:g}，現價 {z:g}")
         # 2) 漲跌幅跨階
         for sign in ((1, -1) if not est else ()):  # 一次跨好幾階只通知最高那階，低階標記成已通知
             hit = [stp for stp in self.lc["pct_steps"] if sign * pct >= stp]
@@ -613,13 +614,46 @@ def fetch_alerts():
             d = json.loads(r.read().decode("utf-8", "replace"))
         out = []
         for a in d.get("alerts") or []:
-            if a.get("code") and a.get("price"):
+            if a.get("code") and a.get("kind") == "levels":
+                out.append({"id": str(a.get("id") or f"{a['code']}-levels"), "code": str(a["code"]),
+                            "kind": "levels", "name": a.get("name", "")})
+            elif a.get("code") and a.get("price"):
                 out.append({"id": str(a.get("id") or f"{a['code']}-{a['price']}-{a.get('dir', 'up')}"),
                             "code": str(a["code"]), "price": float(a["price"]),
                             "dir": a.get("dir", "up"), "name": a.get("name", "")})
         return out
     except Exception:  # noqa: BLE001
         return None
+
+
+def levels_for(stock, cfg):
+    """隔日關鍵價位（樞紐 R2/R1/P/S1/S2）＋做多進場條件（進場/停損/目標），與網站個股頁同公式。"""
+    from .screen import tick, round_down
+    h, l, c = stock.get("h") or [], stock.get("l") or [], stock.get("c") or []
+    if len(c) < 6:
+        return []
+    hi, lo, cl = h[-1], l[-1], c[-1]
+    P = (hi + lo + cl) / 3
+    R1, S1 = 2 * P - lo, 2 * P - hi
+    R2, S2 = P + (hi - lo), P - (hi - lo)
+    amps = [(h[i] - l[i]) / c[i - 1] * 100 for i in range(max(1, len(c) - 5), len(c)) if c[i - 1]]
+    amp5 = sum(amps) / len(amps) if amps else None
+    p = cfg.get("price", {})
+    entry = round(hi + tick(hi), 2)
+    if p.get("stop_amp") and amp5:
+        stop = round_down(entry * (1 - p["stop_amp"] * amp5 / 100))
+        target = round_down(min(entry * (1 + p["target_amp"] * amp5 / 100), cl * 1.1))
+    else:
+        low_stop = round_down(lo - tick(lo))
+        lo_b, hi_b = p.get("low_stop_band", [0.97, 0.98])
+        stop = low_stop if entry * lo_b <= low_stop <= entry * hi_b else round_down(entry * (1 - p.get("stop_pct", 0.02)))
+        swing = max(h[-6:])
+        target = round_down(min(max(swing, entry * (1 + p.get("target_min_pct", 0.03))), entry * (1 + p.get("target_max_pct", 0.05))))
+    lv = [("進場價", entry, "up"), ("目標價", target, "up"), ("停損價", stop, "down"),
+          ("R1 第一壓力", round(R1, 2), "up"), ("R2 第二壓力", round(R2, 2), "up"),
+          ("S1 第一支撐", round(S1, 2), "down"), ("S2 第二支撐", round(S2, 2), "down"),
+          ("P 樞紐（站上）", round(P, 2), "up"), ("P 樞紐（跌破）", round(P, 2), "down")]
+    return [{"label": n, "price": v, "dir": d} for n, v, d in lv if v and v > 0]
 
 
 def read_picks(picks_path="docs/picks.json"):
@@ -900,9 +934,11 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
     mon, mis, exch = Monitor(T, lc), mis or Mis(), resolve_ex(T)
     # 網站即時股價：收錄清單（market.json 的股票）分批抓 MIS，約每分鐘更新一輪
     uni_chunks = []
+    STOCKS = {}
     try:
         with open(os.path.join(os.path.dirname(EVENTS_PATH), "market.json"), encoding="utf-8") as f:
             _mk = json.load(f)
+        STOCKS = {str(x.get("code")): x for x in (_mk.get("stocks") or [])}
         _codes = [f"{'tse' if s.get('mkt') == 'TWSE' else 'otc'}_{s['code']}.tw"
                   for s in (_mk.get("stocks") or []) if s.get("code") and s["code"] not in T]
         for s in _mk.get("stocks") or []:
@@ -1009,15 +1045,33 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                     _new_ids = {_a["id"] for _a in _al}
                     _kept = []
                     for _a in lc["price_alerts"]:
-                        if _a.get("id") and _a["id"] not in _new_ids:
-                            mon.sent.discard(("pa", _a["id"]))
-                            dc_send(f"🔕 到價提醒已刪除：{_a['code']} {_a.get('name', '')} {_a['price']:g}，不再通知", stats, alerts=True)
+                        _pid = _a.get("parent") or _a.get("id")
+                        if _pid and _pid not in _new_ids:
+                            mon.sent.discard(("pa", _a.get("id")))
+                            if not _a.get("parent"):
+                                dc_send(f"🔕 到價提醒已刪除：{_a['code']} {_a.get('name', '')} {_a.get('price', 0):g}，不再通知", stats, alerts=True)
                         else:
                             _kept.append(_a)
                     lc["price_alerts"] = _kept
                     _have = {_a.get("id") for _a in lc["price_alerts"]}
+                    _parents = {_a.get("parent") for _a in lc["price_alerts"]}
                     for _a in _al:
-                        if _a["id"] not in _have:
+                        if _a.get("kind") == "levels":
+                            if _a["id"] in _parents:
+                                continue
+                            _stk = STOCKS.get(_a["code"]) or {}
+                            _lvs = levels_for(_stk, cfg)
+                            if not _lvs:
+                                continue
+                            for _lv in _lvs:
+                                lc["price_alerts"].append({"id": f"{_a['id']}-{_lv['label']}", "parent": _a["id"],
+                                                           "code": _a["code"], "name": _a.get("name", ""), **_lv})
+                            if _a["code"] not in T:
+                                T[_a["code"]] = {"name": _a.get("name", ""), "side": None, "ex": None}
+                                exch = resolve_ex(T)
+                            dc_send("🔔 關鍵價位提醒已啟用：" + _a["code"] + " " + _a.get("name", "") + "（" +
+                                    "、".join(f"{_lv['label']} {_lv['price']:g}" for _lv in _lvs) + "）", stats, alerts=True)
+                        elif _a["id"] not in _have:
                             lc["price_alerts"].append(_a)
                             _have.add(_a["id"])
                             if _a["code"] not in T:
