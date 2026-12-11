@@ -2599,7 +2599,7 @@ function drawChart(cv, S) {
     var cxl = Math.round(x(S.cross)) + 0.5;
     g.save(); g.strokeStyle = mute; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(cxl, padT); g.lineTo(cxl, vy0); g.stroke(); g.restore();
   }
-}  if (S.show.ema) {
+  if (S.show.ema) {
     [[12, "#f08c00"], [26, "#1c7ed6"]].forEach(function (cfg) {
       var ev = emaArr(p.c, cfg[0]);
       g.strokeStyle = cfg[1]; g.lineWidth = 1.2; g.beginPath(); var started = false;
@@ -2636,7 +2636,7 @@ function drawChart(cv, S) {
     lines.forEach(function (ln) { var v = ln.v[n - 1]; var txt = ln.t + ":" + (v == null ? "—" : v.toFixed(1)); g.fillStyle = ln.c; g.fillText(txt, hx, top + 11); hx += g.measureText(txt).width + 8; });
     if (bars) { var bv = bars[n - 1]; g.fillStyle = "#e64980"; g.fillText("MACD:" + (bv == null ? "—" : bv.toFixed(1)), hx, top + 11); }
   });
-
+}
 
 function detailTables() {
   var s = CH.s, m = s.m, p = s.p, pl = CH.plan, lv = CH.lv, pr = MARKET.price;
