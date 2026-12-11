@@ -536,9 +536,23 @@ function render() {
   var view = {picks: renderPicks, ov: renderOverview, outlook: renderOutlook, inst: renderInst, query: renderQuery, search: renderSearch, disp: renderDisp}[state.tab] || renderPicks;
   app.appendChild(view());
   app.appendChild(bottomNav());
+  app.appendChild(themeBar());
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
   app.appendChild(sourceLine());
   if (LIVE && LIVE.index) applyLiveIndex(LIVE.index);
+}
+
+// 外觀：跟隨系統／淺色／深色（存在這台裝置）
+function themeBar() {
+  var cur = "auto";
+  try { cur = localStorage.getItem("dt_theme") || "auto"; } catch (e) {}
+  return h("div", {class: "seg2", style: "max-width:320px"}, [["auto", "跟隨系統"], ["light", "淺色"], ["dark", "深色"]].map(function (o) {
+    return h("button", {class: o[0] === cur ? "on" : "", onclick: function () {
+      try { if (o[0] === "auto") localStorage.removeItem("dt_theme"); else localStorage.setItem("dt_theme", o[0]); } catch (e) {}
+      if (o[0] === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", o[0]);
+      render();
+    }}, o[1]);
+  }));
 }
 
 // ---------- 盤中即時更新（指數＋台指期） ----------
