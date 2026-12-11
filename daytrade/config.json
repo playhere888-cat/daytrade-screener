@@ -64,7 +64,12 @@
     "tpex_warning": [
       "https://www.tpex.org.tw/openapi/v1/tpex_trading_warning_information"
     ],
-    "full_delivery": [],
+    "twse_full_delivery": [
+      "https://www.twse.com.tw/rwd/zh/fullDelivery/TWT85U?response=json"
+    ],
+    "tpex_full_delivery": [
+      "https://www.tpex.org.tw/openapi/v1/tpex_cmode"
+    ],
     "twse_sector": [
       "https://openapi.twse.com.tw/v1/opendata/t187ap03_L"
     ],

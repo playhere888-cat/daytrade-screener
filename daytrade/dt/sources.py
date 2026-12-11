@@ -361,6 +361,54 @@ def fetch_list(run, cfg, key, required=False, on_date=None, **fmt):
     return res
 
 
+ALTERED_KEYS = ["AlteredTrading", "變更交易"]
+_FLAG_YES = {"Y", "Ｙ", "YES", "TRUE", "1"}
+
+
+def _altered_codes(st, cfg, rows):
+    """櫃買 cmode 列 → 變更交易（全額交割）代號集合。旗標欄位找不到就 die（格式改版要大聲失敗，不能默默全放行）。"""
+    if not rows:
+        return set()
+    keys = list(rows[0].keys())
+    c = resolve(st, keys, cfg["field_aliases"]["list"]["code"], "code")
+    if not c:
+        die(st, f"找不到代號欄位；實際欄位: {keys}", FIELD_HINT)
+    ak = next((k for k in ALTERED_KEYS if k in rows[0]), None)
+    if not ak:
+        die(st, f"找不到變更交易旗標欄位；實際欄位: {keys}", FIELD_HINT)
+    st.info("旗標欄位", ak)
+    return {str(r.get(c, "")).strip() for r in rows
+            if str(r.get(ak, "")).strip().upper() in _FLAG_YES} - {""}
+
+
+def fetch_full_delivery(run, cfg):
+    """全額交割（變更交易方法）名單：證交所 TWT85U ∪ 櫃買 cmode（變更交易＝Ｙ）。
+    回傳 (set|None, 失敗市場清單)：兩邊都失敗回 None（呼叫端標示未取得）；
+    只有一邊失敗回另一邊的集合＋失敗清單（呼叫端加部分警告），不要因一邊掛掉就整份放棄。"""
+    codes, failed = set(), []
+    with run.step("full_delivery:twse") as st:
+        rows, _, _ = fetch_first(st, cfg, "twse_full_delivery", allow_empty=True)
+        if rows:
+            c = resolve(st, list(rows[0].keys()), cfg["field_aliases"]["list"]["code"], "code")
+            if not c:
+                die(st, f"找不到代號欄位；實際欄位: {list(rows[0].keys())}", FIELD_HINT)
+            got = {str(r.get(c, "")).strip() for r in rows} - {""}
+        else:
+            got = set()
+        st.info("筆數", len(got))
+        codes |= got
+    if not st.ok:
+        failed.append("上市")
+    with run.step("full_delivery:tpex") as st:
+        rows, _, _ = fetch_first(st, cfg, "tpex_full_delivery", allow_empty=True)
+        got = _altered_codes(st, cfg, rows)
+        st.info("變更交易筆數", len(got))
+        codes |= got
+    if not st.ok:
+        failed.append("上櫃")
+    return (None, failed) if len(failed) == 2 else (codes, failed)
+
+
 def load_sectors(run, cfg, path="data/sectors.json"):
     import os
     out = {}

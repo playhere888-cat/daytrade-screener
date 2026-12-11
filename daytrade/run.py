@@ -153,15 +153,18 @@ def cmd_screen(cfg, args):
             else:
                 warnings.append("法人資料未取得，法人加分停用")
         ymd = latest["date"].replace("-", "")  # 注意股公告是「最近交易日」的，不是今天的（早上還沒公布）
-        for key in ("twse_punish", "twse_notice", "tpex_disposal", "tpex_warning", "full_delivery"):
+        for key in ("twse_punish", "twse_notice", "tpex_disposal", "tpex_warning"):
             excl[key] = S.fetch_list(run, cfg, key, on_date=trade_date, yyyymmdd=ymd)
+        excl["full_delivery"], fd_failed = S.fetch_full_delivery(run, cfg)
         missing_req = [k for k in cfg["required_exclusions"] if excl.get(k) is None]
         if missing_req:
             reason = f"必要的排除名單沒取得：{', '.join(missing_req)}（處置股不能漏），暫不出候選"
         soft = [k for k, v in excl.items() if v is None and k not in cfg["required_exclusions"]]
         if "full_delivery" in soft:
-            warnings.append("全額交割名單未接，請人工確認")
+            warnings.append("全額交割名單未取得，請人工確認")
             soft.remove("full_delivery")
+        elif fd_failed:
+            warnings.append(f"全額交割名單部分未取得：{'、'.join(fd_failed)}（該市場請人工確認）")
         if soft:
             warnings.append(f"名單未取得：{', '.join(soft)}（請人工確認注意股）")
         os.makedirs("data", exist_ok=True)
@@ -250,7 +253,8 @@ def cmd_explain(cfg, args):
 # ---------- diagnose / discover ----------
 PROBES = [("twse_quotes", "quotes"), ("tpex_quotes", "quotes"), ("twse_inst", "inst"), ("tpex_inst", "inst"),
           ("twse_punish", "list"), ("twse_notice", "list"), ("tpex_disposal", "list"), ("tpex_warning", "list"),
-          ("full_delivery", "list"), ("twse_sector", "sector"), ("tpex_sector", "sector")]
+          ("twse_full_delivery", "list"), ("tpex_full_delivery", "list"),
+          ("twse_sector", "sector"), ("tpex_sector", "sector")]
 
 
 def discover(run, cfg):

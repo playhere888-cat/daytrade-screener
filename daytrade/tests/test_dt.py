@@ -113,6 +113,43 @@ class T(unittest.TestCase):
         finally:
             S.get_json = old
 
+    def test_full_delivery(self):
+        # 櫃買 cmode：只留變更交易＝Ｙ/Y 的（全形半形都要認），停止交易的不算
+        rows = [{"SecuritiesCompanyCode": "2067", "AlteredTrading": "Ｙ", "SuspensionOfTrading": ""},
+                {"SecuritiesCompanyCode": "4804", "AlteredTrading": "", "SuspensionOfTrading": "Ｙ"},
+                {"SecuritiesCompanyCode": "3629", "AlteredTrading": "Y", "SuspensionOfTrading": ""},
+                {"SecuritiesCompanyCode": "9999", "AlteredTrading": "N", "SuspensionOfTrading": ""}]
+        run = Run("t")
+        with run.step("s") as st:
+            got = S._altered_codes(st, CFG, rows)
+        self.assertEqual(got, {"2067", "3629"})
+        with run.step("s2") as st:  # 旗標欄位不見了 → 大聲失敗，不能默默全放行
+            S._altered_codes(st, CFG, [{"SecuritiesCompanyCode": "2067"}])
+        self.assertEqual(run.steps[-1].status, "error")
+
+        def fake(st, cfg, key, **k):
+            if key == "twse_full_delivery":
+                return [{"證券代號": "1213"}, {"證券代號": "2314"}], "u", {}
+            return rows, "u", {}
+        old = S.fetch_first; S.fetch_first = fake
+        try:
+            codes, failed = S.fetch_full_delivery(Run("t"), CFG)
+            self.assertEqual(codes, {"1213", "2314", "2067", "3629"}); self.assertEqual(failed, [])
+
+            def fake2(st, cfg, key, **k):
+                if key == "tpex_full_delivery":
+                    raise StepError("boom")
+                return fake(st, cfg, key, **k)
+            S.fetch_first = fake2
+            codes, failed = S.fetch_full_delivery(Run("t"), CFG)
+            self.assertEqual(codes, {"1213", "2314"}); self.assertEqual(failed, ["上櫃"])  # 一邊掛掉保留另一邊
+
+            S.fetch_first = lambda st, cfg, key, **k: (_ for _ in ()).throw(StepError("boom"))
+            codes, failed = S.fetch_full_delivery(Run("t"), CFG)
+            self.assertIsNone(codes); self.assertEqual(failed, ["上市", "上櫃"])
+        finally:
+            S.fetch_first = old
+
     def test_screen_pipeline(self):
         snaps = make_snaps()
         excl = {"twse_punish": {"CCC"}, "twse_notice": set(), "tpex_disposal": set(), "full_delivery": None}
