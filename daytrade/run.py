@@ -392,6 +392,17 @@ def cmd_diagnose(cfg, args):
     _rows = outlook.fetch_taiex(run, cfg)
     outlook.fetch_txo(run, cfg, _rows[-1][1] if _rows else 0)
     discover(run, cfg)
+    with run.step("discord_alerts") as st:  # 到價提醒新頻道 webhook 測試
+        import os as _os
+        _u = _os.environ.get("DISCORD_WEBHOOK_ALERTS")
+        if not _u:
+            st.warn("未設定 DISCORD_WEBHOOK_ALERTS")
+        else:
+            try:
+                output.post_discord("🔔 到價提醒頻道測試：分流正常，之後到價通知會發到這個頻道。", username="到價提醒", url=_u)
+                st.info("alerts webhook", "已送出測試訊息")
+            except Exception as ex:  # noqa: BLE001
+                st.warn(f"alerts webhook 失敗：{ex}"[:160])
     text = f"🔧 診斷完成 {run.summary()}\n" + "\n".join(f"{s.status}: {s.name}" for s in run.problems()[:10])
     return finish(run, text if args.notify else None)
 
