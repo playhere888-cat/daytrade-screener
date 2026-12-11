@@ -315,11 +315,12 @@ class Monitor:
                 out.append(f"✅ {label} 到達目標 現價 {z:g}（目標 {t['target']:g}）" + ("（開盤跳空未進場，僅參考）" if ("gapskip", code) in self.sent else ""))
         # 1b) 自訂到價提醒（config.live.price_alerts）
         for i, a in enumerate(self.lc["price_alerts"]):
-            if est or str(a.get("code")) != code or ("pa", i) in self.sent:
+            _k = ("pa", a.get("id") or i)
+            if est or str(a.get("code")) != code or _k in self.sent:
                 continue
             p = float(a["price"])
             if (a.get("dir", "up") == "up" and z >= p) or (a.get("dir") == "down" and z <= p):
-                self.sent.add(("pa", i))
+                self.sent.add(_k)
                 out.append(f"🔔 {label} 到價 {'突破' if a.get('dir', 'up') == 'up' else '跌破'} {p:g}，現價 {z:g}")
         # 2) 漲跌幅跨階
         for sign in ((1, -1) if not est else ()):  # 一次跨好幾階只通知最高那階，低階標記成已通知
@@ -601,6 +602,26 @@ class Mis:
         raise last
 
 
+ALERTS_URL = "https://playhere888-cat.github.io/gongbei/data/alerts.json"
+
+
+def fetch_alerts():
+    """到價提醒清單（網站 data/alerts.json，盤中可即時增刪）；抓不到回 None。"""
+    try:
+        req = urllib.request.Request(ALERTS_URL, headers=UA)
+        with urllib.request.urlopen(req, timeout=10) as r:
+            d = json.loads(r.read().decode("utf-8", "replace"))
+        out = []
+        for a in d.get("alerts") or []:
+            if a.get("code") and a.get("price"):
+                out.append({"id": str(a.get("id") or f"{a['code']}-{a['price']}-{a.get('dir', 'up')}"),
+                            "code": str(a["code"]), "price": float(a["price"]),
+                            "dir": a.get("dir", "up"), "name": a.get("name", "")})
+        return out
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def read_picks(picks_path="docs/picks.json"):
     try:
         with open(picks_path, encoding="utf-8") as f:
@@ -828,12 +849,13 @@ def resolve_ex(T):
     return ex + ["tse_t00.tw", "otc_o00.tw"]   # 加權＋櫃買指數：大盤判斷＋網站即時顯示
 
 
-def dc_send(text, stats):
-    if not os.environ.get("DISCORD_WEBHOOK_URL"):
+def dc_send(text, stats, alerts=False):
+    _url = os.environ.get("DISCORD_WEBHOOK_ALERTS") if alerts else None
+    if not _url and not os.environ.get("DISCORD_WEBHOOK_URL"):
         stats["dc_skipped"] += 1
         return False
     try:
-        output.post_discord(text, username="當沖即時監控")
+        output.post_discord(text, username="到價提醒" if alerts else "當沖即時監控", url=_url)
         stats["sent"] += 1
         return True
     except Exception as ex:  # noqa: BLE001
@@ -973,7 +995,7 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                 active = active or q["v"] > 0
                 for text in texts:
                     stats["alerts"] += 1
-                    dc_send(text, stats)
+                    dc_send(text, stats, alerts=("到價" in text))
                     print("🔔", text)
             quiet_polls = 0 if active else quiet_polls + 1
             if quiet_polls * lc["poll_sec"] > 900 and now_fn() > opening + timedelta(minutes=15):
@@ -981,6 +1003,27 @@ def run_live(cfg, args, sleep=time.sleep, now_fn=lambda: datetime.now(TZ), mis=N
                 break
             if stats["polls"] % 2 == 1:   # 台指期約每 30 秒抓一次（網站即時圖用）
                 mon.feed_fut(fetch_fut_quote(cfg), ts)
+            if stats["polls"] % 4 == 3:   # 到價提醒清單約每分鐘同步一次（盤中新增即生效）
+                _al = fetch_alerts()
+                if _al is not None:
+                    _new_ids = {_a["id"] for _a in _al}
+                    _kept = []
+                    for _a in lc["price_alerts"]:
+                        if _a.get("id") and _a["id"] not in _new_ids:
+                            mon.sent.discard(("pa", _a["id"]))
+                            dc_send(f"🔕 到價提醒已刪除：{_a['code']} {_a.get('name', '')} {_a['price']:g}，不再通知", stats, alerts=True)
+                        else:
+                            _kept.append(_a)
+                    lc["price_alerts"] = _kept
+                    _have = {_a.get("id") for _a in lc["price_alerts"]}
+                    for _a in _al:
+                        if _a["id"] not in _have:
+                            lc["price_alerts"].append(_a)
+                            _have.add(_a["id"])
+                            if _a["code"] not in T:
+                                T[_a["code"]] = {"name": _a.get("name", ""), "side": None, "ex": None}
+                                exch = resolve_ex(T)
+                            dc_send(f"🔔 到價提醒已啟用：{_a['code']} {_a.get('name', '')} {'突破' if _a['dir'] == 'up' else '跌破'} {_a['price']:g}", stats, alerts=True)
             if uni_chunks and stats["polls"] % 4 == 2:   # 全清單即時股價約每分鐘一輪＋大單打入掃描
                 flows = []
                 for chunk in uni_chunks:
