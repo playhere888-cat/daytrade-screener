@@ -422,41 +422,62 @@ def fetch_txo(run, cfg, spot):
             st.warn(f"TXO 即時行情未取得，改用結算 CSV 備援：{ex}"[:160])
             q = {"QuoteList": []}
         rows = []
+        _diag = {"psym": 0, "pfield": 0, "sample": ""}
+        def _px(x, keys):
+            for k in keys:
+                if x.get(k) not in (None, "", "-"):
+                    try:
+                        return float(str(x[k]).replace(",", ""))
+                    except ValueError:
+                        continue
+            return None
         for x in q.get("QuoteList") or []:
             sid = x.get("SymbolID", "")
             strike = None
-            for k in ("CStrikePrice", "StrikePrice", "Strike"):
+            for k in ("CStrikePrice", "PStrikePrice", "StrikePrice", "Strike"):
                 if x.get(k):
                     strike = float(str(x[k]).replace(",", ""))
                     break
             if strike is None:
                 m = re.search(r"(\d{4,6})[CP]", sid)
                 strike = float(m.group(1)) if m else None
+            if not strike:
+                continue
             _m = re.search(r"\d([CP])\d", sid)
             cp = x.get("CallPut") or x.get("CP") or (_m.group(1) if _m else None)
             if cp not in ("C", "P"):
                 cp = {"C": "C", "P": "P", "Call": "C", "Put": "P", "買權": "C", "賣權": "P"}.get(str(cp), cp)
-            price = None
-            for k in ("CLastPrice", "CRefPrice", "LastPrice", "RefPrice", "PLastPrice", "PRefPrice"):
-                if x.get(k) not in (None, "", "-"):
-                    try:
-                        price = float(str(x[k]).replace(",", ""))
-                    except ValueError:
-                        continue
-                    break
-            if price is None:   # 欄位名不同時，掃所有含 LastPrice/RefPrice 的欄位
+            exp = x.get("ExpireMonth") or x.get("CExpireMonth") or x.get("PExpireMonth") or ""
+            if not exp:   # 欄位缺到期別時，用代號尾碼（TXO38000C7-O 的 7）分組，避免不同到期別誤配對
+                _em2 = re.search(r"\d[CP](\d+)-", sid)
+                exp = f"sym{_em2.group(1)}" if _em2 else ""
+            # 期交所清單可能一列同時帶買權（C*）與賣權（P*）價格欄位：兩邊各自取價、各自成列
+            cpr = _px(x, ("CLastPrice", "CRefPrice"))
+            ppr = _px(x, ("PLastPrice", "PRefPrice"))
+            gpr = _px(x, ("LastPrice", "RefPrice"))
+            if gpr is None:   # 欄位名不同時，掃所有含 LastPrice/RefPrice 的欄位
                 for k, v in x.items():
                     if ("LastPrice" in k or "RefPrice" in k) and v not in (None, "", "-"):
                         try:
-                            price = float(str(v).replace(",", ""))
+                            gpr = float(str(v).replace(",", ""))
                             break
                         except ValueError:
                             continue
-            if strike and cp in ("C", "P") and price:
-                rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
-                             "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
+            if cp == "P":
+                _diag["psym"] += 1
+            if ppr is not None:
+                _diag["pfield"] += 1
+            if not _diag["sample"] and (cpr is not None or ppr is not None):
+                _diag["sample"] = str({k: v for k, v in x.items() if "Price" in k or k in ("SymbolID", "ExpireMonth")})[:220]
+            if cpr is not None:
+                rows.append({"strike": strike, "cp": "C", "price": cpr, "sym": sid, "exp": exp})
+            if ppr is not None:
+                rows.append({"strike": strike, "cp": "P", "price": ppr, "sym": sid, "exp": exp})
+            if cpr is None and ppr is None and gpr is not None and cp in ("C", "P"):
+                rows.append({"strike": strike, "cp": cp, "price": gpr, "sym": sid, "exp": exp})
         from collections import Counter as _C
-        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}")
+        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，"
+                           f"P代號 {_diag['psym']} 筆，P價格欄 {_diag['pfield']} 筆，範例 {_diag['sample']}"[:400])
         if not any(r["cp"] == "P" for r in rows):
             try:   # 用買權代號推賣權代號，逐檔查明細
                 _calls = [r for r in rows if r["cp"] == "C"]
@@ -478,7 +499,7 @@ def fetch_txo(run, cfg, spot):
                         if not _m:
                             continue
                         _pr = None
-                        for _k in ("CLastPrice", "CRefPrice"):
+                        for _k in ("PLastPrice", "PRefPrice", "CLastPrice", "CRefPrice", "LastPrice", "RefPrice"):
                             if x.get(_k) not in (None, "", "-"):
                                 _pr = float(str(x[_k]).replace(",", ""))
                                 break
@@ -501,7 +522,7 @@ def fetch_txo(run, cfg, spot):
                             if str(x.get("SymbolID") or "") != _psym:
                                 continue
                             _pr = None
-                            for _k in ("CLastPrice", "CRefPrice"):
+                            for _k in ("PLastPrice", "PRefPrice", "CLastPrice", "CRefPrice", "LastPrice", "RefPrice"):
                                 if x.get(_k) not in (None, "", "-"):
                                     _pr = float(str(x[_k]).replace(",", ""))
                                     break
