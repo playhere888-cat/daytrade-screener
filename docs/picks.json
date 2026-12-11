@@ -1,6 +1,6 @@
 {
  "tradeDate": "2026-12-14",
- "generatedAt": "2026-12-11T23:22:29+08:00",
+ "generatedAt": "2026-12-12T07:14:33+08:00",
  "reason": null,
  "warnings": [],
  "picks": [
@@ -433,7 +433,7 @@
     "name": "台積電",
     "market": "TWSE",
     "prevClose": 2010.0,
-    "canShort": false
+    "canShort": true
    },
    {
     "symbol": "2337",
@@ -2092,6 +2092,13 @@
     "name": "智通*",
     "market": "TPEX",
     "prevClose": 43.2,
+    "canShort": true
+   },
+   {
+    "symbol": "8996",
+    "name": "高力",
+    "market": "TWSE",
+    "prevClose": 1215.0,
     "canShort": true
    },
    {
