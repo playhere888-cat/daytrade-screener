@@ -406,12 +406,25 @@ def fetch_txo(run, cfg, spot):
         try:
             from .overview import _taifex
             q = {"QuoteList": []}
-            for _pg in range(1, 7):   # 分頁抓齊（單頁只有部分履約價）
-                _q = _taifex(st, "getQuoteList", {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
-                                                  "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}, cfg)
-                _rows = _q.get("QuoteList") or []
-                q["QuoteList"].extend(_rows)
-                if len(_rows) < 20:
+            _seen = set()
+            # TAIFEX 清單預設只回買權；賣權需帶 CP 參數另查一輪合併
+            for _extra in ({}, {"CP": "P"}, {"CallPut": "P"}):
+                _got_p = False
+                for _pg in range(1, 7):   # 分頁抓齊（單頁只有部分履約價）
+                    _body = {"MarketType": "0", "SymbolType": "O", "KindID": "1", "CID": "TXO",
+                             "ExpireMonth": "", "RowSize": "全部", "PageNo": str(_pg), "SortColumn": "", "AscDesc": "A"}
+                    _body.update(_extra)
+                    _q = _taifex(st, "getQuoteList", _body, cfg)
+                    _rows = _q.get("QuoteList") or []
+                    _fresh = [x for x in _rows if x.get("SymbolID") not in _seen]
+                    for x in _fresh:
+                        _seen.add(x.get("SymbolID"))
+                        if re.search(r"\dP\d", str(x.get("SymbolID") or "")):
+                            _got_p = True
+                    q["QuoteList"].extend(_fresh)
+                    if len(_fresh) < 20:
+                        break
+                if _got_p:
                     break
         except Exception as ex:  # noqa: BLE001 選擇權行情抓不到只影響策略卡的權利金估計
             st.warn(f"TXO 行情未取得：{ex}"[:160])
@@ -451,10 +464,7 @@ def fetch_txo(run, cfg, spot):
                 rows.append({"strike": strike, "cp": cp, "price": price, "sym": sid,
                              "exp": x.get("ExpireMonth") or x.get("CExpireMonth") or ""})
         from collections import Counter as _C
-        _sids = [str(x.get("SymbolID") or "") for x in (q.get("QuoteList") or [])]
-        _ps = [x for x in _sids if "P" in x][:5]
-        _keys = list((q.get("QuoteList") or [{}])[0].keys())
-        st.info("txo解析", f"原始 {len(_sids)} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}，含P代號 {_ps}，欄位 {_keys}")
+        st.info("txo解析", f"原始 {len(q.get('QuoteList') or [])} 筆，解析 {len(rows)} 筆，CP分布 {dict(_C(r['cp'] for r in rows))}")
         if not rows:
             st.warn("TXO 清單無可解析報價")
             return None
