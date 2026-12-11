@@ -303,6 +303,12 @@ def build_outlook(run, cfg, night_chg=None):
     support = [x for x in levels if x < cur][-3:]
     resistance = [x for x in levels if x > cur][:3]
     state, scenarios = _state_text(cur, wave, fib, support, resistance)
+    # 圖表序列要涵蓋推動波起點，浪標籤 0 才畫得出來（至少 250 天）
+    start = max(0, len(dates) - 250)
+    if wave["impulse"]:
+        d0 = wave["impulse"]["points"][0]["date"]
+        if d0 in dates:
+            start = min(start, dates.index(d0))
     return {
         "date": dates[-1], "updated": datetime.now(TZ).strftime("%Y-%m-%d %H:%M"),
         "taiex": {"close": cur, "chg": round((cur / prev - 1) * 100, 2)},
@@ -310,7 +316,7 @@ def build_outlook(run, cfg, night_chg=None):
         "bias": {"score": score, "label": label, "notes": notes},
         "fib": fib, "wave": wave, "state": state, "scenarios": scenarios,
         "levels": {"support": support, "resistance": resistance},
-        "series": {"dates": dates[-250:], "closes": closes[-250:]},
+        "series": {"dates": dates[start:], "closes": closes[start:]},
     }
 
 

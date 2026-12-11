@@ -1486,7 +1486,7 @@ function drawOutlook(cv, O) {
   var lo = Math.min.apply(null, closes), hi = Math.max.apply(null, closes);
   ((O.fib || {}).retr || []).forEach(function (r) { if (r.price > lo && r.price < hi) {} });
   var pad = (hi - lo) * 0.05 || 100; lo -= pad; hi += pad;
-  var padL = 6, padR = 64, padT = 10, padB = 20;
+  var padL = 6, padR = 82, padT = 10, padB = 20;
   var x = function (i) { return padL + i / (n - 1) * (W - padL - padR); };
   var y = function (v) { return padT + (hi - v) / (hi - lo) * (H - padT - padB); };
   g.font = "11px system-ui, sans-serif"; g.textBaseline = "middle";
@@ -1499,9 +1499,14 @@ function drawOutlook(cv, O) {
     g.setLineDash([]); g.globalAlpha = 1; g.fillStyle = acc; g.textAlign = "left";
     g.fillText((r.ratio * 100).toFixed(1) + "% " + Math.round(r.price), W - padR + 4, yy);
   });
-  // 價格軸
+  // 價格軸（避開費波標籤，避免重疊）
   g.fillStyle = mute;
-  for (var i = 0; i <= 4; i++) { var v = lo + (hi - lo) * i / 4; g.fillText(Math.round(v), W - padR + 4, y(v) - 8); }
+  var fibYs = ((O.fib || {}).retr || []).filter(function (r) { return r.price >= lo && r.price <= hi; }).map(function (r) { return y(r.price); });
+  for (var i = 0; i <= 4; i++) {
+    var v = lo + (hi - lo) * i / 4, yy = y(v);
+    if (fibYs.some(function (fy) { return Math.abs(fy - yy) < 12; })) continue;
+    g.fillText(Math.round(v), W - padR + 4, yy);
+  }
   // 收盤線
   g.strokeStyle = fg; g.lineWidth = 1.6; g.beginPath();
   closes.forEach(function (c, i) { if (i === 0) g.moveTo(x(i), y(c)); else g.lineTo(x(i), y(c)); });
