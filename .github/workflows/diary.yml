@@ -1,0 +1,73 @@
+name: Daytrade Diary
+on:
+  schedule:
+    - cron: "50 5 * * 1-5"    # 13:50 台北：日盤複盤
+    - cron: "20 7 * * 1-5"    # 15:20 台北：日盤複盤備援（排程延遲或第一次失敗時補）
+    - cron: "10 21 * * 1-5"   # 05:10 台北（週二～六）：前一晚夜盤複盤
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "日期 YYYY-MM-DD（空白＝自動：日盤今天、夜盤昨天）"
+        required: false
+      session:
+        description: "時段"
+        type: choice
+        options: [auto, day, night]
+        default: auto
+permissions:
+  contents: write
+concurrency:
+  group: dt-diary
+  cancel-in-progress: false
+jobs:
+  diary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Fubon SDK
+        run: pip install -q fubon-neo cryptography
+      - name: Build diary
+        working-directory: daytrade
+        env:
+          FUBON_ID: ${{ secrets.FUBON_ID }}
+          FUBON_API_KEY: ${{ secrets.FUBON_API_KEY }}
+          FUBON_PASSWORD: ${{ secrets.FUBON_PASSWORD }}
+          FUBON_CERT_B64: ${{ secrets.FUBON_CERT_B64 }}
+          FUBON_CERT_PASS: ${{ secrets.FUBON_CERT_PASS }}
+          DIARY_PASS: ${{ secrets.DIARY_PASS }}
+          IN_DATE: ${{ github.event.inputs.date }}
+          IN_SESSION: ${{ github.event.inputs.session }}
+        run: |
+          S="$IN_SESSION"
+          if [ -z "$S" ] || [ "$S" = "auto" ]; then
+            H=$(TZ=Asia/Taipei date +%H)
+            if [ "$H" -lt 12 ]; then S=night; else S=day; fi
+          fi
+          ARGS="--session $S"
+          if [ -n "$IN_DATE" ]; then ARGS="$ARGS --date $IN_DATE"; fi
+          python run.py diary $ARGS
+      - name: Commit diary
+        working-directory: daytrade
+        run: |
+          [ -d ../docs/data/diary ] || exit 0
+          git config user.name "dt-bot"
+          git config user.email "dt-bot@users.noreply.github.com"
+          git add ../docs/data/diary
+          git diff --cached --quiet && exit 0
+          git commit -q -m "dt diary"
+          for i in 1 2 3 4; do
+            git pull -q --rebase --autostash -X theirs origin main && git push -q origin HEAD:main && exit 0
+            git rebase --abort 2>/dev/null; sleep $((i * 5))
+          done
+          echo "::error::複盤日記推送失敗"; exit 1
+      - name: Upload debug report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-diary
+          path: docs/debug-diary.*
+          if-no-files-found: ignore

@@ -957,6 +957,7 @@ function render() {
   app.appendChild(view());
   app.appendChild(bottomNav());
   app.appendChild(themeBar());
+  app.appendChild(h("p", {class: "note"}, h("a", {href: "diary.html"}, "📒 複盤日記（期貨實際成交，需密碼）")));
   app.appendChild(h("p", {class: "note"}, "僅依公開資料與固定規則計算，不是投資建議；進場價為「昨高上方一檔」，未使用今日試撮價。"));
   app.appendChild(sourceLine());
   if (LIVE && LIVE.index) applyLiveIndex(LIVE.index);

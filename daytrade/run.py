@@ -644,6 +644,17 @@ def cmd_rereview(cfg, args):
     return finish(run)
 
 
+def cmd_diary(cfg, args):
+    """複盤日記：富邦 API 抓期貨實際成交＋1 分 K，加密存 docs/data/diary（網站 diary.html 輸入密碼看）。"""
+    from dt import diary
+    run = Run("diary")
+    with run.step("diary") as st:
+        entry = diary.run(cfg, day=args.date, session=args.session, log=lambda m: (print(m), run.note(m)))
+        if entry:
+            st.info("成交筆數", entry["fills"]); st.info("配對交易", entry["summary"]["trades"]); st.info("K 線", len(entry["candles"]))
+    return finish(run)
+
+
 def cmd_optimize(cfg, args):
     """盤後策略優化：3 年回測現行參數與單一參數變體，建議寫進 docs/data/optimize.json（不自動改設定）。"""
     from dt import optimize
@@ -651,13 +662,13 @@ def cmd_optimize(cfg, args):
     sectors = S.load_sectors(run, cfg)
     with run.step("backtest") as st:
         doc = optimize.run(cfg, sectors, progress=lambda i, n: print(f"  {i}/{n}", flush=True))
-        for side in ("long", "short"):
+        for side in [k for k in ("long", "short") if k in doc]:
             st.info(("做多" if side == "long" else "做空") + "現行", doc[side]["base"])
             st.info(("做多" if side == "long" else "做空") + "結論", doc[side]["note"])
         os.makedirs(os.path.join("docs", "data"), exist_ok=True)
         with open(os.path.join("docs", "data", "optimize.json"), "w", encoding="utf-8") as f:
             json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
-    for side in ("long", "short"):
+    for side in [k for k in ("long", "short") if k in doc]:
         run.note(("做多：" if side == "long" else "做空：") + doc[side]["note"])
     return finish(run)
 
@@ -681,11 +692,12 @@ def main():
     p = sub.add_parser("backfill-inst"); p.add_argument("--days", type=int, default=130)
     sub.add_parser("optimize")
     sub.add_parser("rereview")
+    p = sub.add_parser("diary"); p.add_argument("--date"); p.add_argument("--session", choices=["day", "night"], default="day")
     args = ap.parse_args()
     cfg = load_cfg()
     fn = {"snapshot": cmd_snapshot, "screen": cmd_screen, "diagnose": cmd_diagnose,
           "backfill": cmd_backfill, "explain": cmd_explain, "web": cmd_web, "extra": cmd_extra, "live": cmd_live,
-          "futnight": cmd_futnight, "afternoon": cmd_afternoon,
+          "futnight": cmd_futnight, "afternoon": cmd_afternoon, "diary": cmd_diary,
           "backtest": cmd_backtest, "backfill-inst": cmd_backfill_inst, "optimize": cmd_optimize, "rereview": cmd_rereview}[args.cmd]
     sys.exit(fn(cfg, args))
 
